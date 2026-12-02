@@ -1,6 +1,7 @@
 // Pass-through to the vatavan Edge Function. Only the paths the site uses, only POST/OPTIONS, small bodies.
 // The function itself checks origins, input and the admin password; this adds the visitor's address for rate limits.
-interface Env { FUNCTION_URL?: string }
+import { handleOAuth, isProvider, type OAuthEnv } from './oauth';
+interface Env extends OAuthEnv { FUNCTION_URL?: string }
 const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan';
 // every answer: no sniffing, no referrer, never cached, never framed, HTTPS only
 const SECURITY: Record<string, string> = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cache-control': 'no-store',
@@ -11,6 +12,14 @@ const PATHS = new Set(['/view', '/signup', '/step', '/forget', '/admin/claim', '
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    // Continue with Google / Microsoft / Yahoo (src/oauth.ts): page visits, not API calls
+    const o = url.pathname.match(/^\/oauth\/([a-z]+)\/(start|callback)$/);
+    if (o && req.method === 'GET' && isProvider(o[1])) {
+      const res = await handleOAuth(req, env, o[1], o[2], env.FUNCTION_URL || FUNCTION_URL);
+      const out = new Headers(res.headers);
+      for (const [k, v] of Object.entries(SECURITY)) if (!out.has(k)) out.set(k, v);
+      return new Response(null, { status: res.status, headers: out });
+    }
     if (!PATHS.has(url.pathname) || !['POST', 'OPTIONS'].includes(req.method)) return new Response('Not found', { status: 404, headers: SECURITY });
     // only the Vatavan site (or a server check with no Origin) may call this
     const origin = req.headers.get('origin');

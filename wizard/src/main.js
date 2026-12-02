@@ -10,10 +10,10 @@ import { buildPreview, fullName } from './tree.js';
 import { accountSteps, oneClickSteps } from './steps.js';
 import { picture } from './pictures.js';
 import { h, download, copy, logo, people } from './ui.js';
-import { signedUp, me, step, view, retryPending, myFamily } from './api.js';
+import { signedUp, me, step, view, retryPending, myFamily, signedIn } from './api.js';
 import { startPage, readyPage } from './start.js';
 import { landingPage } from './landing.js';
-import { signupPage, privacyPage, termsPage } from './signup.js';
+import { signupPage, privacyPage, termsPage, SIGNIN_ERRORS } from './signup.js';
 import { adminPage } from './admin.js';
 
 // Never run inside another site's frame (GitHub Pages can't send frame headers): hide and break out.
@@ -73,14 +73,30 @@ const current = () => { const id = location.hash.replace(/^#\/?/, ''); return WI
 let toast = '';
 const go = (id, message = '') => { toast = message; if (current() === id) render(); else location.hash = id; };
 
+// back from Google / Microsoft / Yahoo (api.vatavan.com/oauth): #signedin/<token>/<name> or #signup?e=<reason>
+let signinNotice = '';
+function arrive() {
+  const m = location.hash.match(/^#signedin\/([0-9a-f-]{36})\/([A-Za-z0-9_-]*)$/);
+  if (m) {
+    let name = ''; try { name = new TextDecoder().decode(Uint8Array.from(atob(m[2].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))); } catch { /* fine */ }
+    signedIn(m[1], name);
+    history.replaceState(null, '', '#' + nextPage());
+    toast = `Welcome${name ? ', ' + name.split(' ')[0] : ''}. You’re signed up.`;
+    return;
+  }
+  const e = location.hash.match(/^#signup\?e=([a-z_]+)$/);
+  if (e) { signinNotice = SIGNIN_ERRORS[e[1]] || 'Sign-in didn’t work. Please try again, or use your email below.'; history.replaceState(null, '', '#signup'); }
+}
+
 function render() {
+  arrive();
   const app = document.getElementById('app');
   let page = current();
   if ((WIZARD.includes(page) || page === 'start' || page === 'ready') && !signedUp()) { history.replaceState(null, '', '#signup'); page = 'signup'; }   // sign up first
   view(page || 'home');
   const wizard = WIZARD.includes(page);
   const body = page === '' ? landingPage(go)
-    : page === 'signup' ? signupPage(go, (community) => { if (community && !state.s.communitySet) { state.s.community = community; state.s.communitySet = true; save(); } })
+    : page === 'signup' ? signupPage(go, (community) => { if (community && !state.s.communitySet) { state.s.community = community; state.s.communitySet = true; save(); } }, signinNotice)
     : page === 'start' ? startPage(go)
     : page === 'ready' ? readyPage(go)
     : page === 'privacy' ? privacyPage(go)
@@ -112,7 +128,7 @@ function render() {
           h('a', { href: '#privacy' }, 'Privacy'), ' · ', h('a', { href: '#terms' }, 'Terms'), ' · ', h('a', { href: 'mailto:security@vatavan.com' }, 'Report a security problem'),
           wizard ? [' · ', h('button', { class: 'link light', onclick: () => { if (confirm('Forget your settings and ticks on this computer?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Clear my settings on this computer')] : null))),
   ].filter(Boolean));
-  toast = '';
+  toast = ''; signinNotice = '';
   document.title = page === '' ? 'Vatavan · A home online for your whole family' : `${PAGES.find((p) => p.id === page)?.title || OTHER[page]} · Vatavan`;
 }
 

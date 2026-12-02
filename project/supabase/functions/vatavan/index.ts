@@ -81,6 +81,22 @@ Deno.serve(async (req) => {
       return reply({ token: data.id, welcome: false });
     }
 
+    if (path === '/signup/verified') {
+      // from our sign-in helper only (api.vatavan.com, src/oauth.ts): the email was verified by Google, Microsoft or Yahoo,
+      // so the browser may have this email's sign-up token, new or existing. Never reachable from the public pass-through.
+      const want = Deno.env.get('SIGNUP_KEY');
+      const got = req.headers.get('x-signup-key') || '';
+      if (!want || !got || await sha256(got) !== await sha256(want)) return reply({ error: 'Not allowed' }, 403);
+      const email = text(b.email, 200).toLowerCase(), name = text(b.name, 120) || email.split('@')[0];
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return reply({ error: 'No email.' }, 400);
+      const { data: have } = await db.from('signups').select('id').eq('email', email).maybeSingle();
+      if (have) return reply({ token: have.id, welcome: true });
+      const { data, error } = await db.from('signups').insert({ name, email, family_name: text(b.family_name, 120) || null,
+        community: text(b.community, 40) || null, consent_text: CONSENT }).select('id').single();
+      if (error) throw error;
+      return reply({ token: data.id, welcome: false });
+    }
+
     if (path === '/step') {
       const step = text(b.step, 30);
       if (!uuid(b.token) || !STEPS.includes(step) || limited('t' + ip, 60)) return reply({ ok: true });

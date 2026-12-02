@@ -1,14 +1,34 @@
 // Sign-up before setup, and the privacy note for it.
 import { h, people } from './ui.js';
-import { signup, me, forget } from './api.js';
+import { signup, me, forget, API } from './api.js';
 import { TRADITIONS } from './landing.js';
 
 const SIZES = [['under-50', 'Under 50 people'], ['50-200', '50 to 200'], ['200-plus', 'More than 200']];
 export const CONSENT = 'I agree that Vatavan keeps these details to build and run my family’s website and to contact me about it. I can delete them any time.';
 
-export function signupPage(go, onSigned) {
+const PROVIDERS = [['google', 'Google', '#4285F4'], ['microsoft', 'Microsoft', '#2F2F2F'], ['yahoo', 'Yahoo', '#6001D2']];
+export const SIGNIN_ERRORS = {
+  consent: 'Please tick the box to agree first.', cancelled: 'Sign-in was cancelled. Try again, or use your email below.',
+  work_account: 'Please use a personal Microsoft account (Outlook, Hotmail or Live), or another option.',
+  unverified: 'That account’s email isn’t verified. Please try another option.', no_email: 'That account didn’t share an email. Please try another option.',
+  not_ready: 'That sign-in option isn’t switched on yet. Please use your email below.',
+};
+
+export function signupPage(go, onSigned, notice = '') {
   const f = { country: 'India', family_size: '' };
-  const err = h('p', { class: 'bad', role: 'alert' });
+  const err = h('p', { class: 'bad', role: 'alert' }, notice);
+  const quickTick = h('input', { type: 'checkbox', name: 'quick-consent' });
+  const quick = h('div', { class: 'card quick' },
+    h('h3', {}, 'The quickest way.'),
+    h('p', { class: 'hint' }, 'Use an account you already have. We only get your name and email.'),
+    h('label', { class: 'tick consent' }, quickTick, h('span', {}, CONSENT, ' ', h('a', { href: '#privacy' }, 'What we keep.'))),
+    h('div', { class: 'providers' }, PROVIDERS.map(([id, name, colour]) => h('button', { type: 'button', class: 'btn provider', style: `--pc:${colour}`, onclick: () => {
+      err.textContent = '';
+      if (!quickTick.checked) { err.textContent = SIGNIN_ERRORS.consent; quickTick.focus(); return; }
+      const q = new URLSearchParams({ consent: '1', family: f.family_name || '', community: f.community || '' });
+      location.href = `${API}/oauth/${id}/start?${q}`;
+    } }, h('span', { class: 'pmark', 'aria-hidden': 'true' }, name[0]), `Continue with ${name}`))),
+    err.textContent ? err : null);
   const field = (key, label, attrs = {}, hint) => h('label', { class: 'field' }, h('span', { class: 'lbl' }, label),
     h('input', { name: key, value: f[key] || '', oninput: (e) => { f[key] = e.target.value; }, ...attrs }), hint ? h('span', { class: 'hint' }, hint) : null);
   const sizes = h('div', { class: 'seg three', role: 'radiogroup', 'aria-label': 'Rough family size' },
@@ -50,6 +70,8 @@ export function signupPage(go, onSigned) {
       h('div', {},
         h('h2', {}, 'Let’s set up your family.'),
         h('p', { class: 'lead' }, 'Tell us a little about yourself. Then choose your web address, and we build the rest.'),
+        quick,
+        h('p', { class: 'or' }, h('span', {}, 'or sign up with your email')),
         form),
       h('aside', { class: 'aside' },
         h('div', { class: 'card t-marigold' }, h('h3', {}, 'What happens next.'),

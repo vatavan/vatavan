@@ -52,6 +52,12 @@ export async function signup(form) {
   }
 }
 
+/** Signed up with Google, Microsoft or Yahoo: the helper sent back this email's sign-up token. */
+export function signedIn(token, name) {
+  const s = read() || {};
+  write({ ...s, token, name: name || s.name || '', at: Date.now(), pending: undefined });
+}
+
 /** Send a sign-up that couldn't be sent before (called on each page). */
 export async function retryPending() {
   const s = read();

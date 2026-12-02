@@ -233,3 +233,12 @@ footer { margin-top: 40px; background: var(--maroon); color: #FCE3C7; }
 
 @media (max-width: 900px) { .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } .how { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .features, .how { grid-template-columns: 1fr; } }
+
+/* Continue with Google / Microsoft / Yahoo */
+.quick h3 { margin: 0 0 4px; }
+.providers { display: grid; gap: 10px; margin-top: 4px; }
+.btn.provider { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: var(--ink); border: 1.5px solid var(--line); box-shadow: none; font-weight: 600; }
+.btn.provider:hover { border-color: var(--pc); background: #fff; }
+.pmark { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--pc); color: #fff; font-size: 13px; font-weight: 700; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--ink3); font-size: 14px; margin: 18px 0 4px; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
