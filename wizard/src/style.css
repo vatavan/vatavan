@@ -56,13 +56,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* landing ------------------------------------------------------------------------------------------------ */
 .hero { position: relative; overflow: hidden; text-align: center; padding: 0;
-  background: url(../brand/hero-top.svg) top center / 100% auto no-repeat, linear-gradient(180deg, #FFF8EE 0%, var(--cream) 60%, var(--cream2) 100%); }
+  background: url(../brand/hero-top.webp) top center / 100% auto no-repeat, linear-gradient(180deg, #FFF8EE 0%, var(--cream) 60%, var(--cream2) 100%); }
 /* the logo sits where the wordmark sits in the brand image: 12% down, 52% wide */
 .hero-in { position: relative; max-width: 900px; margin: 0 auto; padding: max(70px, min(12vw, 290px)) 16px 0; }
 .hero-logo { width: clamp(240px, 38vw, 640px); max-width: 84vw; height: auto; display: block; margin: 0 auto 14px; }
 .tagline { font-family: var(--serif); font-size: clamp(24px, 3.6vw, 34px); color: var(--maroon); margin: 0 0 8px; }
 .sub { color: var(--ink2); font-size: clamp(17px, 2vw, 19px); max-width: 36em; margin: 0 auto 18px; }
-.people { width: 100%; background: url(../brand/people.svg) center bottom / cover no-repeat; }
+.people { width: 100%; background: url(../brand/people.webp) center 15% / cover no-repeat; }
 .hero-people { height: clamp(150px, 26vw, 420px); margin-top: clamp(20px, 4vw, 40px); }
 .band { max-width: 1100px; margin: 0 auto; padding: clamp(40px, 6vw, 72px) clamp(16px, 3vw, 28px); text-align: center; }
 .band.warm { max-width: none; background: linear-gradient(180deg, var(--cream2), var(--cream)); }
