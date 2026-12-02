@@ -222,9 +222,9 @@ footer { margin-top: 40px; background: var(--maroon); color: #FCE3C7; }
 .addr .pre, .addr .suf { display: flex; align-items: center; padding: 0 10px; background: var(--cream); color: var(--ink3); white-space: nowrap; }
 .addr input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 12px 8px; font: inherit; }
 .addr-note.good { color: var(--good); font-weight: 600; } .addr-note.bad { color: var(--bad); font-weight: 600; }
-.tick.promise { display: flex; align-items: flex-start; margin: 0 0 14px; font-weight: 400; }
-.tick.promise input { margin-top: 3px; }
-.tick.promise b { font-weight: 650; }
-.tick.promise .sub { display: block; color: var(--ink3); font-size: 14px; margin-top: 2px; }
+.tick.pledge { display: flex; align-items: flex-start; margin: 0 0 14px; font-weight: 400; }
+.tick.pledge input { margin-top: 3px; }
+.tick.pledge b { font-weight: 650; }
+.tick.pledge .sub { display: block; color: var(--ink3); font-size: 14px; margin-top: 2px; }
 .legal .card h3 { margin-top: 0; }
 @media (max-width: 560px) { .addr .pre { display: none; } .addr { font-size: 16px; } }

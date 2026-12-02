@@ -62,7 +62,7 @@ export function startPage(go) {
       note),
     h('div', { class: 'stepblock' },
       h('h3', {}, h('span', { class: 'num' }, '3'), 'A few promises'),
-      PROMISES.map(([k, title, sub]) => h('label', { class: 'tick promise' },
+      PROMISES.map(([k, title, sub]) => h('label', { class: 'tick pledge' },
         h('input', { type: 'checkbox', onchange: (e) => { f.ticks[k] = e.target.checked; } }),
         h('span', {}, h('b', {}, title), k === 'accept_terms' ? [' (', h('a', { href: '#terms', target: '_blank' }, 'Terms'), ', ', h('a', { href: '#privacy', target: '_blank' }, 'Privacy notice'), ').'] : null,
           sub ? h('span', { class: 'sub' }, sub) : null)))),
