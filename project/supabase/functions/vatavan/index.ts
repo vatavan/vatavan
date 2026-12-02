@@ -6,7 +6,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ORIGINS = ['https://vatavan.com', 'https://www.vatavan.com', 'http://localhost:4179', 'http://localhost:5173'];
 const STEPS = ['sheet_checked', 'settings_saved', 'seed_made', 'accounts_started', 'accounts_done', 'oneclick_chosen', 'byhand_chosen'];
-const PAGES = ['home', 'signup', 'sheet', 'settings', 'database', 'accounts'];
+const PAGES = ['home', 'signup', 'start', 'ready', 'privacy', 'terms', 'sheet', 'settings', 'database', 'accounts'];
 const SIZES = ['under-50', '50-200', '200-plus'];
 // hosted edition (docs/HOSTED.md): family addresses, the same rules as scripts/setup.mjs checkSlug()
 const SLUG = /^[a-z](?:[a-z0-9]|-(?!-)){1,28}[a-z0-9]$/;
@@ -16,7 +16,7 @@ const slugProblem = (s: string) => !SLUG.test(s) ? 'Use 3–30 small letters, nu
 // the declaration the admin ticks (docs/legal/declaration.md); bump the version when the wording changes
 const DECLARATION_VERSION = '0.1-draft';
 const DECLARATION_KEYS = ['own_family', 'relatives_only', 'children', 'keep_signin_safe', 'accept_terms'];
-const CONSENT = 'I agree that Vatavan keeps these sign-up details to count who is setting up a family website and to contact me about it. I can delete them any time.';
+const CONSENT = 'I agree that Vatavan keeps these details to build and run my family’s website and to contact me about it. I can delete them any time.';
 
 const secret = (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default; } catch { return undefined; } })();
 const db = createClient(Deno.env.get('SUPABASE_URL')!, secret || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });

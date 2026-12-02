@@ -43,11 +43,11 @@ async function postTo(base, path, body, { timeout = 12000 } = {}) {
 export async function signup(form) {
   try {
     const r = await post('/signup', form);
-    write({ token: r.token || null, name: form.name, community: form.community || '', at: Date.now() });
+    write({ token: r.token || null, name: form.name, email: form.email, family_name: form.family_name || '', community: form.community || '', at: Date.now() });
     return { ok: true, welcomeBack: !!r.welcome };
   } catch (e) {
     if (e.status) return { ok: false, error: e.message };
-    write({ token: null, name: form.name, community: form.community || '', at: Date.now(), pending: form });
+    write({ token: null, name: form.name, email: form.email, family_name: form.family_name || '', community: form.community || '', at: Date.now(), pending: form });
     return { ok: true, pending: true };
   }
 }
@@ -58,7 +58,7 @@ export async function retryPending() {
   if (!s?.pending) return;
   try {
     const r = await post('/signup', s.pending, { timeout: 8000 });
-    write({ token: r.token || null, name: s.name, community: s.community, at: s.at });
+    write({ ...s, token: r.token || null, pending: undefined });
   } catch (e) { if (e.status && e.status < 500 && e.status !== 429) write({ ...s, pending: undefined }); }
 }
 
@@ -90,3 +90,24 @@ export const admin = {
   claim: (key, code) => post('/admin/claim', { key, code }),
   stats: (key) => post('/admin/stats', { key }, { timeout: 20000 }),
 };
+
+// ---- the hosted edition: Vatavan builds and runs the family's site -----------------------------------------
+const FAMILY = 'vatavan-family';
+/** The family site this browser asked for: { slug, family_name, at } or null. */
+export const myFamily = () => { try { return JSON.parse(localStorage.getItem(FAMILY) || 'null'); } catch { return null; } };
+/** Is this web address free? { available, problem } */
+export const checkAddress = (slug) => post('/address', { slug }, { timeout: 8000 });
+/** Ask for the family's site: the address, the family's name and the five promises. */
+export async function startFamily({ slug, family_name, declaration }) {
+  const s = read();
+  if (!s?.token) { const e = new Error('Please sign up on this computer first, then try again.'); e.status = 400; throw e; }
+  const r = await post('/family/start', { token: s.token, slug, family_name, declaration });
+  try { localStorage.setItem(FAMILY, JSON.stringify({ slug, family_name, at: Date.now() })); } catch { /* private mode */ }
+  return r;
+}
+/** How far the family's site has got: { status, step, message } (status null if not started). */
+export async function familyStatus() {
+  const s = read();
+  if (!s?.token) return { status: null };
+  try { return await post('/family/status', { token: s.token }, { timeout: 8000 }); } catch { return { status: null }; }
+}

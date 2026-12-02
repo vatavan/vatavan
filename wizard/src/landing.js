@@ -1,6 +1,6 @@
 // The front door: a banner with "Set up your family", what a family gets, every tradition, how it works, privacy.
 import { h, logo, people } from './ui.js';
-import { signedUp, me } from './api.js';
+import { signedUp, me, myFamily } from './api.js';
 
 export const TRADITIONS = [
   ['hindi', 'Hindi', 'हिन्दी'], ['punjabi', 'Punjabi', 'ਪੰਜਾਬੀ'], ['bengali', 'Bengali', 'বাংলা'], ['marathi', 'Marathi', 'मराठी'],
@@ -25,14 +25,14 @@ const FEATURES = [
 ];
 
 export function landingPage(go) {
-  const cta = signedUp() ? 'Continue your setup' : 'Set up your family';
-  const start = () => go(signedUp() ? 'sheet' : 'signup');
+  const cta = signedUp() ? (myFamily() ? 'See your website’s progress' : 'Continue') : 'Set up your family';
+  const start = () => go(signedUp() ? (myFamily() ? 'ready' : 'start') : 'signup');
   return h('div', { class: 'landing' },
     h('section', { class: 'hero' },
       h('div', { class: 'hero-in' },
-        h('h1', { class: 'sr' }, 'Vatavan'), logo(false, 'hero-logo', true),
+        h('h1', { class: 'sr' }, 'Vatavan'), logo(false, 'hero-logo'),
         h('p', { class: 'tagline' }, 'A banyan for your whole family: every generation, one tree.'),
-        h('p', { class: 'sub' }, 'Your family tree, your traditions and your festivals, in your own languages. Private to your family, run by your family, free to use.'),
+        h('p', { class: 'sub' }, 'Your family tree, your traditions and your festivals, in your own languages. Private to your family. Ready in a day, with nothing technical to do.'),
         h('div', { class: 'row center' },
           h('button', { class: 'btn big', onclick: start }, cta),
           h('a', { class: 'btn ghost big', href: '#how' , onclick: (e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); } }, 'How it works')),
@@ -53,16 +53,16 @@ export function landingPage(go) {
     h('section', { class: 'band', id: 'how' },
       h('h2', {}, 'How it works.'),
       h('ol', { class: 'how' },
-        h('li', { class: 't-saffron' }, h('b', {}, 'Sign up'), h('span', {}, 'Tell us a little about your family. Two minutes.')),
-        h('li', { class: 't-leaf' }, h('b', {}, 'Check your family sheet'), h('span', {}, 'Fill in our Excel template, then check it here. It never leaves your computer.')),
-        h('li', { class: 't-royal' }, h('b', {}, 'Put it online'), h('span', {}, 'One click builds your family’s own private website, on your own free accounts.')),
+        h('li', { class: 't-saffron' }, h('b', {}, 'Sign up'), h('span', {}, 'Your name and email. One minute.')),
+        h('li', { class: 't-leaf' }, h('b', {}, 'Choose your address'), h('span', {}, 'Like sharma.vatavan.com. Tick a few promises.')),
+        h('li', { class: 't-royal' }, h('b', {}, 'We build it'), h('span', {}, 'Your family’s own private website, ready within a day. Nothing to install.')),
         h('li', { class: 't-pink' }, h('b', {}, 'Invite the family'), h('span', {}, 'Share the link in your WhatsApp groups. Elders get a QR code.'))),
       h('div', { class: 'row center' }, h('button', { class: 'btn big', onclick: start }, cta))),
 
     h('section', { class: 'promise' },
       logo(true, 'promise-logo'),
-      h('h2', {}, 'Your family’s data is never ours.'),
-      h('p', {}, 'Each family runs its own copy, on its own accounts. Vatavan never sees your tree, your photos or your messages. Even the family sheet you check here stays on your computer.'),
-      h('a', { class: 'link light', href: '#privacy' }, 'What we keep when you sign up')),
+      h('h2', {}, 'Your family’s data stays your family’s.'),
+      h('p', {}, 'Each family gets its own separate website and database, never shared with another family. Only invited relatives can sign in. We never sell your data, show you ads or look at your family’s details, and we delete everything if you leave.'),
+      h('a', { class: 'link light', href: '#privacy' }, 'Read our privacy notice')),
   );
 }

@@ -30,5 +30,5 @@ export async function copy(text, btn) {
 
 /** The brand pieces every page shares: the logo and the people band. */
 /** big = the fine stroke for large sizes; small sizes use a bolder cut so the script stays legible */
-export const logo = (white = false, cls = 'logo', big = false) => h('img', { class: cls, src: `brand/${white ? 'logo-white' : 'logo'}${big ? '' : '-bold'}.png`, alt: 'Vatavan', width: 1200, height: 620 });
+export const logo = (white = false, cls = 'logo') => h('img', { class: cls, src: `brand/${white ? 'logo-white' : 'logo'}.svg`, alt: 'Vatavan', width: 640, height: 252 });
 export const people = (cls = 'people') => h('div', { class: cls, role: 'img', 'aria-label': 'Indian families of many communities, together' });

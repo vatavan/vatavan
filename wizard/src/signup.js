@@ -4,7 +4,7 @@ import { signup, me, forget } from './api.js';
 import { TRADITIONS } from './landing.js';
 
 const SIZES = [['under-50', 'Under 50 people'], ['50-200', '50 to 200'], ['200-plus', 'More than 200']];
-export const CONSENT = 'I agree that Vatavan keeps these sign-up details to count who is setting up a family website and to contact me about it. I can delete them any time.';
+export const CONSENT = 'I agree that Vatavan keeps these details to build and run my family’s website and to contact me about it. I can delete them any time.';
 
 export function signupPage(go, onSigned) {
   const f = { country: 'India', family_size: '' };
@@ -26,7 +26,7 @@ export function signupPage(go, onSigned) {
     btn.disabled = false; btn.textContent = 'Sign up and start';
     if (!r.ok) { err.textContent = r.error; return; }
     onSigned(f.community);
-    go('sheet', r.welcomeBack ? 'Welcome back. Let’s carry on.' : r.pending ? 'Thank you. We’ll save your sign-up when your connection allows.' : 'Thank you for signing up. Let’s build your family’s website.');
+    go('start', r.welcomeBack ? 'Welcome back. Let’s carry on.' : r.pending ? 'Thank you. We’ll save your sign-up when your connection allows.' : 'Thank you for signing up. Let’s build your family’s website.');
   } },
     h('div', { class: 'grid2' },
       field('name', 'Your name', { autocomplete: 'name', required: true }),
@@ -49,33 +49,43 @@ export function signupPage(go, onSigned) {
     h('div', { class: 'split' },
       h('div', {},
         h('h2', {}, 'Let’s set up your family.'),
-        h('p', { class: 'lead' }, 'Tell us a little about yourself first. It helps us see who Vatavan is reaching, and lets us help if you get stuck. Your family sheet is never sent anywhere.'),
+        h('p', { class: 'lead' }, 'Tell us a little about yourself. Then choose your web address, and we build the rest.'),
         form),
       h('aside', { class: 'aside' },
         h('div', { class: 'card t-marigold' }, h('h3', {}, 'What happens next.'),
-          h('ol', {}, h('li', {}, 'Check your family sheet: it stays on your computer.'), h('li', {}, 'Fill in your settings.'), h('li', {}, 'Press one button to put your site online, or follow the steps by hand.'))),
+          h('ol', {}, h('li', {}, 'Choose your family’s web address.'), h('li', {}, 'Tick a few promises.'), h('li', {}, 'We build your website and email you the link.'))),
         h('div', { class: 'card' }, h('h3', {}, 'Already signed up?'), h('p', {}, 'Just fill in the form again with the same email. Nothing is changed.')),
       )),
   );
 }
 
+const UPDATED = '2 December 2026';
+const CONTACT = 'privacy@vatavan.com';
+const doc = (title, ...cards) => h('section', { class: 'legal' }, h('h2', {}, title), h('p', { class: 'muted' }, `Last updated ${UPDATED}.`), ...cards);
+const card = (title, ...kids) => h('div', { class: 'card' }, h('h3', {}, title), ...kids);
+const ul = (...items) => h('ul', {}, items.map((i) => h('li', {}, i)));
+
 export function privacyPage(go) {
   const s = me();
   const msg = h('p', { class: 'good', role: 'status' });
-  return h('section', {},
-    h('h2', {}, 'What we keep when you sign up.'),
-    h('div', { class: 'card' },
-      h('h3', {}, 'Your family’s data: nothing.'),
-      h('p', {}, 'Each family’s website runs on that family’s own accounts. We never see its tree, photos, messages or anyone’s details. The family sheet you check on this site is read inside your browser and never sent anywhere.')),
-    h('div', { class: 'card' },
-      h('h3', {}, 'Your sign-up: only what you type.'),
-      h('ul', {},
-        h('li', {}, 'Your name and email; your family’s name, traditions, city, country, and rough family size, if you give them; and the words you agreed to.'),
-        h('li', {}, 'Which setup steps you reached (for example “checked the family sheet”), so we can see where people get stuck. Never what was in them.'),
-        h('li', {}, 'How many people opened each page each day: a count only, with no cookies and nothing about who you are.')),
-      h('p', {}, 'Why: to know who Vatavan is reaching and to help people who get stuck. We don’t sell it, share it or use it for advertising. It’s stored in a database in Mumbai.')),
-    h('div', { class: 'card' },
-      h('h3', {}, 'Delete your sign-up.'),
+  return doc('Privacy notice.',
+    card('Who we are.', h('p', {}, 'Vatavan makes private websites for Indian families, from Bengaluru, India. For the details on this page we are the “data fiduciary” under India’s Digital Personal Data Protection Act, 2023. Write to us any time at ', h('a', { href: 'mailto:' + CONTACT }, CONTACT), '.')),
+    card('When you sign up on this site.', ul(
+      'What you type: your name and email; your family’s name, traditions, city, country and rough size, if you give them; the web address you choose; the promises you ticked and when.',
+      'How far you got (for example “chose an address”), so we can help people who get stuck.',
+      'How many people opened each page each day: a count only. No cookies, no tracking, no advertising tools.'),
+      h('p', {}, 'Why: to build and run your family’s website and to contact you about it. Stored in a database in Mumbai.')),
+    card('Your family’s website.', ul(
+      'Each family gets its own separate website and its own database. Families never share one.',
+      'Only relatives your family invites can sign in. Each relative decides who sees each of their details, and can withdraw their consent at any time.',
+      'Children under 18 can’t consent for themselves: a parent does. We never store a child’s phone number, email or address.',
+      'We use your family’s data only to run your site: never to sell, to advertise, or to train AI. Our staff look at it only when you ask us for help, or to keep the site safe and working.',
+      'The family’s admin decides who joins; each person can ask the admin, or us, to correct or remove their details.')),
+    card('Who helps us run it.', h('p', {}, 'Supabase (database and sign-in, stored in Mumbai), Cloudflare (website delivery and protection against attacks), GitHub (this site’s pages) and an email service for sign-in links and reminders. They handle data only to provide their service to us, under contract.')),
+    card('How long we keep it.', ul('Sign-ups: until you delete them, or two years after your last visit.', 'A family’s website: while your family uses it. If you leave, we delete it within 30 days; backups roll off within 30 more days.')),
+    card('Your rights.', h('p', {}, 'You can ask to see, correct or delete what we hold about you, withdraw your consent, or nominate someone to act for you. Write to ', h('a', { href: 'mailto:' + CONTACT }, CONTACT), '. We reply within 7 days and resolve within 30. If you’re not satisfied, you can complain to the Data Protection Board of India.')),
+    card('Keeping it safe.', h('p', {}, 'Encrypted connections everywhere, no passwords stored (sign-in by Google or email link), 2-step sign-in for admins, private photo storage with short-lived links, automatic health checks, nightly encrypted backups and rate limits against attacks. If something ever goes wrong with your data, we’ll tell you and the authorities as the law requires. Found a problem? ', h('a', { href: 'mailto:security@vatavan.com' }, 'security@vatavan.com'), '.')),
+    card('Delete your sign-up.',
       s ? h('p', {}, `This browser signed up as ${s.name || 'you'}.`) : h('p', {}, 'This browser hasn’t signed up.'),
       s ? h('button', { class: 'btn ghost', onclick: async (e) => {
         if (!confirm('Delete your sign-up? You can sign up again any time.')) return;
@@ -84,7 +94,33 @@ export function privacyPage(go) {
         catch (x) { msg.textContent = x.message; e.target.disabled = false; }
       } }, 'Delete my sign-up') : null,
       msg,
-      h('p', { class: 'muted' }, 'Signed up on another browser? Ask in the project’s GitHub Discussions and we’ll delete it.')),
+      h('p', { class: 'muted' }, 'Signed up on another device? Write to ', h('a', { href: 'mailto:' + CONTACT }, CONTACT), ' and we’ll delete it.')),
+    card('Changes.', h('p', {}, 'If we change this notice in a way that matters, we’ll email you before it applies.')),
+    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go('') }, 'Back to the start')),
+  );
+}
+
+export function termsPage(go) {
+  return doc('Terms of service.',
+    card('The short version.', ul(
+      'Vatavan builds and runs a private website for your family.',
+      'Use it for your own family, add only relatives, and respect what each person chooses to share.',
+      'Your family’s content stays yours. We look after it, never sell it, and delete it if you leave.',
+      'Free during early access. If that changes, we’ll tell you at least 30 days before, and you can leave or take your data with you.')),
+    card('Your family’s site.', h('p', {}, 'The person who sets up the site is its admin and agrees to these terms for the family. The admin decides who is invited and can appoint other admins and helpers. Each relative who joins controls their own details and can leave at any time.')),
+    card('What you agree to.', ul(
+      'You’re setting this up for your own family, not a business or an organisation.',
+      'You add only people you’re related to, and only details you believe they’re comfortable sharing with the family.',
+      'For anyone under 18, you add only their name and place in the family until a parent joins and agrees.',
+      'You keep your sign-in safe, turn on 2-step sign-in as an admin, and don’t share admin access.',
+      'You don’t upload anything unlawful, hateful, sexual, or that belongs to someone else without permission, and you don’t use the site to harass anyone.',
+      'You don’t try to break into, overload, copy or reverse-engineer the service, or reach data that isn’t yours.')),
+    card('Your content.', h('p', {}, 'Everything your family adds (names, photos, stories, messages) belongs to your family and to the people who added it. You give us permission only to store it and show it to the people your family allows, so we can run your site. You can download your family tree at any time.')),
+    card('Our part.', h('p', {}, 'We keep the site running, backed up and up to date, and we take security seriously. We aim for the site to be available all the time, but we can’t promise it will never be down. We may suspend a site that breaks these terms or puts others at risk; we’ll tell the admin why, except where the law stops us.')),
+    card('Leaving.', h('p', {}, 'You can close your family’s site at any time by writing to us. We’ll give you a copy of your family tree first if you ask, then delete everything within 30 days. Backups roll off within 30 more days.')),
+    card('Liability.', h('p', {}, 'Vatavan is provided as it is. To the extent the law allows, we aren’t liable for indirect losses, or for anything one family member does with what another shares. Nothing here limits rights you have under Indian consumer law.')),
+    card('Law and disputes.', h('p', {}, 'These terms are governed by the laws of India. Let’s talk first: write to ', h('a', { href: 'mailto:hello@vatavan.com' }, 'hello@vatavan.com'), '. If we can’t settle it, the courts of Bengaluru decide.')),
+    card('Changes.', h('p', {}, 'If we change these terms in a way that matters, we’ll email the admin at least 30 days before.')),
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go('') }, 'Back to the start')),
   );
 }

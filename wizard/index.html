@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- The family sheet never leaves this computer. The only thing this page sends is the sign-up form, step names and
-       page counts, to Vatavan's own server (project/ in the repository); the browser refuses every other site. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.vatavan.com https://hpabuhhqdguxyfjwoxik.supabase.co https://*.workers.dev; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <!-- This page talks only to Vatavan's own server (sign-up, chosen address, step names, page counts); the browser refuses
+       every other site. No cookies, no trackers, no third-party scripts or fonts. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.vatavan.com https://hpabuhhqdguxyfjwoxik.supabase.co https://vatavan-api.always4vicky.workers.dev; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#DE5C2A">
-  <meta name="description" content="Vatavan: a private family website for every Indian family. Your family tree, traditions and festivals, in your own languages. Free and open source.">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="Vatavan: a private family website for every Indian family. Your family tree, traditions and festivals, in your own languages. Ready in a day, nothing technical to do.">
   <meta property="og:title" content="Vatavan · A home online for your whole family">
-  <meta property="og:description" content="Your family tree, your traditions and your festivals, in your own languages. Private to your family, free to use.">
+  <meta property="og:description" content="Your family tree, your traditions and your festivals, in your own languages. Private to your family.">
   <meta property="og:image" content="https://vatavan.com/brand/og.webp">
   <link rel="icon" type="image/png" href="brand/lotus.png">
   <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
@@ -19,7 +20,7 @@
 </head>
 <body>
   <div id="app"></div>
-  <noscript>This site needs JavaScript. You can also follow docs/SETUP.md on GitHub.</noscript>
+  <noscript>This site needs JavaScript turned on.</noscript>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

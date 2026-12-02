@@ -10,10 +10,14 @@ import { buildPreview, fullName } from './tree.js';
 import { accountSteps, oneClickSteps } from './steps.js';
 import { picture } from './pictures.js';
 import { h, download, copy, logo, people } from './ui.js';
-import { signedUp, me, step, view, retryPending } from './api.js';
+import { signedUp, me, step, view, retryPending, myFamily } from './api.js';
+import { startPage, readyPage } from './start.js';
 import { landingPage } from './landing.js';
-import { signupPage, privacyPage } from './signup.js';
+import { signupPage, privacyPage, termsPage } from './signup.js';
 import { adminPage } from './admin.js';
+
+// Never run inside another site's frame (GitHub Pages can't send frame headers): hide and break out.
+if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.self.location.href; } catch { /* cross-origin: stay hidden */ } }
 
 // ---- saved state (settings and ticks only; never the family sheet) ---------------------------------------
 const KEY = 'vatavan-wizard';
@@ -63,7 +67,8 @@ const PAGES = [
   { id: 'accounts', n: 4, title: 'Accounts' },
 ];
 const WIZARD = PAGES.map((p) => p.id);
-const OTHER = { signup: 'Sign up', privacy: 'Privacy', admin: 'Admin numbers' };
+const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', privacy: 'Privacy', terms: 'Terms', admin: 'Admin numbers' };
+export const nextPage = () => (myFamily() ? 'ready' : 'start');
 const current = () => { const id = location.hash.replace(/^#\/?/, ''); return WIZARD.includes(id) || OTHER[id] ? id : ''; };
 let toast = '';
 const go = (id, message = '') => { toast = message; if (current() === id) render(); else location.hash = id; };
@@ -71,12 +76,15 @@ const go = (id, message = '') => { toast = message; if (current() === id) render
 function render() {
   const app = document.getElementById('app');
   let page = current();
-  if (WIZARD.includes(page) && !signedUp()) { history.replaceState(null, '', '#signup'); page = 'signup'; }   // sign up first
+  if ((WIZARD.includes(page) || page === 'start' || page === 'ready') && !signedUp()) { history.replaceState(null, '', '#signup'); page = 'signup'; }   // sign up first
   view(page || 'home');
   const wizard = WIZARD.includes(page);
   const body = page === '' ? landingPage(go)
     : page === 'signup' ? signupPage(go, (community) => { if (community && !state.s.communitySet) { state.s.community = community; state.s.communitySet = true; save(); } })
+    : page === 'start' ? startPage(go)
+    : page === 'ready' ? readyPage(go)
     : page === 'privacy' ? privacyPage(go)
+    : page === 'terms' ? termsPage(go)
     : page === 'admin' ? adminPage()
     : { sheet: sheetPage, settings: settingsPage, database: databasePage, accounts: accountsPage }[page]();
   app.className = page === '' ? 'home' : 'inner';
@@ -85,8 +93,8 @@ function render() {
       h('a', { href: '#', class: 'brandlink', 'aria-label': 'Vatavan home' }, logo(false, 'bar-logo')),
       h('nav', { class: 'barnav', 'aria-label': 'Site' },
         h('a', { href: '#privacy' }, 'Privacy'),
-        h('a', { href: 'https://github.com/vatavan/vatavan', rel: 'noopener' }, 'GitHub'),
-        page === '' || page === 'privacy' ? h('button', { class: 'btn small', onclick: () => go(signedUp() ? 'sheet' : 'signup') }, signedUp() ? 'Continue setup' : 'Set up your family') : null)),
+        h('a', { href: '#terms' }, 'Terms'),
+        ['', 'privacy', 'terms'].includes(page) ? h('button', { class: 'btn small', onclick: () => go(signedUp() ? nextPage() : 'signup') }, signedUp() ? 'Continue' : 'Set up your family') : null)),
     wizard ? h('div', { class: 'wizhead' },
       h('h1', {}, 'Set up your family website.'),
       h('p', { class: 'lead' }, `Four steps${me()?.name ? ', ' + me().name.split(' ')[0] : ''}. Your family sheet is checked here, on this computer, and never sent anywhere.`),
@@ -99,10 +107,9 @@ function render() {
       people('people foot-people'),
       h('div', { class: 'footin' },
         logo(true, 'foot-logo'),
-        h('p', {}, 'Open source, free for every family. Your family’s data stays with your family.'),
+        h('p', {}, 'A private home online for every Indian family. Your family’s details are seen only by your family.'),
         h('p', { class: 'footlinks' },
-          h('a', { href: '#privacy' }, 'Privacy'), ' · ', h('a', { href: 'https://github.com/vatavan/vatavan', rel: 'noopener' }, 'GitHub'), ' · ',
-          h('a', { href: 'https://github.com/vatavan/vatavan/blob/main/docs/SETUP.md', rel: 'noopener' }, 'Setup guide'), ' · ', h('a', { href: '#admin' }, 'Admin'),
+          h('a', { href: '#privacy' }, 'Privacy'), ' · ', h('a', { href: '#terms' }, 'Terms'), ' · ', h('a', { href: 'mailto:security@vatavan.com' }, 'Report a security problem'),
           wizard ? [' · ', h('button', { class: 'link light', onclick: () => { if (confirm('Forget your settings and ticks on this computer?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Clear my settings on this computer')] : null))),
   ].filter(Boolean));
   toast = '';
