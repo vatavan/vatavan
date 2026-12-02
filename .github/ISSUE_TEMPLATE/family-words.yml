@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thank you. Please write only **words**, never anyone's names, dates or details.
-        The easiest way: fill in your language's sheet from [docs/review](https://github.com/aangan-family/aangan/tree/main/docs/review) and attach it below.
+        The easiest way: fill in your language's sheet from [docs/review](https://github.com/vatavan/vatavan/tree/main/docs/review) and attach it below.
   - type: dropdown
     id: language
     attributes:

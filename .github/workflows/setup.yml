@@ -8,7 +8,7 @@ permissions:
 concurrency: { group: setup, cancel-in-progress: false }
 jobs:
   setup:
-    if: github.repository != 'aangan-family/aangan'
+    if: github.repository != 'vatavan/vatavan' && github.repository != 'aangan-family/aangan'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

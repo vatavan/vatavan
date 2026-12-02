@@ -1,5 +1,5 @@
 name: setup wizard
-# Publishes the browser setup wizard (wizard/) to GitHub Pages: https://aangan-family.github.io/aangan/
+# Publishes the browser setup wizard (wizard/) to GitHub Pages: https://vatavan.com/
 # Only from the project's own repository; family copies never publish anything.
 on:
   push:
@@ -14,7 +14,7 @@ permissions:
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   publish:
-    if: github.repository == 'aangan-family/aangan'
+    if: github.repository == 'vatavan/vatavan' || github.repository == 'aangan-family/aangan'
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}' }
     steps:

@@ -1,5 +1,5 @@
 name: project api
-# Deploys the Vatavan project site's helper (project/api) to Cloudflare. Only from aangan-family/aangan,
+# Deploys the Vatavan project site's helper (project/api) to Cloudflare. Only from vatavan/vatavan,
 # and only once the repository has CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets.
 on:
   push:
@@ -9,7 +9,7 @@ on:
 permissions: { contents: read }
 jobs:
   deploy:
-    if: github.repository == 'aangan-family/aangan'
+    if: github.repository == 'vatavan/vatavan' || github.repository == 'aangan-family/aangan'
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

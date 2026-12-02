@@ -6,7 +6,7 @@ Vatavan holds families' private details, so we take security reports seriously a
 
 **Please don't open a public issue for a security problem.** Instead:
 
-1. Go to the [Security tab](https://github.com/aangan-family/aangan/security) of this repository and choose **Report a vulnerability**.
+1. Go to the [Security tab](https://github.com/vatavan/vatavan/security) of this repository and choose **Report a vulnerability**.
    Only the maintainers see the report.
 2. Tell us what you found, how to reproduce it, and what someone could do with it.
 3. **Never include a real family's data** — not names, emails, photos or screenshots of a live family site.

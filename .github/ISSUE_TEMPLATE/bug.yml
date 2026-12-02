@@ -11,7 +11,7 @@ body:
     id: where
     attributes:
       label: Where did it happen?
-      options: [A family website, The setup pages (aangan-family.github.io/aangan), One-click setup (Set up my site), Emails or reminders, Something else]
+      options: [A family website, The setup pages (vatavan.com), One-click setup (Set up my site), Emails or reminders, Something else]
     validations: { required: true }
   - type: textarea
     id: what

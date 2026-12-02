@@ -6,7 +6,7 @@ The self-host edition (each family runs its own copy) stays exactly as it is; ho
 
 ## What a family sees
 
-1. **Sign up** on aangan-family.github.io/aangan (later the Vatavan domain): name, email, family name, traditions.
+1. **Sign up** on vatavan.com (later the Vatavan domain): name, email, family name, traditions.
 2. **Choose the address**: `sharma` → `sharma.<vatavan-domain>`. Checked for availability as they type.
 3. **Read and accept the agreement** (docs/legal/): what Vatavan does with their family's data, their duties as admin.
 4. **Pay**: monthly or yearly subscription (Razorpay: UPI AutoPay, cards, net banking).

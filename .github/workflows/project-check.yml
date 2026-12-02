@@ -11,7 +11,7 @@ on:
 permissions: { contents: read }
 jobs:
   check:
-    if: github.repository == 'aangan-family/aangan'
+    if: github.repository == 'vatavan/vatavan' || github.repository == 'aangan-family/aangan'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -29,7 +29,7 @@ jobs:
             if [ -z "$HELPER" ]; then echo "VATAVAN_API_URL is not set yet: skipping the helper check."; exit 0; fi
             API="${HELPER%/}"
           else API="$DIRECT"; fi
-          post() { curl -sS -m 20 -X POST "$API$1" -H 'content-type: application/json' -H 'origin: https://aangan-family.github.io' -d "$2" -w '\n%{http_code}'; }
+          post() { curl -sS -m 20 -X POST "$API$1" -H 'content-type: application/json' -H 'origin: https://vatavan.com' -d "$2" -w '\n%{http_code}'; }
           email="check-$(date +%s)-$RANDOM@vatavan-check.test"
           out=$(post /signup "{\"name\":\"Made-up Check\",\"email\":\"$email\",\"community\":\"hindi\",\"country\":\"India\",\"consent\":true}")
           code=$(echo "$out" | tail -1); body=$(echo "$out" | head -n -1); echo "signup: $code"

@@ -20,7 +20,7 @@ export function accountSteps(cfg) {
     why: 'Your copy holds your settings and runs the nightly backups.',
     items: [
       'Sign in at github.com (make a free account if you need one).',
-      'Open github.com/aangan-family/aangan and press Use this template → Create a new repository.',
+      'Open github.com/vatavan/vatavan and press Use this template → Create a new repository.',
       'Name it (for example sharma-family) and choose Private. It must be private.',
       { text: 'When your settings are ready, download them from the Settings step.', go: 'settings' },
       'In your new repository, open site.config.json → the pencil (Edit) button → paste your settings over everything → Commit changes.',

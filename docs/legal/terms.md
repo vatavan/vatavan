@@ -13,7 +13,7 @@ website ("you", "the family admin").
 1.2 Your family site is private. Only people you or your site's stewards invite, or whose request to join is approved,
 can sign in and see anything.
 
-1.3 The software that runs your site is open source (github.com/aangan-family/aangan). You may move your family to a
+1.3 The software that runs your site is open source (github.com/vatavan/vatavan). You may move your family to a
 copy you run yourself at any time; we'll give you your data to do so (section 7).
 
 ## 2. Your part

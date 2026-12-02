@@ -85,7 +85,7 @@ function render() {
       h('a', { href: '#', class: 'brandlink', 'aria-label': 'Vatavan home' }, logo(false, 'bar-logo')),
       h('nav', { class: 'barnav', 'aria-label': 'Site' },
         h('a', { href: '#privacy' }, 'Privacy'),
-        h('a', { href: 'https://github.com/aangan-family/aangan', rel: 'noopener' }, 'GitHub'),
+        h('a', { href: 'https://github.com/vatavan/vatavan', rel: 'noopener' }, 'GitHub'),
         page === '' || page === 'privacy' ? h('button', { class: 'btn small', onclick: () => go(signedUp() ? 'sheet' : 'signup') }, signedUp() ? 'Continue setup' : 'Set up your family') : null)),
     wizard ? h('div', { class: 'wizhead' },
       h('h1', {}, 'Set up your family website.'),
@@ -101,8 +101,8 @@ function render() {
         logo(true, 'foot-logo'),
         h('p', {}, 'Open source, free for every family. Your family’s data stays with your family.'),
         h('p', { class: 'footlinks' },
-          h('a', { href: '#privacy' }, 'Privacy'), ' · ', h('a', { href: 'https://github.com/aangan-family/aangan', rel: 'noopener' }, 'GitHub'), ' · ',
-          h('a', { href: 'https://github.com/aangan-family/aangan/blob/main/docs/SETUP.md', rel: 'noopener' }, 'Setup guide'), ' · ', h('a', { href: '#admin' }, 'Admin'),
+          h('a', { href: '#privacy' }, 'Privacy'), ' · ', h('a', { href: 'https://github.com/vatavan/vatavan', rel: 'noopener' }, 'GitHub'), ' · ',
+          h('a', { href: 'https://github.com/vatavan/vatavan/blob/main/docs/SETUP.md', rel: 'noopener' }, 'Setup guide'), ' · ', h('a', { href: '#admin' }, 'Admin'),
           wizard ? [' · ', h('button', { class: 'link light', onclick: () => { if (confirm('Forget your settings and ticks on this computer?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Clear my settings on this computer')] : null))),
   ].filter(Boolean));
   toast = '';

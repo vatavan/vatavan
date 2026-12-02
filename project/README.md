@@ -1,6 +1,6 @@
 # The Vatavan project site's own backend
 
-This is **not** part of a family's website. It runs the public Vatavan site (https://aangan-family.github.io/aangan/):
+This is **not** part of a family's website. It runs the public Vatavan site (https://vatavan.com/):
 the sign-up before setup, setup progress, daily page counts, and the admin numbers page.
 No family data ever comes here: the family sheet is read only on the person's own computer.
 

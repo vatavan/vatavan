@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security problem privately
-    url: https://github.com/aangan-family/aangan/security/advisories/new
+    url: https://github.com/vatavan/vatavan/security/advisories/new
     about: Please don't post security problems in public.
   - name: Setup help
-    url: https://aangan-family.github.io/aangan/
+    url: https://vatavan.com/
     about: The setup pages walk you through each step. Stuck? Open "Something isn't working" (never share family details).

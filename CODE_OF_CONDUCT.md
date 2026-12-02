@@ -19,7 +19,7 @@ Everyone who takes part in this project (issues, pull requests, discussions, rev
 
 ## If something happens
 
-Report it privately to the maintainers through the repository's [Security tab](https://github.com/aangan-family/aangan/security)
+Report it privately to the maintainers through the repository's [Security tab](https://github.com/vatavan/vatavan/security)
 (**Report a vulnerability** — we read conduct reports there too), or by messaging a maintainer on GitHub.
 We'll keep it confidential, listen to everyone involved, and may warn, remove content, or ban someone from the project.
 

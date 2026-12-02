@@ -10,7 +10,7 @@ About an afternoon. You don't need to know how to code: you'll copy and paste, a
 
 Tick each step off as you go.
 
-> **Prefer clicking to typing? Use the [setup wizard](https://aangan-family.github.io/aangan/).** It does steps 2, 4.3 and 5 in your browser, with no Codespace and no commands: it checks your sheet and shows your tree, writes `site.config.json`, `reminders/wrangler.toml` and your family's `seed.sql`, and lists every other step below with your own addresses ready to copy. Your sheet is read on your computer and never uploaded (the page can't connect to any other site). This guide stays the full reference.
+> **Prefer clicking to typing? Use the [setup wizard](https://vatavan.com/).** It does steps 2, 4.3 and 5 in your browser, with no Codespace and no commands: it checks your sheet and shows your tree, writes `site.config.json`, `reminders/wrangler.toml` and your family's `seed.sql`, and lists every other step below with your own addresses ready to copy. Your sheet is read on your computer and never uploaded (the page can't connect to any other site). This guide stays the full reference.
 
 ---
 
@@ -18,7 +18,7 @@ Tick each step off as you go.
 
 Instead of steps 3–8 by hand, a button in your GitHub copy creates the database, the helper service, the website and the emails through each service's own API. You still make the free accounts, and copy a few keys from them into GitHub once. Safe to run again: it carries on from wherever it stopped.
 
-1. Do **step 1** below (your private copy) and put your settings in it (the [setup wizard](https://aangan-family.github.io/aangan/) writes `site.config.json` for you).
+1. Do **step 1** below (your private copy) and put your settings in it (the [setup wizard](https://vatavan.com/) writes `site.config.json` for you).
 2. Make the accounts and copy these into your repository → **Settings → Secrets and variables → Actions → New repository secret**:
 
 | Secret | Where it comes from |
