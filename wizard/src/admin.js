@@ -9,7 +9,7 @@ const STEPS = [['signed', 'Signed up'], ['sheet_checked', 'Checked their family 
   ['seed_made', 'Made their family file'], ['accounts_started', 'Started the accounts'], ['accounts_done', 'Finished the accounts']];
 const SIZE = { 'under-50': 'Under 50', '50-200': '50 to 200', '200-plus': 'More than 200' };
 const fmt = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-const KEY = 'aangan-admin';   // kept from the old name so signed-in admins stay signed in
+const KEY = 'vatavan-admin';
 
 export function adminPage() {
   const root = h('section', { class: 'admin' });

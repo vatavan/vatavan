@@ -16,7 +16,7 @@ import { signupPage, privacyPage } from './signup.js';
 import { adminPage } from './admin.js';
 
 // ---- saved state (settings and ticks only; never the family sheet) ---------------------------------------
-const KEY = 'aangan-wizard';   // kept from the old name so saved settings and ticks survive
+const KEY = 'vatavan-wizard';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
 const saved = load();
 const state = {

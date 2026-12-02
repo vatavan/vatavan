@@ -25,7 +25,7 @@ The self-host edition (each family runs its own copy) stays exactly as it is; ho
 | Website | A Cloudflare Pages project, `sharma.<vatavan-domain>` | one project |
 | Helper (API pass-through, emails, reminders, push, health) | A Cloudflare Worker, `sharma-api.<vatavan-domain>` | one Worker |
 | Emails | Resend, Vatavan's sending domain, From "Sharma family" | shared domain |
-| Sign-ups, subscriptions, provisioning status | The project backend (`project/`, Supabase project `aangan`) | one row |
+| Sign-ups, subscriptions, provisioning status | The project backend (`project/`, Supabase project `vatavan`) | one row |
 | Provisioning and updates | GitHub Actions in a private Vatavan ops repository, started by the project backend | one run |
 
 Why `sharma-api.` and not `api.sharma.`: Cloudflare's free certificate covers one level of subdomain.

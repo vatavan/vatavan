@@ -4,10 +4,10 @@ This is **not** part of a family's website. It runs the public Vatavan site (htt
 the sign-up before setup, setup progress, daily page counts, and the admin numbers page.
 No family data ever comes here: the family sheet is read only on the person's own computer.
 
-- `supabase/` — the project's tables (`migrations/`) and its Edge Function `aangan` (sign-up, step, view, forget, admin).
+- `supabase/` — the project's tables (`migrations/`) and its Edge Function `vatavan` (sign-up, step, view, forget, admin).
   Project: `vatavan` in the maintainers' Supabase organisation, Mumbai. Tables have RLS on and no policies: only the function reads or writes.
 - `api/` — a Cloudflare Worker that passes requests through to the function, because some Indian providers block supabase.co.
-  Live as `aangan-api` at https://aangan-api.always4vicky.workers.dev (the site's `HELPER_URL` in `wizard/src/api.js`; it falls back
+  Live as `vatavan-api` at https://api.vatavan.com (also https://vatavan-api.always4vicky.workers.dev) (the site's `HELPER_URL` in `wizard/src/api.js`; it falls back
   to the function only if the helper can't be reached). Edit it in the Cloudflare dashboard, or let `.github/workflows/project-api.yml`
   redeploy it on changes once the repository has `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
   `.github/workflows/project-check.yml` tests a made-up sign-up through both addresses every day.
@@ -24,7 +24,7 @@ Migration `0004_hosted.sql` adds what Vatavan keeps about each hosted family: `f
 traditions, admin email, the declaration they accepted, status), `subscriptions` and `provision_events` (each setup
 step's plain message). Never any family data: the tree and everything in it live only in the family's own database.
 
-Endpoints in `functions/aangan`: `/address` (is an address free), `/family/start` (address + declaration for a
+Endpoints in `functions/vatavan`: `/address` (is an address free), `/family/start` (address + declaration for a
 signed-up browser; payment comes next), `/family/status` (progress page, only for the browser that signed up),
 `/progress` (reports from `scripts/setup.mjs` in hosted mode; needs the Edge Function secret `PROVISION_TOKEN`, set
 once with the operations repository's matching secret). `/admin/stats` now includes hosted families by status.

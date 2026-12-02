@@ -1,8 +1,8 @@
--- 0004: the hosted edition (docs/HOSTED.md, stage 2). What Aangan's backend keeps about each hosted family:
+-- 0004: the hosted edition (docs/HOSTED.md, stage 2). What Vatavan's backend keeps about each hosted family:
 -- its address and public settings, its subscription, and how its site's setup went. Never any family data
 -- (the tree, details, photos): that lives only in the family's own database.
 -- Like the other tables here: row-level security on, no policies, nothing for anon/authenticated; only the
--- Edge Function (service role) reads or writes, and only through the endpoints in functions/aangan.
+-- Edge Function (service role) reads or writes, and only through the endpoints in functions/vatavan.
 
 create table public.families (
   id uuid primary key default gen_random_uuid(),

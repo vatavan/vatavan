@@ -1,4 +1,4 @@
--- The sign-up no longer asks how people heard of Aangan (24 Nov 2026): drop what was kept.
+-- The sign-up no longer asks how people heard of Vatavan (then called Aangan) (24 Nov 2026): drop what was kept.
 
 create or replace function public.stats() returns jsonb
 language sql stable security definer set search_path = public, pg_temp as $$

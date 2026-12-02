@@ -1,4 +1,4 @@
--- Aangan project site: who signs up to set up a family website, how far they get, and daily page counts.
+-- Vatavan project site: who signs up to set up a family website, how far they get, and daily page counts.
 -- No family data ever comes here (the family sheet stays on the person's computer).
 -- Every table: RLS on, no policies, revoked from anon/authenticated: only the Edge Function (service role) reads and writes.
 

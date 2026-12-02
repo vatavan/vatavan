@@ -1,4 +1,4 @@
--- The whole family website database: privacy rules, tables and functions (56 steps).
+-- The whole family website database: privacy rules, tables and functions (55 steps).
 -- Paste all of this into Supabase → SQL Editor → New query, and press Run. Run it once, on a new project.
 -- Made by: npm run sql (from supabase/migrations/). Don't edit this file; edit the migrations.
 
@@ -4492,23 +4492,13 @@ alter table public.member_prefs add constraint member_prefs_border_check
   check (border in ('', 'veshti-red', 'veshti-blue', 'saree-green', 'saree-red', 'kasavu', 'pochampally', 'ilkal', 'mysore-peta', 'banarasi', 'leheriya', 'phulkari', 'khes', 'bandhani', 'ajrak', 'paithani', 'pheta', 'laal-paar', 'dhuti', 'chikankari', 'zardozi', 'sambalpuri', 'mekhela', 'gamosa', 'kunbi', 'kani', 'gara', 'dhaka', 'phanek', 'puan', 'jainsem'));
 commit;
 
--- ===================================================== 0055_aangan_theme.sql
+-- ===================================================== 0055_vatavan_theme.sql
 begin;
--- 0055: the Aangan look (saffron, marigold, leaf green and maroon on cream) as a style members can pick, and the
+-- 0055: the Vatavan look (saffron, marigold, leaf green and maroon on cream) as a style members can pick, and the
 -- default for new families (site.config.json "theme" can choose another). '' = "the family's default": new accounts
 -- start there, so a family's choice applies until a member picks their own. Existing choices are kept.
 alter table public.member_prefs drop constraint if exists member_prefs_theme_check;
 alter table public.member_prefs add constraint member_prefs_theme_check
-  check (theme in ('', 'blue', 'kumkum', 'turmeric', 'peacock', 'tulsi', 'lotus', 'aangan', 'instagram', 'glass', 'aurora', 'clean', 'spotlight', 'playful'));
+  check (theme in ('', 'blue', 'kumkum', 'turmeric', 'peacock', 'tulsi', 'lotus', 'vatavan', 'instagram', 'glass', 'aurora', 'clean', 'spotlight', 'playful'));
 alter table public.member_prefs alter column theme set default '';
-commit;
-
--- ===================================================== 0056_vatavan_theme.sql
-begin;
--- 0056: the project is now called Vatavan (2 Dec 2026). The house style keeps its colours but takes the new name:
--- saved 'aangan' choices become 'vatavan'. 'aangan' stays allowed so a phone still running the old site can save.
-alter table public.member_prefs drop constraint if exists member_prefs_theme_check;
-alter table public.member_prefs add constraint member_prefs_theme_check
-  check (theme in ('', 'blue', 'kumkum', 'turmeric', 'peacock', 'tulsi', 'lotus', 'vatavan', 'aangan', 'instagram', 'glass', 'aurora', 'clean', 'spotlight', 'playful'));
-update public.member_prefs set theme = 'vatavan' where theme = 'aangan';
 commit;

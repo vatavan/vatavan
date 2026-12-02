@@ -1,17 +1,17 @@
 // Vatavan project site API: sign-ups, setup progress, daily page counts, admin numbers.
 // Public endpoints check their own input; no family data is ever accepted here.
 // Reached from India through the Cloudflare helper (api/ in the repo), since supabase.co is blocked by some providers.
-// Deployed to the `aangan` Supabase project (the project and function keep the old name) with verify_jwt = false (it checks its own input and the admin password).
+// Deployed to the `vatavan` Supabase project with verify_jwt = false (it checks its own input and the admin password).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const ORIGINS = ['https://vatavan.com', 'https://www.vatavan.com', 'https://aangan-family.github.io', 'http://localhost:4179', 'http://localhost:5173'];
+const ORIGINS = ['https://vatavan.com', 'https://www.vatavan.com', 'http://localhost:4179', 'http://localhost:5173'];
 const STEPS = ['sheet_checked', 'settings_saved', 'seed_made', 'accounts_started', 'accounts_done', 'oneclick_chosen', 'byhand_chosen'];
 const PAGES = ['home', 'signup', 'sheet', 'settings', 'database', 'accounts'];
 const SIZES = ['under-50', '50-200', '200-plus'];
 // hosted edition (docs/HOSTED.md): family addresses, the same rules as scripts/setup.mjs checkSlug()
 const SLUG = /^[a-z](?:[a-z0-9]|-(?!-)){1,28}[a-z0-9]$/;
 const RESERVED = new Set(['www', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'support', 'help', 'status', 'blog', 'docs',
-  'vatavan', 'aangan', 'privacy', 'legal', 'terms', 'billing', 'pay', 'login', 'signin', 'signup', 'account', 'accounts', 'ops', 'test', 'demo', 'dev', 'staging']);
+  'vatavan', 'privacy', 'legal', 'terms', 'billing', 'pay', 'login', 'signin', 'signup', 'account', 'accounts', 'ops', 'test', 'demo', 'dev', 'staging']);
 const slugProblem = (s: string) => !SLUG.test(s) ? 'Use 3–30 small letters, numbers or hyphens, starting with a letter.' : (RESERVED.has(s) || s.endsWith('-api')) ? 'That address is kept for Vatavan itself.' : null;
 // the declaration the admin ticks (docs/legal/declaration.md); bump the version when the wording changes
 const DECLARATION_VERSION = '0.1-draft';
@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'Not found' }, 404);
   if (origin && !ORIGINS.includes(origin)) return reply({ error: 'Not allowed' }, 403);
-  const path = new URL(req.url).pathname.replace(/^.*\/aangan/, '') || '/';
+  const path = new URL(req.url).pathname.replace(/^.*\/vatavan/, '') || '/';
   const ip = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
   let b: Record<string, unknown> = {};
   try { b = await req.json(); } catch { return reply({ error: 'Send JSON.' }, 400); }
@@ -155,9 +155,9 @@ Deno.serve(async (req) => {
       const { data: have } = await db.from('admin_key').select('id').maybeSingle();
       if (have) return reply({ error: 'An admin password is already set. Sign in with it.' }, 409);
       // only the owner can set it: a one-time setup code, kept only as a fingerprint and used up here
-      const { data: used } = await db.from('admin_setup_code').delete().eq('hash', await sha256('aangan-setup:' + text(b.code, 100))).select('hash');
+      const { data: used } = await db.from('admin_setup_code').delete().eq('hash', await sha256('vatavan-setup:' + text(b.code, 100))).select('hash');
       if (!used?.length) return reply({ error: 'That setup code is not right. Check it, or ask for a new one.' }, 403);
-      await db.from('admin_key').insert({ hash: await sha256('aangan-admin:' + key) });
+      await db.from('admin_key').insert({ hash: await sha256('vatavan-admin:' + key) });
       return reply({ ok: true });
     }
 
@@ -166,7 +166,7 @@ Deno.serve(async (req) => {
       if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
       const { data: have } = await db.from('admin_key').select('hash').maybeSingle();
       if (!have) return reply({ error: 'No admin password yet.', claim: true }, 401);
-      if (have.hash !== await sha256('aangan-admin:' + key)) return reply({ error: 'That password is not right.' }, 401);
+      if (have.hash !== await sha256('vatavan-admin:' + key)) return reply({ error: 'That password is not right.' }, 401);
       const { data, error } = await db.rpc('stats');
       if (error) throw error;
       const { data: hosted } = await db.rpc('hosted_stats');

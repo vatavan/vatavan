@@ -3,13 +3,13 @@
 // Goes through the Cloudflare helper (project/api, because some Indian providers block supabase.co), and straight to
 // the Edge Function only if the helper can't be reached. VITE_VATAVAN_API overrides the helper's address.
 
-export const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/aangan';
+export const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan';
 export const HELPER_URL = 'https://api.vatavan.com';
-const OLD_HELPER = 'https://aangan-api.always4vicky.workers.dev';   // the same Worker's first address, kept as a fallback
+const OLD_HELPER = 'https://vatavan-api.always4vicky.workers.dev';   // the same Worker's workers.dev address, kept as a fallback
 export const API = (import.meta.env?.VITE_VATAVAN_API || HELPER_URL).replace(/\/$/, '');
 const ADDRESSES = [...new Set([API, OLD_HELPER, FUNCTION_URL])];
 
-const KEY = 'aangan-signup';   // kept from the old name so earlier sign-ups are still recognised
+const KEY = 'vatavan-signup';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
 const write = (v) => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch { /* private mode */ } };
 

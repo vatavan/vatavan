@@ -1,5 +1,5 @@
 {
-  "name": "aangan-api",
+  "name": "vatavan-api",
   "private": true,
   "type": "module",
   "scripts": { "deploy": "wrangler deploy" },

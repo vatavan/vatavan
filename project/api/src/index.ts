@@ -1,7 +1,7 @@
 // Pass-through to the vatavan Edge Function. Only the paths the site uses, only POST/OPTIONS, small bodies.
 // The function itself checks origins, input and the admin password; this adds the visitor's address for rate limits.
 interface Env { FUNCTION_URL?: string }
-const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/aangan';
+const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan';
 const PATHS = new Set(['/view', '/signup', '/step', '/forget', '/admin/claim', '/admin/stats', '/address', '/family/start', '/family/status']);
 
 export default {
