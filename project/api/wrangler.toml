@@ -1,9 +1,11 @@
-# The Vatavan project site's helper: passes requests through to the `vatavan` Edge Function,
+# The Vatavan project site's helper: passes requests through to the `aangan` Edge Function (it keeps the old name),
 # because some Indian providers block supabase.co. Holds no secrets.
 name = "aangan-api"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 workers_dev = true
+# the helper's own address on the Vatavan domain (the zone is in the same Cloudflare account)
+routes = [{ pattern = "api.vatavan.com", custom_domain = true }]
 
 [vars]
 FUNCTION_URL = "https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/aangan"

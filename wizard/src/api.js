@@ -4,9 +4,10 @@
 // the Edge Function only if the helper can't be reached. VITE_VATAVAN_API overrides the helper's address.
 
 export const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/aangan';
-export const HELPER_URL = 'https://aangan-api.always4vicky.workers.dev';
+export const HELPER_URL = 'https://api.vatavan.com';
+const OLD_HELPER = 'https://aangan-api.always4vicky.workers.dev';   // the same Worker's first address, kept as a fallback
 export const API = (import.meta.env?.VITE_VATAVAN_API || HELPER_URL).replace(/\/$/, '');
-const ADDRESSES = [...new Set([API, FUNCTION_URL])];
+const ADDRESSES = [...new Set([API, OLD_HELPER, FUNCTION_URL])];
 
 const KEY = 'aangan-signup';   // kept from the old name so earlier sign-ups are still recognised
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
