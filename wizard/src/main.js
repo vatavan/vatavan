@@ -10,7 +10,7 @@ import { buildPreview, fullName } from './tree.js';
 import { accountSteps, oneClickSteps } from './steps.js';
 import { picture } from './pictures.js';
 import { h, download, copy, logo, people } from './ui.js';
-import { signedUp, me, step, view, retryPending, myFamily, signedIn } from './api.js';
+import { signedUp, me, step, view, retryPending, myFamily, signedIn, signOut } from './api.js';
 import { startPage, readyPage } from './start.js';
 import { landingPage } from './landing.js';
 import { signupPage, privacyPage, termsPage, SIGNIN_ERRORS } from './signup.js';
@@ -67,11 +67,26 @@ const PAGES = [
   { id: 'accounts', n: 4, title: 'Accounts' },
 ];
 const WIZARD = PAGES.map((p) => p.id);
-const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', privacy: 'Privacy', terms: 'Terms', admin: 'Admin numbers' };
+const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', privacy: 'Privacy', terms: 'Terms', admin: 'Admin numbers', notfound: 'Page not found' };
+const ANCHORS = ['how'];   // places on the front page
 export const nextPage = () => (myFamily() ? 'ready' : 'start');
-const current = () => { const id = location.hash.replace(/^#\/?/, ''); return WIZARD.includes(id) || OTHER[id] ? id : ''; };
+// Real addresses for the pages search engines and Google's sign-in review should find; everything else lives after #.
+// GitHub Pages serves 404.html (this same app) for any other address, which then shows "page not found".
+const PATHS = { '/': '', '/index.html': '', '/privacy.html': 'privacy', '/privacy': 'privacy', '/terms.html': 'terms', '/terms': 'terms' };
+const atRoot = () => PATHS[location.pathname] === '';
+const current = () => {
+  const id = location.hash.replace(/^#\/?/, '');
+  if (WIZARD.includes(id) || OTHER[id]) return id;
+  if (id && !ANCHORS.includes(id)) return 'notfound';
+  return location.pathname in PATHS ? PATHS[location.pathname] : 'notfound';
+};
 let toast = '';
-const go = (id, message = '') => { toast = message; if (current() === id) render(); else location.hash = id; };
+const go = (id, message = '') => {
+  toast = message;
+  if (!atRoot()) { if (message) try { sessionStorage.setItem('vatavan-toast', message); } catch { /* fine */ } location.href = '/' + (id ? '#' + id : ''); return; }
+  if (current() === id) render(); else location.hash = id;
+};
+try { toast = sessionStorage.getItem('vatavan-toast') || ''; sessionStorage.removeItem('vatavan-toast'); } catch { /* fine */ }
 
 // back from Google / Microsoft / Yahoo (api.vatavan.com/oauth): #signedin/<token>/<name> or #signup?e=<reason>
 let signinNotice = '';
@@ -102,15 +117,19 @@ function render() {
     : page === 'privacy' ? privacyPage(go)
     : page === 'terms' ? termsPage(go)
     : page === 'admin' ? adminPage()
+    : page === 'notfound' ? notFoundPage()
     : { sheet: sheetPage, settings: settingsPage, database: databasePage, accounts: accountsPage }[page]();
   app.className = page === '' ? 'home' : 'inner';
   app.replaceChildren(...[
     h('header', { class: 'bar' },
-      h('a', { href: '#', class: 'brandlink', 'aria-label': 'Vatavan home' }, logo(false, 'bar-logo')),
+      h('a', { href: '/', class: 'brandlink', 'aria-label': 'Vatavan home' }, logo(false, 'bar-logo')),
       h('nav', { class: 'barnav', 'aria-label': 'Site' },
-        h('a', { href: '#privacy' }, 'Privacy'),
-        h('a', { href: '#terms' }, 'Terms'),
-        ['', 'privacy', 'terms'].includes(page) ? h('button', { class: 'btn small', onclick: () => go(signedUp() ? nextPage() : 'signup') }, signedUp() ? 'Continue' : 'Set up your family') : null)),
+        h('a', { href: '/privacy.html' }, 'Privacy'),
+        h('a', { href: '/terms.html' }, 'Terms'),
+        ['', 'privacy', 'terms', 'notfound'].includes(page) ? h('button', { class: 'btn small', onclick: () => go(signedUp() ? nextPage() : 'signup') }, signedUp() ? 'Continue' : 'Set up your family') : null,
+        signedUp() ? h('span', { class: 'who' },
+          me()?.name ? h('span', { class: 'whoname', title: me()?.email || '' }, me().name.split(' ')[0]) : null,
+          h('button', { class: 'btn small ghost', onclick: () => { signOut(); go('', 'You’re signed out on this computer.'); } }, 'Sign out')) : null)),
     wizard ? h('div', { class: 'wizhead' },
       h('h1', {}, 'Set up your family website.'),
       h('p', { class: 'lead' }, `Four steps${me()?.name ? ', ' + me().name.split(' ')[0] : ''}. Your family sheet is checked here, on this computer, and never sent anywhere.`),
@@ -125,11 +144,18 @@ function render() {
         logo(true, 'foot-logo'),
         h('p', {}, 'A private home online for every Indian family. Your family’s details are seen only by your family.'),
         h('p', { class: 'footlinks' },
-          h('a', { href: '#privacy' }, 'Privacy'), ' · ', h('a', { href: '#terms' }, 'Terms'), ' · ', h('a', { href: 'mailto:security@vatavan.com' }, 'Report a security problem'),
+          h('a', { href: '/privacy.html' }, 'Privacy'), ' · ', h('a', { href: '/terms.html' }, 'Terms'), ' · ', h('a', { href: 'mailto:security@vatavan.com' }, 'Report a security problem'),
           wizard ? [' · ', h('button', { class: 'link light', onclick: () => { if (confirm('Forget your settings and ticks on this computer?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Clear my settings on this computer')] : null))),
   ].filter(Boolean));
   toast = ''; signinNotice = '';
   document.title = page === '' ? 'Vatavan · A home online for your whole family' : `${PAGES.find((p) => p.id === page)?.title || OTHER[page]} · Vatavan`;
+}
+
+function notFoundPage() {
+  return h('section', { class: 'notfound' },
+    h('h1', {}, 'We couldn’t find that page.'),
+    h('p', { class: 'lead' }, 'The link may be old or mistyped. Everything is still here.'),
+    h('div', { class: 'row' }, h('a', { class: 'btn', href: '/' }, 'Go to the home page'), h('a', { class: 'btn ghost', href: 'mailto:hello@vatavan.com' }, 'Tell us about the link')));
 }
 
 function stepMark(id) {
@@ -149,8 +175,8 @@ function sheetPage() {
     h('h2', {}, 'Your family sheet.'),
     h('p', {}, 'One row per person, with their father, mother and spouse. Start from the template; the Start here tab explains each column.'),
     h('div', { class: 'row' },
-      h('a', { class: 'btn', href: 'files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Download the template'),
-      h('a', { class: 'btn ghost', href: 'files/sample-family.xlsx', download: 'sample-family.xlsx' }, 'See a made-up example'),
+      h('a', { class: 'btn', href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Download the template'),
+      h('a', { class: 'btn ghost', href: '/files/sample-family.xlsx', download: 'sample-family.xlsx' }, 'See a made-up example'),
       h('button', { class: 'btn ghost', onclick: trySample }, 'Try the wizard with the example')),
     drop,
     state.sheetError ? h('p', { class: 'bad' }, state.sheetError) : null,
@@ -170,7 +196,7 @@ async function openSheet(file) {
 }
 
 async function trySample() {
-  const res = await fetch('files/sample-family.xlsx');
+  const res = await fetch('/files/sample-family.xlsx');
   openSheet(new File([await res.blob()], 'sample-family.xlsx'));
 }
 
@@ -269,7 +295,7 @@ function databasePage() {
     h('div', { class: 'card' },
       h('h3', {}, '1. The setup (same for every family)'),
       h('p', {}, 'All the tables and privacy rules.'),
-      h('a', { class: 'btn', href: 'files/setup.sql', download: 'setup.sql' }, 'Download setup.sql')),
+      h('a', { class: 'btn', href: '/files/setup.sql', download: 'setup.sql' }, 'Download setup.sql')),
     h('div', { class: 'card' },
       h('h3', {}, '2. Your family'),
       !ready ? h('p', { class: 'bad' }, sheet ? 'First fix the sheet (step 1).' : 'First check your family sheet (step 1).', ' ', h('button', { class: 'link', onclick: () => go('sheet') }, 'Go to step 1')) : [

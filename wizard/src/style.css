@@ -2,8 +2,8 @@
    with the saree pink and kurta blue as accents. Headlines in a warm serif; everything else in the system font. */
 :root {
   --cream: #FFF6E9; --cream2: #FDEBD3; --paper: #FFFDF8;
-  --ink: #3B1E0E; --ink2: #6E4B35; --ink3: #93725C; --line: rgba(110, 60, 20, .14); --line2: rgba(110, 60, 20, .24);
-  --saffron: #DE5C2A; --saffron-d: #B8461C; --logo: #C84A22;
+  --ink: #3B1E0E; --ink2: #6E4B35; --ink3: #7E5F4A; --line: rgba(110, 60, 20, .14); --line2: rgba(110, 60, 20, .24);
+  --saffron: #DE5C2A; --saffron-d: #B8461C; --btn: #C44D1E; --btn-d: #A63F17; --logo: #C84A22;
   --marigold: #F2A33A; --turmeric: #F6C453; --leaf: #2B6E45; --maroon: #8E1F22; --pink: #D9487B; --royal: #2F4D9C;
   --t-saffron: #FDE4D6; --t-marigold: #FEEFD3; --t-leaf: #E1F0E5; --t-pink: #FBE2EC; --t-maroon: #F6DEDC; --t-royal: #E2E8F7;
   --good: #2B6E45; --bad: #B3261E; --warn: #9A5B00;
@@ -37,13 +37,16 @@ a { color: var(--saffron-d); }
 .barnav { display: flex; align-items: center; gap: 18px; font-size: 15px; }
 .barnav a { color: var(--ink2); text-decoration: none; }
 .barnav a:hover { color: var(--saffron-d); }
+.who { display: inline-flex; align-items: center; gap: 10px; }
+.whoname { color: var(--ink2); font-weight: 600; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notfound { text-align: center; padding: 48px 0 24px; } .notfound .row { justify-content: center; }
 
 /* buttons */
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
 .row.spread { justify-content: space-between; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 9px 20px; border-radius: 999px; border: 0;
-  background: var(--saffron); color: #fff; font: 600 15px var(--font); text-decoration: none; cursor: pointer; box-shadow: 0 2px 0 var(--saffron-d); transition: transform .12s, background .12s; }
-.btn:hover { background: var(--saffron-d); }
+  background: var(--btn); color: #fff; font: 600 15px var(--font); text-decoration: none; cursor: pointer; box-shadow: 0 2px 0 var(--btn-d); transition: transform .12s, background .12s; }
+.btn:hover { background: var(--btn-d); }
 .btn:active { transform: translateY(1px); box-shadow: none; }
 .btn.big { min-height: 52px; padding: 12px 28px; font-size: 17px; }
 .btn.small { min-height: 36px; padding: 6px 16px; font-size: 14px; }
@@ -105,7 +108,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .steps a { display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 7px; border-radius: 999px; background: var(--paper); color: var(--ink); text-decoration: none; box-shadow: inset 0 0 0 1px var(--line2); font-size: 15px; }
 .steps a.on { background: var(--t-saffron); box-shadow: inset 0 0 0 1.5px var(--saffron); }
 .steps .n, .acct .n { display: inline-grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: var(--cream2); font-size: 13px; font-weight: 700; flex: none; color: var(--ink2); }
-.steps a.on .n { background: var(--saffron); color: #fff; }
+.steps a.on .n { background: var(--btn); color: #fff; }
 .toast { max-width: 980px; width: calc(100% - 28px); margin: 12px auto 0; padding: 12px 16px; border-radius: 14px; background: var(--t-leaf); color: var(--leaf); font-weight: 600; box-shadow: inset 0 0 0 1px rgba(43, 110, 69, .25); }
 
 .card { background: var(--paper); border-radius: var(--r); padding: 22px 24px; margin: 16px 0; box-shadow: var(--shadow); border: 1px solid var(--line); }
@@ -160,11 +163,11 @@ input:focus, select:focus { border-color: var(--saffron); }
 .acct summary { display: flex; align-items: center; gap: 12px; padding: 14px 0; cursor: pointer; list-style: none; }
 .acct summary::-webkit-details-marker { display: none; }
 .acct summary b { display: block; } .acct .site { color: var(--ink2); font-size: 14px; }
-.acct[open] .n { background: var(--saffron); color: #fff; }
+.acct[open] .n { background: var(--btn); color: #fff; }
 .acct.done .n { background: var(--leaf); color: #fff; } .acct.done summary b { color: var(--ink2); }
 .acct ol { margin: 0 0 12px; padding-left: 22px; } .acct li { margin: 7px 0; }
 code { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--cream2); padding: 2px 7px; border-radius: 6px; word-break: break-all; }
-.copy { font: 600 13px var(--font); border: 0; border-radius: 999px; padding: 3px 10px; background: var(--t-saffron); color: var(--saffron-d); cursor: pointer; }
+.copy { font: 600 13px var(--font); border: 0; border-radius: 999px; padding: 3px 10px; background: var(--t-saffron); color: var(--btn-d); cursor: pointer; }
 .tick { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 16px; font-weight: 600; cursor: pointer; }
 .tick input { width: 20px; height: 20px; accent-color: var(--saffron); flex: none; }
 .tick.consent { font-weight: 400; font-size: 15px; align-items: flex-start; margin-top: 8px; }
@@ -205,6 +208,7 @@ footer { margin-top: 40px; background: var(--maroon); color: #FCE3C7; }
 @media (max-width: 760px) {
   .split { grid-template-columns: 1fr; } .aside { position: static; }
   .barnav a { display: none; }
+  .barnav { gap: 8px; } .whoname { display: none; } .bar-logo { height: 34px; }
   .seg, .seg.three { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn, .progress .fill, .track .fill { transition: none; } }
@@ -218,7 +222,7 @@ footer { margin-top: 40px; background: var(--maroon); color: #FCE3C7; }
 .start .stepblock { padding: 6px 0 18px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
 .start .stepblock:last-of-type { border-bottom: 0; }
 .start h3 { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
-.start .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--saffron); color: #fff; font-size: 15px; flex: none; }
+.start .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--btn); color: #fff; font-size: 15px; flex: none; }
 .addr { display: flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; font-size: 17px; }
 .addr:focus-within { border-color: var(--saffron); box-shadow: 0 0 0 3px rgba(222, 92, 42, .15); }
 .addr .pre, .addr .suf { display: flex; align-items: center; padding: 0 10px; background: var(--cream); color: var(--ink3); white-space: nowrap; }

@@ -52,7 +52,7 @@ export function startPage(go) {
     h('div', { class: 'stepblock' },
       h('h3', {}, h('span', { class: 'num' }, '1'), 'Your family’s name'),
       h('label', { class: 'field' }, h('span', { class: 'sr' }, 'Your family’s name'),
-        h('input', { name: 'family_name', value: f.family_name, placeholder: 'e.g. Sharma Parivar', autocomplete: 'off',
+        h('input', { name: 'family_name', value: f.family_name, placeholder: 'e.g. Sharma Parivar', autocomplete: 'off', maxlength: 120,
           oninput: (e) => { f.family_name = e.target.value; if (!slugInput.dataset.touched) { f.slug = slugify(e.target.value.replace(/\b(family|parivar|parivaar|kutumb|kutumba)\b/gi, '')); slugInput.value = f.slug; check(); } } })),
       h('span', { class: 'hint' }, 'This is the name relatives see at the top of the site.')),
     h('div', { class: 'stepblock' },
@@ -82,7 +82,7 @@ export function startPage(go) {
           h('ol', {}, h('li', {}, 'We build your family’s private website, usually within a day.'), h('li', {}, 'We email you the link. You sign in with Google or an email link: no passwords.'), h('li', {}, 'Add your family, or upload our Excel sheet, and invite relatives on WhatsApp.'))),
         h('div', { class: 'card' }, h('h3', {}, 'Get your family list ready.'),
           h('p', {}, 'While you wait, you can fill in our Excel sheet: one row per person. You can also add people one by one on the site.'),
-          h('a', { class: 'btn ghost', href: 'files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Download the sheet')))),
+          h('a', { class: 'btn ghost', href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Download the sheet')))),
   );
 }
 
@@ -105,7 +105,7 @@ export function readyPage(go) {
     status,
     h('div', { class: 'card' }, h('h3', {}, 'While you wait.'),
       h('ul', {},
-        h('li', {}, 'Fill in our ', h('a', { href: 'files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Excel sheet'), ' with your family: one row per person. You’ll upload it on your site.'),
+        h('li', {}, 'Fill in our ', h('a', { href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Excel sheet'), ' with your family: one row per person. You’ll upload it on your site.'),
         h('li', {}, 'Tell two or three close relatives it’s coming, so they look out for the invitation.'))),
     h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => go('') }, 'Back to the start')),
   );

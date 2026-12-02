@@ -38,8 +38,8 @@ export function signupPage(go, onSigned, notice = '') {
   const btn = h('button', { class: 'btn big', type: 'submit' }, 'Sign up and start');
   const form = h('form', { class: 'card signup', novalidate: true, onsubmit: async (e) => {
     e.preventDefault(); err.textContent = '';
-    if (!f.name?.trim()) { err.textContent = 'Please write your name.'; return; }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((f.email || '').trim())) { err.textContent = 'Please check your email address.'; return; }
+    if (!f.name?.trim()) { err.textContent = 'Please write your name.'; form.querySelector('[name=name]').focus(); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test((f.email || '').trim())) { err.textContent = 'Please check your email address, e.g. name@gmail.com.'; form.querySelector('[name=email]').focus(); return; }
     if (!form.querySelector('[name=consent]').checked) { err.textContent = 'Please tick the box to agree, so we can keep your sign-up.'; return; }
     btn.disabled = true; btn.textContent = 'Signing you up…';
     const r = await signup({ ...f, name: f.name.trim(), email: f.email.trim(), consent: true, website: form.querySelector('[name=website]').value });
@@ -49,14 +49,14 @@ export function signupPage(go, onSigned, notice = '') {
     go('start', r.welcomeBack ? 'Welcome back. Let’s carry on.' : r.pending ? 'Thank you. We’ll save your sign-up when your connection allows.' : 'Thank you for signing up. Let’s build your family’s website.');
   } },
     h('div', { class: 'grid2' },
-      field('name', 'Your name', { autocomplete: 'name', required: true }),
-      field('email', 'Your email', { type: 'email', autocomplete: 'email', required: true }, 'Only to reach you about your setup. Never shared.'),
-      field('family_name', 'Your family’s name', { placeholder: 'e.g. Sharma Parivar' }),
+      field('name', 'Your name', { autocomplete: 'name', required: true, maxlength: 120 }),
+      field('email', 'Your email', { type: 'email', autocomplete: 'email', required: true, maxlength: 200, inputmode: 'email', spellcheck: 'false' }, 'Only to reach you about your setup. Never shared.'),
+      field('family_name', 'Your family’s name', { placeholder: 'e.g. Sharma Parivar', maxlength: 120 }),
       h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Your traditions'),
         h('select', { name: 'community', onchange: (e) => { f.community = e.target.value; } },
           h('option', { value: '' }, 'Choose'), TRADITIONS.map(([id, name]) => h('option', { value: id }, name)))),
-      field('city', 'City', { autocomplete: 'address-level2' }),
-      field('country', 'Country', { autocomplete: 'country-name', value: 'India' }),
+      field('city', 'City', { autocomplete: 'address-level2', maxlength: 80 }),
+      field('country', 'Country', { autocomplete: 'country-name', value: 'India', maxlength: 80 }),
     ),
     h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Roughly how big is your family tree?'), sizes),
     // people never see or fill this; bots do

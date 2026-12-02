@@ -30,5 +30,9 @@ export async function copy(text, btn) {
 
 /** The brand pieces every page shares: the logo and the people band. */
 /** big = the fine stroke for large sizes; small sizes use a bolder cut so the script stays legible */
-export const logo = (white = false, cls = 'logo') => h('img', { class: cls, src: `brand/${white ? 'logo-white' : 'logo'}.png`, alt: 'Vatavan', width: 1200, height: 624 });
+const SMALL = ['bar-logo', 'foot-logo'];   // shown at about 40 px tall: a 240 px copy is plenty
+export const logo = (white = false, cls = 'logo') => {
+  const small = SMALL.includes(cls);
+  return h('img', { class: cls, src: `/brand/${white ? 'logo-white' : 'logo'}${small ? '-sm' : ''}.webp`, alt: 'Vatavan', width: small ? 240 : 1200, height: small ? 125 : 624, decoding: 'async', fetchpriority: cls === 'hero-logo' ? 'high' : null });
+};
 export const people = (cls = 'people') => h('div', { class: cls, role: 'img', 'aria-label': 'Indian families of many communities, together' });

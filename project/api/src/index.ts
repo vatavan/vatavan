@@ -1,7 +1,19 @@
 // Pass-through to the vatavan Edge Function. Only the paths the site uses, only POST/OPTIONS, small bodies.
 // The function itself checks origins, input and the admin password; this adds the visitor's address for rate limits.
 import { handleOAuth, isProvider, type OAuthEnv } from './oauth';
-interface Env extends OAuthEnv { FUNCTION_URL?: string }
+interface Limiter { limit(o: { key: string }): Promise<{ success: boolean }> }
+// Cloudflare rate limits (wrangler.toml [[ratelimits]]), per visitor address and kept across all of Cloudflare's machines:
+// FORM_LIMIT for sign-ups, addresses, "build our website", sign-in starts and admin; READ_LIMIT for everything else.
+interface Env extends OAuthEnv { FUNCTION_URL?: string; FORM_LIMIT?: Limiter; READ_LIMIT?: Limiter }
+const FORMS = new Set(['/signup', '/forget', '/admin/claim', '/admin/stats', '/address', '/family/start']);
+async function tooMany(env: Env, req: Request, path: string): Promise<boolean> {
+  const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+  const form = FORMS.has(path) || path.endsWith('/start');
+  const lim = form ? env.FORM_LIMIT : env.READ_LIMIT;
+  if (!lim) return false;
+  try { return !(await lim.limit({ key: (form ? 'f:' : 'r:') + ip })).success; } catch { return false; }
+}
+const slowDown = () => new Response(JSON.stringify({ error: 'Too many tries. Please wait a minute and try again.' }), { status: 429, headers: { ...SECURITY, 'content-type': 'application/json', 'retry-after': '60' } });
 const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan';
 // every answer: no sniffing, no referrer, never cached, never framed, HTTPS only
 const SECURITY: Record<string, string> = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cache-control': 'no-store',
@@ -15,6 +27,7 @@ export default {
     // Continue with Google / Microsoft / Yahoo (src/oauth.ts): page visits, not API calls
     const o = url.pathname.match(/^\/oauth\/([a-z]+)\/(start|callback)$/);
     if (o && req.method === 'GET' && isProvider(o[1])) {
+      if (await tooMany(env, req, url.pathname)) return new Response('Too many tries. Please wait a minute, then go back and try again.', { status: 429, headers: { ...SECURITY, 'retry-after': '60' } });
       const res = await handleOAuth(req, env, o[1], o[2], env.FUNCTION_URL || FUNCTION_URL);
       const out = new Headers(res.headers);
       for (const [k, v] of Object.entries(SECURITY)) if (!out.has(k)) out.set(k, v);
@@ -24,6 +37,7 @@ export default {
     // only the Vatavan site (or a server check with no Origin) may call this
     const origin = req.headers.get('origin');
     if (origin && !ALLOWED.has(origin)) return new Response('Not allowed', { status: 403, headers: SECURITY });
+    if (req.method === 'POST' && await tooMany(env, req, url.pathname)) return slowDown();
     const body = req.method === 'POST' ? await req.text() : undefined;
     if (body && body.length > 4000) return new Response('Too large', { status: 413 });
     const headers = new Headers();

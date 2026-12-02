@@ -27,6 +27,14 @@ function limited(key: string, max: number, ms = 60_000) {
   list.push(now); hits.set(key, list);
   return list.length > max;
 }
+// throwaway and made-up addresses (the same list as the family sites' blocked_email(), migration 0047)
+const THROWAWAY = new RegExp('^(' + ['mailinator\\.com', 'yopmail\\.(com|fr|net)', 'guerrillamail(block)?\\.(com|net|org|biz|de|info)', 'sharklasers\\.com',
+  'grr\\.la', 'pokemail\\.net', 'spam4\\.me', '10minutemail\\.[a-z.]+', 'temp-?mail\\.[a-z.]+', 'tempmail[a-z0-9]*\\.[a-z.]+', 'trashmail\\.[a-z.]+',
+  'dispostable\\.com', 'getnada\\.com', 'nada\\.email', 'maildrop\\.cc', 'mohmal\\.com', 'emailondeck\\.com', 'throwawaymail\\.com', 'mintemail\\.com',
+  'fakeinbox\\.com', 'mailnesia\\.com', 'mailcatch\\.com', 'spamgourmet\\.com', 'moakt\\.[a-z.]+', 'tmail\\.[a-z.]+', 'emailfake\\.com', 'discard\\.email',
+  'inboxkitten\\.com', 'mail\\.tm', 'mailsac\\.com', 'burnermail\\.io', 'tempr\\.email', 'test\\.com', 'example\\.(com|org|net)', '[a-z0-9.-]*\\.?invalid',
+  '[a-z0-9.-]*\\.?example'].join('|') + ')$');
+const throwaway = (email: string) => THROWAWAY.test(email.split('@')[1] || '');
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().replace(/[\u0000-\u001f]/g, ' ').slice(0, max) : '');
 async function sha256(s: string) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -71,6 +79,7 @@ Deno.serve(async (req) => {
       };
       if (!row.name) return reply({ error: 'Please write your name.' }, 400);
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(row.email)) return reply({ error: 'Please check your email address.' }, 400);
+      if (throwaway(row.email)) return reply({ error: 'Please use an email address you keep, so we can reach you about your website.' }, 400);
       if (b.consent !== true) return reply({ error: 'Please tick the box to agree, so we can keep your sign-up.' }, 400);
       const { data, error } = await db.from('signups').insert(row).select('id').single();
       if (error) {

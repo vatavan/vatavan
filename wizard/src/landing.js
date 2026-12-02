@@ -48,7 +48,7 @@ export function landingPage(go) {
       h('h2', {}, 'For every Indian family.'),
       h('p', { class: 'lead center' }, 'Nineteen traditions to choose from, and every relative can pick their own. Each comes with its family words, festivals and a woven border from its own dress.'),
       h('div', { class: 'chips' }, TRADITIONS.map(([id, name, native]) => h('span', { class: 'chip' }, name, native ? h('span', { class: 'native', lang: '' }, ' ' + native) : null))),
-      h('div', { class: 'borders' }, BORDERS.map(([id, name]) => h('figure', {}, h('img', { src: `files/borders/${id}.png`, alt: '', loading: 'lazy', width: 580, height: 46 }), h('figcaption', {}, name))))),
+      h('div', { class: 'borders' }, BORDERS.map(([id, name]) => h('figure', {}, h('img', { src: `/files/borders/${id}.png`, alt: '', loading: 'lazy', width: 580, height: 46 }), h('figcaption', {}, name))))),
 
     h('section', { class: 'band', id: 'how' },
       h('h2', {}, 'How it works.'),

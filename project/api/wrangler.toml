@@ -14,3 +14,14 @@ FUNCTION_URL = "https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan"
 GOOGLE_CLIENT_ID = "295206094908-qe7fa4grfarfda938sd3r6vvvnc5ae5b.apps.googleusercontent.com"
 MS_CLIENT_ID = "b3d5762a-0296-4ed5-afc6-adb03637d9d2"
 YAHOO_CLIENT_ID = "dj0yJmk9NkJ3Vm1FQzFFY1RrJmQ9WVdrOWNUaFlWMFUyTlRrbWNHbzlNQT09JnM9Y29uc3VtZXJzZWNyZXQmc3Y9MCZ4PTEy"
+
+# rate limits per visitor address (src/index.ts tooMany): forms 20 a minute, everything else 120 a minute
+[[ratelimits]]
+name = "FORM_LIMIT"
+namespace_id = "2101"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "READ_LIMIT"
+namespace_id = "2102"
+simple = { limit = 120, period = 60 }

@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 // The template, the sample family and the one-paste database setup are served from the wizard itself,
 // so the page never needs to fetch anything from another site (its CSP forbids it).
@@ -13,7 +13,7 @@ const FILES = {
 };
 
 export default defineConfig({
-  base: './',
+  base: '/',
   server: { fs: { allow: ['..'] } },
   build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 1200 },
   plugins: [{
@@ -21,6 +21,22 @@ export default defineConfig({
     generateBundle() {
       for (const [fileName, path] of Object.entries(FILES))
         this.emitFile({ type: 'asset', fileName: `files/${fileName}`, source: readFileSync(new URL(path, import.meta.url)) });
+    },
+    // privacy.html and terms.html: the same app with its own title, description and address, so search engines and
+    // Google's sign-in review find real pages; 404.html: GitHub Pages serves it for any unknown address
+    writeBundle(opts) {
+      const out = opts.dir || 'dist';
+      const html = readFileSync(`${out}/index.html`, 'utf8');
+      const page = (file, title, desc, path) => writeFileSync(`${out}/${file}`, html
+        .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+        .replace(/(<meta name="description" content=")[^"]*/, `$1${desc}`)
+        .replace(/(<meta property="og:title" content=")[^"]*/, `$1${title}`)
+        .replace(/(<meta property="og:url" content=")[^"]*/, `$1https://vatavan.com${path}`)
+        .replace(/(<link rel="canonical" href=")[^"]*/, `$1https://vatavan.com${path}`));
+      page('privacy.html', 'Privacy · Vatavan', 'What Vatavan keeps about you and your family, why, for how long, and your rights under India’s DPDP Act.', '/privacy.html');
+      page('terms.html', 'Terms · Vatavan', 'The terms for using Vatavan, the private family website service.', '/terms.html');
+      writeFileSync(`${out}/404.html`, html.replace(/<title>[^<]*<\/title>/, '<title>Page not found · Vatavan</title>')
+        .replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n  <meta name="viewport"'));
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {

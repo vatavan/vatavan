@@ -85,6 +85,13 @@ export function view(page) {
   post('/view', { page }, { timeout: 8000 }).catch(() => {});
 }
 
+/** Sign out on this computer: forget the sign-up, the family address and any wizard ticks here. Nothing is deleted
+ *  from our server (Privacy → Delete my sign-up does that); signing in again with the same email picks it all up. */
+export function signOut() {
+  for (const k of [KEY, 'vatavan-family', 'vatavan-wizard']) { try { localStorage.removeItem(k); } catch { /* fine */ } }
+  try { sessionStorage.removeItem('vatavan-seen'); } catch { /* fine */ }
+}
+
 /** Delete this browser's sign-up from our server and from this computer. */
 export async function forget() {
   const s = read();
