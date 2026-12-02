@@ -14,7 +14,7 @@ permissions:
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   publish:
-    if: github.repository == 'vatavan/vatavan' || github.repository == 'aangan-family/aangan'
+    if: github.repository == 'vatavan/vatavan'
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}' }
     steps:

@@ -11,7 +11,7 @@ on:
 permissions: { contents: read }
 jobs:
   check:
-    if: github.repository == 'vatavan/vatavan' || github.repository == 'aangan-family/aangan'
+    if: github.repository == 'vatavan/vatavan'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
