@@ -11,6 +11,6 @@ routes = [{ pattern = "api.vatavan.com", custom_domain = true }]
 FUNCTION_URL = "https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan"
 # public app ids for "Continue with …" (src/oauth.ts); the secrets (GOOGLE_CLIENT_SECRET, MS_CLIENT_SECRET,
 # YAHOO_CLIENT_SECRET, SIGNUP_KEY = the same value as the sign-up function's) are Worker secrets, set in the Cloudflare dashboard, never here
-GOOGLE_CLIENT_ID = ""
-MS_CLIENT_ID = ""
-YAHOO_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "295206094908-qe7fa4grfarfda938sd3r6vvvnc5ae5b.apps.googleusercontent.com"
+MS_CLIENT_ID = "c123909e-7c93-4828-85ea-2d34ab051644"
+YAHOO_CLIENT_ID = "dj0yJmk9UnpITjBLSGhqc1lYJmQ9WVdrOWRGaDBWRk5CTkRFbWNHbzlNQT09JnM9Y29uc3VtZXJzZWNyZXQmc3Y9MCZ4PThj"
