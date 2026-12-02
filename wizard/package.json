@@ -1,5 +1,5 @@
 {
-  "name": "aangan-setup-wizard",
+  "name": "vatavan-setup-wizard",
   "private": true,
   "type": "module",
   "description": "Browser setup wizard: checks the family sheet on your own computer, previews the tree, writes your settings and walks you through each account.",

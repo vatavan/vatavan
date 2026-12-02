@@ -6,9 +6,9 @@ const KEY = 'fam-theme';
 const MODE_KEY = 'fam-mode';
 export function savedTheme(): Theme {
   try { const t = localStorage.getItem(KEY) as Theme | null; if (t && THEMES.includes(t)) return t; } catch { /* storage off */ }
-  // the family's choice in site.config.json ("theme"), else the Aangan look
+  // the family's choice in site.config.json ("theme"), else the Vatavan look
   const d = (cfg as { theme?: string }).theme as Theme | undefined;
-  return d && THEMES.includes(d) ? d : 'aangan';
+  return d && THEMES.includes(d) ? d : 'vatavan';
 }
 export function savedMode(): Mode {
   try { const m = localStorage.getItem(MODE_KEY) as Mode | null; if (m && MODES.includes(m)) return m; } catch { /* storage off */ }

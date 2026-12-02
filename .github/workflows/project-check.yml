@@ -1,7 +1,7 @@
 name: project check
-# Live check of the Aangan project site's sign-up service: makes a made-up sign-up, records a step,
+# Live check of the Vatavan project site's sign-up service: makes a made-up sign-up, records a step,
 # deletes it again, and checks the admin page refuses a wrong setup code. Runs after the service changes,
-# daily, and by hand. Also checks the Cloudflare helper once the AANGAN_API_URL variable is set.
+# daily, and by hand. Also checks the Cloudflare helper once the VATAVAN_API_URL variable is set.
 on:
   push:
     branches: [main]
@@ -19,25 +19,25 @@ jobs:
         via: [direct, helper]
     env:
       DIRECT: https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/aangan
-      HELPER: ${{ vars.AANGAN_API_URL || 'https://aangan-api.always4vicky.workers.dev' }}
+      HELPER: ${{ vars.VATAVAN_API_URL || 'https://aangan-api.always4vicky.workers.dev' }}
       VIA: ${{ matrix.via }}
     steps:
       - name: Sign up, record a step, delete it
         run: |
           set -euo pipefail
           if [ "$VIA" = helper ]; then
-            if [ -z "$HELPER" ]; then echo "AANGAN_API_URL is not set yet: skipping the helper check."; exit 0; fi
+            if [ -z "$HELPER" ]; then echo "VATAVAN_API_URL is not set yet: skipping the helper check."; exit 0; fi
             API="${HELPER%/}"
           else API="$DIRECT"; fi
           post() { curl -sS -m 20 -X POST "$API$1" -H 'content-type: application/json' -H 'origin: https://aangan-family.github.io' -d "$2" -w '\n%{http_code}'; }
-          email="check-$(date +%s)-$RANDOM@aangan-check.test"
+          email="check-$(date +%s)-$RANDOM@vatavan-check.test"
           out=$(post /signup "{\"name\":\"Made-up Check\",\"email\":\"$email\",\"community\":\"hindi\",\"country\":\"India\",\"consent\":true}")
           code=$(echo "$out" | tail -1); body=$(echo "$out" | head -n -1); echo "signup: $code"
           [ "$code" = 200 ]
           token=$(echo "$body" | jq -r .token); [ -n "$token" ] && [ "$token" != null ]
           out=$(post /step "{\"token\":\"$token\",\"step\":\"sheet_checked\"}"); echo "step: $(echo "$out" | tail -1)"; [ "$(echo "$out" | tail -1)" = 200 ]
           out=$(post /forget "{\"token\":\"$token\"}"); echo "forget: $(echo "$out" | tail -1)"; [ "$(echo "$out" | tail -1)" = 200 ]
-          out=$(post /signup '{"name":"x","email":"x@aangan-check.test"}'); echo "signup without consent: $(echo "$out" | tail -1)"; [ "$(echo "$out" | tail -1)" = 400 ]
+          out=$(post /signup '{"name":"x","email":"x@vatavan-check.test"}'); echo "signup without consent: $(echo "$out" | tail -1)"; [ "$(echo "$out" | tail -1)" = 400 ]
           out=$(post /admin/claim '{"key":"not-the-real-one-123","code":"wrong-code"}'); c=$(echo "$out" | tail -1); echo "claim with a wrong code: $c"
           [ "$c" = 403 ] || [ "$c" = 409 ]
           # hosted edition: address checks, and setup reports only with the operations token

@@ -1,6 +1,6 @@
 # Code of conduct
 
-Aangan is for every Indian family: any community, religion, caste, language, region or way of life.
+Vatavan is for every Indian family: any community, religion, caste, language, region or way of life.
 Everyone who takes part in this project (issues, pull requests, discussions, reviews of family words) agrees to this.
 
 ## Be kind and respectful

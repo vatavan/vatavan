@@ -1,4 +1,4 @@
-# The Aangan project site's helper: passes requests through to the `aangan` Edge Function,
+# The Vatavan project site's helper: passes requests through to the `vatavan` Edge Function,
 # because some Indian providers block supabase.co. Holds no secrets.
 name = "aangan-api"
 main = "src/index.ts"

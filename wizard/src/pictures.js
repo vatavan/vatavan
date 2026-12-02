@@ -6,7 +6,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 
 /** id → { url, brand, nav: [labels], on: index of the highlighted menu item, title, button, sub? } */
 export const PICTURES = {
-  github: { url: 'github.com/aangan-family/aangan', brand: '#24292f', nav: ['Code', 'Issues', 'Actions', 'Settings'], on: -1, title: 'aangan', button: 'Use this template', sub: 'Create a new repository' },
+  github: { url: 'github.com/aangan-family/aangan', brand: '#24292f', nav: ['Code', 'Issues', 'Actions', 'Settings'], on: -1, title: 'vatavan', button: 'Use this template', sub: 'Create a new repository' },
   domain: { url: 'dash.cloudflare.com', brand: '#f38020', nav: ['Account home', 'Domain Registration', 'Register Domains', 'Workers & Pages'], on: 2, title: 'Register Domains', button: 'Add a domain', sub: 'or search and register a new one' },
   supabase: { url: 'supabase.com/dashboard', brand: '#3ecf8e', nav: ['Table Editor', 'SQL Editor', 'Authentication', 'Project Settings'], on: 1, title: 'SQL Editor · New query', button: 'Run', code: true },
   google: { url: 'console.cloud.google.com', brand: '#1a73e8', nav: ['OAuth consent screen', 'Credentials', 'Library'], on: 1, title: 'APIs & Services · Credentials', button: '+ Create credentials', sub: 'OAuth client ID' },

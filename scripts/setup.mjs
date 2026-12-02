@@ -31,14 +31,14 @@ export const workerName = (toml) => (/^name = "([^"]+)"/m.exec(toml) || [])[1] |
 export const pagesName = (cfg) => { const h = host(cfg.siteUrl); return h.endsWith('.pages.dev') ? h.slice(0, -'.pages.dev'.length) : h.replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 58); };
 export const password = (n = 24) => randomBytes(n).toString('base64url');
 
-// ---- hosted edition (docs/HOSTED.md): Aangan runs the site on its own accounts ------------------------------
-/** Addresses that can't be a family's: they're Aangan's own, or would confuse people. */
+// ---- hosted edition (docs/HOSTED.md): Vatavan runs the site on its own accounts ------------------------------
+/** Addresses that can't be a family's: they're Vatavan's own, or would confuse people. */
 export const RESERVED = new Set(['www', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'support', 'help', 'status', 'blog', 'docs',
-  'aangan', 'privacy', 'legal', 'terms', 'billing', 'pay', 'login', 'signin', 'signup', 'account', 'accounts', 'ops', 'test', 'demo', 'dev', 'staging']);
+  'vatavan', 'privacy', 'legal', 'terms', 'billing', 'pay', 'login', 'signin', 'signup', 'account', 'accounts', 'ops', 'test', 'demo', 'dev', 'staging']);
 /** A family's address: 3–30 lowercase letters, digits and single hyphens, starting with a letter, not ending in -api. */
 export function checkSlug(slug) {
   if (typeof slug !== 'string' || !/^[a-z](?:[a-z0-9]|-(?!-)){1,28}[a-z0-9]$/.test(slug)) return 'Use 3–30 small letters, numbers or hyphens, starting with a letter (for example sharma or rao-kutumba).';
-  if (RESERVED.has(slug) || slug.endsWith('-api')) return 'That address is kept for Aangan itself. Please choose another.';
+  if (RESERVED.has(slug) || slug.endsWith('-api')) return 'That address is kept for Vatavan itself. Please choose another.';
   return null;
 }
 /** Everything a hosted family's addresses and names are made from. */
@@ -47,7 +47,7 @@ export function hostedNames(slug, domain, mailDomain) {
     siteUrl: `https://${slug}.${domain}`,
     apiUrl: `https://${slug}-api.${domain}`,   // one level under the domain, so the free certificate covers it
     emailFrom: `${slug}@${mailDomain}`,
-    project: `aangan-${slug}`,                 // Supabase project, Worker and Pages project all share this name
+    project: `vatavan-${slug}`,                 // Supabase project, Worker and Pages project all share this name
   };
 }
 const EMAIL = /^[^@\s'"\\;]+@[^@\s'"\\;]+\.[a-z]{2,}$/i;
@@ -66,7 +66,7 @@ class StepError extends Error {}
 function client(io, name, base, token, { unwrap = false } = {}) {
   return async (method, path, body) => {
     const res = await io.fetch(base + path, {
-      method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'aangan-setup' },
+      method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'vatavan-setup' },
       body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
     });
     const text = await res.text();
@@ -87,32 +87,32 @@ function client(io, name, base, token, { unwrap = false } = {}) {
  */
 export async function setup(io, { seed } = {}) {
   const env = io.env, done = [], todo = [];
-  const hosted = env.AANGAN_HOSTED === '1';
-  // hosted: tell Aangan's backend how far we've got, so the family's progress page can show it (best effort)
+  const hosted = env.VATAVAN_HOSTED === '1';
+  // hosted: tell Vatavan's backend how far we've got, so the family's progress page can show it (best effort)
   const report = (status, message) => {
-    if (!hosted || !env.AANGAN_PROGRESS_URL) return;
-    Promise.resolve().then(() => io.fetch(env.AANGAN_PROGRESS_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${env.AANGAN_PROGRESS_TOKEN || ''}` },
-      body: JSON.stringify({ slug: env.AANGAN_SLUG, status, message, step: done.length }) })).catch(() => {});
+    if (!hosted || !env.VATAVAN_PROGRESS_URL) return;
+    Promise.resolve().then(() => io.fetch(env.VATAVAN_PROGRESS_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${env.VATAVAN_PROGRESS_TOKEN || ''}` },
+      body: JSON.stringify({ slug: env.VATAVAN_SLUG, status, message, step: done.length }) })).catch(() => {});
   };
   const ok = (s) => { done.push(s); io.log('✓ ' + s); report('working', s); };
   const mask = (v) => { if (v && env.GITHUB_ACTIONS === 'true') io.log(`::add-mask::${v}`); return v; };
 
   // ---- 0. what we have ---------------------------------------------------------------------------------
   const missing = ['SUPABASE_ACCESS_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'REMINDER_EMAIL',
-    ...(hosted ? ['AANGAN_DOMAIN', 'AANGAN_MAIL_DOMAIN', 'AANGAN_SLUG', 'AANGAN_ADMIN_EMAIL', 'RESEND_API_KEY'] : [])].filter((k) => !env[k]);
+    ...(hosted ? ['VATAVAN_DOMAIN', 'VATAVAN_MAIL_DOMAIN', 'VATAVAN_SLUG', 'VATAVAN_ADMIN_EMAIL', 'RESEND_API_KEY'] : [])].filter((k) => !env[k]);
   if (missing.length) throw new StepError(`Add ${missing.join(', ')} as ${env.GITHUB_ACTIONS === 'true' ? 'repository secrets (Settings → Secrets and variables → Actions)' : 'environment variables'}, then run this again. docs/SETUP.md, "One-click setup", says where each comes from.`);
   const cfg = JSON.parse(io.read('site.config.json'));
-  const names = hosted ? hostedNames(env.AANGAN_SLUG, env.AANGAN_DOMAIN, env.AANGAN_MAIL_DOMAIN) : null;
+  const names = hosted ? hostedNames(env.VATAVAN_SLUG, env.VATAVAN_DOMAIN, env.VATAVAN_MAIL_DOMAIN) : null;
   if (hosted) {
-    const bad = checkSlug(env.AANGAN_SLUG);
-    if (bad) throw new StepError(`Family address "${env.AANGAN_SLUG}": ${bad}`);
-    if (!EMAIL.test(env.AANGAN_ADMIN_EMAIL)) throw new StepError('AANGAN_ADMIN_EMAIL is not an email address.');
-    // the addresses are Aangan's to choose, never the sheet's
+    const bad = checkSlug(env.VATAVAN_SLUG);
+    if (bad) throw new StepError(`Family address "${env.VATAVAN_SLUG}": ${bad}`);
+    if (!EMAIL.test(env.VATAVAN_ADMIN_EMAIL)) throw new StepError('VATAVAN_ADMIN_EMAIL is not an email address.');
+    // the addresses are Vatavan's to choose, never the sheet's
     Object.assign(cfg, { siteUrl: names.siteUrl, apiUrl: names.apiUrl, emailFrom: names.emailFrom, otherSiteUrls: [], emailSignIn: true,
-      privacyEmail: env.AANGAN_PRIVACY_EMAIL || cfg.privacyEmail || `privacy@${env.AANGAN_DOMAIN}` });
+      privacyEmail: env.VATAVAN_PRIVACY_EMAIL || cfg.privacyEmail || `privacy@${env.VATAVAN_DOMAIN}` });
   }
   const free = !hosted && host(cfg.siteUrl).endsWith('.pages.dev');
-  // hosted: the addresses and sender are Aangan's (different domains on purpose); the admin's phone is optional
+  // hosted: the addresses and sender are Vatavan's (different domains on purpose); the admin's phone is optional
   const hostedSkip = (l) => hosted && /^(apiUrl|emailFrom|admin\.phone)/.test(l);
   const early = checkConfig(cfg).blocking.filter((l) => !/^(supabaseProjectUrl|supabasePublishableKey|googleClientId)/.test(l) && !(free && /^apiUrl/.test(l)) && !hostedSkip(l));
   if (early.length) throw new StepError('First fill in site.config.json (the setup wizard writes it for you):\n  • ' + early.join('\n  • '));
@@ -165,9 +165,9 @@ export async function setup(io, { seed } = {}) {
   }
   if (hosted) {
     // the first admin: the person who signed up, as the site's own Family Admin login (0051, 0036)
-    const e = env.AANGAN_ADMIN_EMAIL.toLowerCase().replace(/'/g, "''");
+    const e = env.VATAVAN_ADMIN_EMAIL.toLowerCase().replace(/'/g, "''");
     const r = await sql(`insert into public.invitations (email, role) select '${e}', 'admin' where not exists (select 1 from public.members where role = 'admin') and not exists (select 1 from public.invitations where role = 'admin' and accepted_at is null) returning code`);
-    ok(r?.length ? `Invited ${env.AANGAN_ADMIN_EMAIL} as the first admin` : 'The first admin is already invited');
+    ok(r?.length ? `Invited ${env.VATAVAN_ADMIN_EMAIL} as the first admin` : 'The first admin is already invited');
   }
   const people = (await sql('select count(*)::int as n from public.persons'))?.[0]?.n || 0;
   if (seed) {
@@ -190,7 +190,7 @@ export async function setup(io, { seed } = {}) {
 
   // ---- 4. Cloudflare: domain or workers.dev ------------------------------------------------------------
   let zone = null;
-  const zoneName = hosted ? env.AANGAN_DOMAIN : domain;
+  const zoneName = hosted ? env.VATAVAN_DOMAIN : domain;
   if (!free) {
     zone = ((await cf('GET', `/zones?name=${encodeURIComponent(zoneName)}&account.id=${acct}`)) || [])[0] || null;
     if (!zone) throw new StepError(`${zoneName} isn't in this Cloudflare account yet. Add it (Cloudflare → Add a domain) or buy it there, then run this again.`);
@@ -229,8 +229,8 @@ export async function setup(io, { seed } = {}) {
   // ---- 8. emails (Resend), own domain only -------------------------------------------------------------
   let resendKey = null;
   if (hosted) {
-    const d = ((await rs('GET', '/domains'))?.data || []).find((x) => x.name === env.AANGAN_MAIL_DOMAIN);
-    if (!d) throw new StepError(`Aangan's sending domain ${env.AANGAN_MAIL_DOMAIN} isn't in Resend. Add and verify it once (operations), then run this again.`);
+    const d = ((await rs('GET', '/domains'))?.data || []).find((x) => x.name === env.VATAVAN_MAIL_DOMAIN);
+    if (!d) throw new StepError(`Vatavan's sending domain ${env.VATAVAN_MAIL_DOMAIN} isn't in Resend. Add and verify it once (operations), then run this again.`);
     if (!existing.has('RESEND_API_KEY') || !auth.smtp_host) {
       // one send-only key per family, so one family's key can be withdrawn without touching the others
       resendKey = mask((await rs('POST', '/api-keys', { name: names.project, permission: 'sending_access', domain_id: d.id }))?.token);
@@ -283,7 +283,7 @@ export async function setup(io, { seed } = {}) {
   else if (env.GMAIL_USER && env.GMAIL_APP_PASSWORD) { secrets.GMAIL_USER = env.GMAIL_USER; secrets.GMAIL_APP_PASSWORD = mask(env.GMAIL_APP_PASSWORD); }
   if (env.GOOGLE_CLIENT_SECRET) secrets.GOOGLE_CLIENT_SECRET = env.GOOGLE_CLIENT_SECRET;
   if (vapidPrivate) secrets.VAPID_PRIVATE = vapidPrivate;
-  const dir = mkdtempSync(join(tmpdir(), 'aangan-'));
+  const dir = mkdtempSync(join(tmpdir(), 'vatavan-'));
   try {
     const file = join(dir, 'secrets.json');
     writeFileSync(file, JSON.stringify(secrets), { mode: 0o600 });
@@ -303,7 +303,7 @@ export async function setup(io, { seed } = {}) {
   run('npx', ['wrangler', 'pages', 'deploy', '../web/dist', '--project-name', pages, '--branch', 'main', '--commit-dirty=true'], { cwd: 'reminders', env: cfEnv });
   if (!free) {
     const doms = (await cf('GET', `/accounts/${acct}/pages/projects/${pages}/domains`)) || [];
-    // own domain: the apex; hosted: the family's address under Aangan's domain
+    // own domain: the apex; hosted: the family's address under Vatavan's domain
     if (!doms.some((d) => d.name === domain)) await cf('POST', `/accounts/${acct}/pages/projects/${pages}/domains`, { name: domain });
     const apex = (await cf('GET', `/zones/${zone.id}/dns_records?name=${encodeURIComponent(domain)}`)) || [];
     if (!apex.some((r) => ['A', 'AAAA', 'CNAME'].includes(r.type))) await cf('POST', `/zones/${zone.id}/dns_records`, { type: 'CNAME', name: domain, content: `${pages}.pages.dev`, proxied: true, ttl: 1 });
@@ -327,7 +327,7 @@ export async function setup(io, { seed } = {}) {
   // ---- 13. what's left ---------------------------------------------------------------------------------
   if (hosted) {
     report('ready', `${cfg.siteUrl} is ready`);
-    return { done, todo: [`${env.AANGAN_ADMIN_EMAIL} signs in at ${cfg.siteUrl}, turns on 2-step sign-in and imports the family.`], cfg };
+    return { done, todo: [`${env.VATAVAN_ADMIN_EMAIL} signs in at ${cfg.siteUrl}, turns on 2-step sign-in and imports the family.`], cfg };
   }
   todo.push(`In about 10 minutes, open ${cfg.siteUrl} and sign in with the admin email from your seed.sql. Turn on 2-step sign-in within 7 days (My privacy).`);
   todo.push('Backups (recommended): repository → Settings → Secrets and variables → Actions → add SUPABASE_DB_URL (Supabase → Connect → Session pooler), SUPABASE_SERVICE_KEY and BACKUP_PASSPHRASE.');

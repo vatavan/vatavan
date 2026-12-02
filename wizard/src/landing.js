@@ -30,8 +30,8 @@ export function landingPage(go) {
   return h('div', { class: 'landing' },
     h('section', { class: 'hero' },
       h('div', { class: 'hero-in' },
-        h('h1', { class: 'sr' }, 'Aangan'), logo(false, 'hero-logo', true),
-        h('p', { class: 'tagline' }, 'A courtyard online for your whole family.'),
+        h('h1', { class: 'sr' }, 'Vatavan'), logo(false, 'hero-logo', true),
+        h('p', { class: 'tagline' }, 'A banyan for your whole family: every generation, one tree.'),
         h('p', { class: 'sub' }, 'Your family tree, your traditions and your festivals, in your own languages. Private to your family, run by your family, free to use.'),
         h('div', { class: 'row center' },
           h('button', { class: 'btn big', onclick: start }, cta),
@@ -62,7 +62,7 @@ export function landingPage(go) {
     h('section', { class: 'promise' },
       logo(true, 'promise-logo'),
       h('h2', {}, 'Your family’s data is never ours.'),
-      h('p', {}, 'Each family runs its own copy, on its own accounts. Aangan never sees your tree, your photos or your messages. Even the family sheet you check here stays on your computer.'),
+      h('p', {}, 'Each family runs its own copy, on its own accounts. Vatavan never sees your tree, your photos or your messages. Even the family sheet you check here stays on your computer.'),
       h('a', { class: 'link light', href: '#privacy' }, 'What we keep when you sign up')),
   );
 }

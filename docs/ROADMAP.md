@@ -1,6 +1,6 @@
 # What's done, and what's still to build
 
-> **Next big step: the hosted edition.** Aangan runs a separate site per family; families never see the technical accounts. See [HOSTED.md](HOSTED.md).
+> **Next big step: the hosted edition.** Vatavan runs a separate site per family; families never see the technical accounts. See [HOSTED.md](HOSTED.md).
 
 ## Done (November 2026)
 
@@ -21,7 +21,7 @@
 
 ### 1. Setup is still too technical (most important)
 A 16-year-old can follow SETUP.md, but it is 10 steps across five websites.
-- ~~**Browser setup wizard**~~ — done (Nov 2026): [https://aangan-family.github.io/aangan/](https://aangan-family.github.io/aangan/) (`wizard/`). Checks the sheet in the browser (never uploading it; its CSP blocks every other site), previews the tree, writes `site.config.json`, `wrangler.toml` and `seed.sql`, and walks through each account with the family's own values to copy. Since 24 Nov 2026 it opens on a colourful aangan landing page with sign-up, and the project keeps a sign-up dashboard (`#admin`) to count who is setting up a site (`project/`). Each account step now has a drawn where-to-click picture (Nov 2026, `wizard/src/pictures.js`).
+- ~~**Browser setup wizard**~~ — done (Nov 2026): [https://aangan-family.github.io/aangan/](https://aangan-family.github.io/aangan/) (`wizard/`). Checks the sheet in the browser (never uploading it; its CSP blocks every other site), previews the tree, writes `site.config.json`, `wrangler.toml` and `seed.sql`, and walks through each account with the family's own values to copy. Since 24 Nov 2026 it opens on a colourful vatavan landing page with sign-up, and the project keeps a sign-up dashboard (`#admin`) to count who is setting up a site (`project/`). Each account step now has a drawn where-to-click picture (Nov 2026, `wizard/src/pictures.js`).
 - ~~**One-click deploy**~~ — done (Nov 2026), untested against live accounts until the first family runs it: **Set up my site** (`.github/workflows/setup.yml` → `scripts/setup.mjs`) creates the Supabase project, tables, keys and sign-in settings (templates, SMTP, Google), the Worker and its secrets, the Pages site and domain, Resend's DNS records and a send-only key, and email forwarding; safe to re-run. **Deploy my site** (`deploy.yml`) redeploys on every push. Still by hand: making the accounts and keys, Google's OAuth client, backups' secrets, loading `seed.sql`.
 - **Video walkthrough** in Hindi and English.
 
@@ -51,9 +51,9 @@ Gotra and family deity are named per community; sutram and vedam show only with 
 Above a few thousand photos, families need Supabase Pro. Cheaper photo storage (Cloudflare R2, 10 GB free) would let large families stay free. **Not done yet, on purpose:** photo privacy rests on Supabase Storage's row-level rules (invariant 8, tested). Moving files to R2 means the Worker must check every view and upload against the same rules (signed links, deletes when a photo is declined, backups), so it needs its own careful change with privacy tests.
 
 ### 9. Moving between levels
-A guided move from Level 1 (`.pages.dev`) to Level 2 (own domain), and an export / import between copies (for when a family splits a tree, or merges with in-laws who also run Aangan).
+A guided move from Level 1 (`.pages.dev`) to Level 2 (own domain), and an export / import between copies (for when a family splits a tree, or merges with in-laws who also run Vatavan).
 
 ### 10. Project basics
 - ~~A GitHub organisation, issue templates, a code of conduct, a security policy~~ — done (Nov 2026): `SECURITY.md`, `CODE_OF_CONDUCT.md`, issue forms, PR checklist. To do in GitHub settings: turn on **Private vulnerability reporting**
-- The name: "Aangan" is already used by an iPhone household app, an NGO and trademarks in other fields (paints, foods, a US restaurant). Fine for an open-source project; before any app-store listing, company or paid service, search the IP India register (classes 9, 42, 45) and consider a distinctive form such as "Aangan Family"
+- The name: "Vatavan" is already used by an iPhone household app, an NGO and trademarks in other fields (paints, foods, a US restaurant). Fine for an open-source project; before any app-store listing, company or paid service, search the IP India register (classes 9, 42, 45) and consider a distinctive form such as "Vatavan Family"
 - Automated end-to-end tests of a fresh setup (the project sign-up service has a daily live check, `project-check.yml`; one-click setup still needs a live run against real accounts)

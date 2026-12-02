@@ -4,7 +4,7 @@ import { signup, me, forget } from './api.js';
 import { TRADITIONS } from './landing.js';
 
 const SIZES = [['under-50', 'Under 50 people'], ['50-200', '50 to 200'], ['200-plus', 'More than 200']];
-export const CONSENT = 'I agree that Aangan keeps these sign-up details to count who is setting up a family website and to contact me about it. I can delete them any time.';
+export const CONSENT = 'I agree that Vatavan keeps these sign-up details to count who is setting up a family website and to contact me about it. I can delete them any time.';
 
 export function signupPage(go, onSigned) {
   const f = { country: 'India', family_size: '' };
@@ -49,7 +49,7 @@ export function signupPage(go, onSigned) {
     h('div', { class: 'split' },
       h('div', {},
         h('h2', {}, 'Let’s set up your family.'),
-        h('p', { class: 'lead' }, 'Tell us a little about yourself first. It helps us see who Aangan is reaching, and lets us help if you get stuck. Your family sheet is never sent anywhere.'),
+        h('p', { class: 'lead' }, 'Tell us a little about yourself first. It helps us see who Vatavan is reaching, and lets us help if you get stuck. Your family sheet is never sent anywhere.'),
         form),
       h('aside', { class: 'aside' },
         h('div', { class: 'card t-marigold' }, h('h3', {}, 'What happens next.'),
@@ -73,14 +73,14 @@ export function privacyPage(go) {
         h('li', {}, 'Your name and email; your family’s name, traditions, city, country, and rough family size, if you give them; and the words you agreed to.'),
         h('li', {}, 'Which setup steps you reached (for example “checked the family sheet”), so we can see where people get stuck. Never what was in them.'),
         h('li', {}, 'How many people opened each page each day: a count only, with no cookies and nothing about who you are.')),
-      h('p', {}, 'Why: to know who Aangan is reaching and to help people who get stuck. We don’t sell it, share it or use it for advertising. It’s stored in a database in Mumbai.')),
+      h('p', {}, 'Why: to know who Vatavan is reaching and to help people who get stuck. We don’t sell it, share it or use it for advertising. It’s stored in a database in Mumbai.')),
     h('div', { class: 'card' },
       h('h3', {}, 'Delete your sign-up.'),
       s ? h('p', {}, `This browser signed up as ${s.name || 'you'}.`) : h('p', {}, 'This browser hasn’t signed up.'),
       s ? h('button', { class: 'btn ghost', onclick: async (e) => {
         if (!confirm('Delete your sign-up? You can sign up again any time.')) return;
         e.target.disabled = true;
-        try { await forget(); msg.textContent = 'Deleted. Thank you for trying Aangan.'; e.target.remove(); }
+        try { await forget(); msg.textContent = 'Deleted. Thank you for trying Vatavan.'; e.target.remove(); }
         catch (x) { msg.textContent = x.message; e.target.disabled = false; }
       } }, 'Delete my sign-up') : null,
       msg,

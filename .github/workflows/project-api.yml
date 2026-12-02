@@ -1,5 +1,5 @@
 name: project api
-# Deploys the Aangan project site's helper (project/api) to Cloudflare. Only from aangan-family/aangan,
+# Deploys the Vatavan project site's helper (project/api) to Cloudflare. Only from aangan-family/aangan,
 # and only once the repository has CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets.
 on:
   push:
@@ -28,5 +28,5 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx wrangler deploy | tee deploy.log
-          echo "Helper address - set it as the repository variable AANGAN_API_URL:"
+          echo "Helper address - set it as the repository variable VATAVAN_API_URL:"
           grep -o 'https://[^ ]*workers.dev' deploy.log | head -1

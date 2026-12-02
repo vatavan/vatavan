@@ -1,14 +1,14 @@
-// The Aangan project site's backend (project/ in the repository): sign-ups, setup progress, daily page counts.
+// The Vatavan project site's backend (project/ in the repository): sign-ups, setup progress, daily page counts.
 // Only what the person types into the sign-up form, step names and page names are ever sent. Never the family sheet.
 // Goes through the Cloudflare helper (project/api, because some Indian providers block supabase.co), and straight to
-// the Edge Function only if the helper can't be reached. VITE_AANGAN_API overrides the helper's address.
+// the Edge Function only if the helper can't be reached. VITE_VATAVAN_API overrides the helper's address.
 
 export const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/aangan';
 export const HELPER_URL = 'https://aangan-api.always4vicky.workers.dev';
-export const API = (import.meta.env?.VITE_AANGAN_API || HELPER_URL).replace(/\/$/, '');
+export const API = (import.meta.env?.VITE_VATAVAN_API || HELPER_URL).replace(/\/$/, '');
 const ADDRESSES = [...new Set([API, FUNCTION_URL])];
 
-const KEY = 'aangan-signup';
+const KEY = 'aangan-signup';   // kept from the old name so earlier sign-ups are still recognised
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
 const write = (v) => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch { /* private mode */ } };
 
@@ -72,9 +72,9 @@ export function step(name) {
 
 /** One page view, counted per day; nothing about the visitor is sent. Once per page per visit. */
 export function view(page) {
-  let seen; try { seen = JSON.parse(sessionStorage.getItem('aangan-seen') || '[]'); } catch { seen = []; }
+  let seen; try { seen = JSON.parse(sessionStorage.getItem('vatavan-seen') || '[]'); } catch { seen = []; }
   if (seen.includes(page)) return;
-  try { sessionStorage.setItem('aangan-seen', JSON.stringify([...seen, page])); } catch { /* fine */ }
+  try { sessionStorage.setItem('vatavan-seen', JSON.stringify([...seen, page])); } catch { /* fine */ }
   post('/view', { page }, { timeout: 8000 }).catch(() => {});
 }
 

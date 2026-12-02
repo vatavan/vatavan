@@ -9,7 +9,7 @@ const STEPS = [['signed', 'Signed up'], ['sheet_checked', 'Checked their family 
   ['seed_made', 'Made their family file'], ['accounts_started', 'Started the accounts'], ['accounts_done', 'Finished the accounts']];
 const SIZE = { 'under-50': 'Under 50', '50-200': '50 to 200', '200-plus': 'More than 200' };
 const fmt = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-const KEY = 'aangan-admin';
+const KEY = 'aangan-admin';   // kept from the old name so signed-in admins stay signed in
 
 export function adminPage() {
   const root = h('section', { class: 'admin' });
@@ -45,9 +45,9 @@ function dashboard(s, signOut) {
   const viewsByDay = Object.entries(s.views_by_day.reduce((m, v) => ((m[v.day] = (m[v.day] || 0) + v.n), m), {})).map(([day, n]) => ({ day, n }));
   const funnel = STEPS.map(([k, label]) => [label, k === 'signed' ? s.signups : (s.steps[k] || 0)]);
   return h('div', {},
-    h('div', { class: 'row spread' }, h('h2', {}, 'Who’s using Aangan.'),
+    h('div', { class: 'row spread' }, h('h2', {}, 'Who’s using Vatavan.'),
       h('div', { class: 'row' },
-        h('button', { class: 'btn ghost', onclick: () => download(`aangan-signups-${new Date().toISOString().slice(0, 10)}.csv`, csv(s.recent), 'text/csv') }, 'Download sign-ups (CSV)'),
+        h('button', { class: 'btn ghost', onclick: () => download(`vatavan-signups-${new Date().toISOString().slice(0, 10)}.csv`, csv(s.recent), 'text/csv') }, 'Download sign-ups (CSV)'),
         h('button', { class: 'link', onclick: signOut }, 'Sign out'))),
     h('div', { class: 'stats' }, tile(s.signups, 'sign-ups'), tile(s.last7, 'in the last 7 days'), tile(s.active7, 'active in the last 7 days'), tile(viewsToday, 'page views today')),
     h('div', { class: 'grid2' },

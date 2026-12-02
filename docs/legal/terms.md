@@ -1,14 +1,14 @@
-# Aangan: Terms of service (DRAFT)
+# Vatavan: Terms of service (DRAFT)
 
 *Draft for legal review. Last changed: [DATE]. Version 0.1.*
 
-These terms are between **[ENTITY]**, [ADDRESS] ("Aangan", "we") and the person who subscribes to make a family
+These terms are between **[ENTITY]**, [ADDRESS] ("Vatavan", "we") and the person who subscribes to make a family
 website ("you", "the family admin").
 
-## 1. What Aangan does
+## 1. What Vatavan does
 
 1.1 We make and run a private website for your family (your "family site") at an address like
-`yourfamily.[AANGAN-DOMAIN]`. We look after the database, sign-in, emails, reminders, backups, security and updates.
+`yourfamily.[VATAVAN-DOMAIN]`. We look after the database, sign-in, emails, reminders, backups, security and updates.
 
 1.2 Your family site is private. Only people you or your site's stewards invite, or whose request to join is approved,
 can sign in and see anything.

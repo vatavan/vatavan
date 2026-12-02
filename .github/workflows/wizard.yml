@@ -27,7 +27,7 @@ jobs:
         working-directory: wizard
         run: npm ci && npm run build
         env:
-          VITE_AANGAN_API: ${{ vars.AANGAN_API_URL }}
+          VITE_VATAVAN_API: ${{ vars.VATAVAN_API_URL }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with: { path: wizard/dist }

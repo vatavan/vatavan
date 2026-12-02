@@ -17,7 +17,7 @@ export default defineConfig({
   server: { fs: { allow: ['..'] } },
   build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 1200 },
   plugins: [{
-    name: 'aangan-files',
+    name: 'vatavan-files',
     generateBundle() {
       for (const [fileName, path] of Object.entries(FILES))
         this.emitFile({ type: 'asset', fileName: `files/${fileName}`, source: readFileSync(new URL(path, import.meta.url)) });

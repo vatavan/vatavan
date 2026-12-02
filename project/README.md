@@ -1,11 +1,11 @@
-# The Aangan project site's own backend
+# The Vatavan project site's own backend
 
-This is **not** part of a family's website. It runs the public Aangan site (https://aangan-family.github.io/aangan/):
+This is **not** part of a family's website. It runs the public Vatavan site (https://aangan-family.github.io/aangan/):
 the sign-up before setup, setup progress, daily page counts, and the admin numbers page.
 No family data ever comes here: the family sheet is read only on the person's own computer.
 
 - `supabase/` — the project's tables (`migrations/`) and its Edge Function `aangan` (sign-up, step, view, forget, admin).
-  Project: `aangan` in the maintainers' Supabase organisation, Mumbai. Tables have RLS on and no policies: only the function reads or writes.
+  Project: `vatavan` in the maintainers' Supabase organisation, Mumbai. Tables have RLS on and no policies: only the function reads or writes.
 - `api/` — a Cloudflare Worker that passes requests through to the function, because some Indian providers block supabase.co.
   Live as `aangan-api` at https://aangan-api.always4vicky.workers.dev (the site's `HELPER_URL` in `wizard/src/api.js`; it falls back
   to the function only if the helper can't be reached). Edit it in the Cloudflare dashboard, or let `.github/workflows/project-api.yml`
@@ -20,7 +20,7 @@ used up when the password is set), so nobody else can claim `#admin` first. To r
 
 ## Hosted edition (docs/HOSTED.md)
 
-Migration `0004_hosted.sql` adds what Aangan keeps about each hosted family: `families` (address, family name,
+Migration `0004_hosted.sql` adds what Vatavan keeps about each hosted family: `families` (address, family name,
 traditions, admin email, the declaration they accepted, status), `subscriptions` and `provision_events` (each setup
 step's plain message). Never any family data: the tree and everything in it live only in the family's own database.
 

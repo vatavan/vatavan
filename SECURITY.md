@@ -1,6 +1,6 @@
 # Security policy
 
-Aangan holds families' private details, so we take security reports seriously and answer them quickly.
+Vatavan holds families' private details, so we take security reports seriously and answer them quickly.
 
 ## Reporting a problem privately
 
@@ -34,7 +34,7 @@ We aim to reply within 3 days and to fix serious problems within 14 days. We'll 
 Only the latest `main` is supported. Each family runs its own copy: **Deploy my site** picks up fixes when they update.
 Security fixes are announced in the GitHub release notes and in **What's New** on every family's site.
 
-## For families running Aangan
+## For families running Vatavan
 
 If you think your family's site was misused, see "If something goes wrong" in [docs/OPERATIONS.md](docs/OPERATIONS.md):
 sign everyone out (My privacy → **Sign out everywhere**), rotate the server key in Supabase, and check Admin → Members & roles.

@@ -60,7 +60,7 @@ export async function sendGmail(env: SmtpEnv, m: SmtpMessage): Promise<{ ok: boo
   };
   try {
     const [hello] = await reply(); if (hello !== 220) throw new Error('SMTP greeting ' + hello);
-    await send('EHLO aangan', [250]);
+    await send('EHLO vatavan', [250]);
     await send('AUTH LOGIN', [334]);
     await send(b64(env.GMAIL_USER!), [334]);
     await send(b64(env.GMAIL_APP_PASSWORD!), [235]);

@@ -1,22 +1,22 @@
-// Aangan project site API: sign-ups, setup progress, daily page counts, admin numbers.
+// Vatavan project site API: sign-ups, setup progress, daily page counts, admin numbers.
 // Public endpoints check their own input; no family data is ever accepted here.
 // Reached from India through the Cloudflare helper (api/ in the repo), since supabase.co is blocked by some providers.
-// Deployed to the `aangan` Supabase project with verify_jwt = false (it checks its own input and the admin password).
+// Deployed to the `aangan` Supabase project (the project and function keep the old name) with verify_jwt = false (it checks its own input and the admin password).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const ORIGINS = ['https://aangan.family', 'https://aangan-family.github.io', 'http://localhost:4179', 'http://localhost:5173'];
+const ORIGINS = ['https://aangan-family.github.io', 'http://localhost:4179', 'http://localhost:5173'];
 const STEPS = ['sheet_checked', 'settings_saved', 'seed_made', 'accounts_started', 'accounts_done', 'oneclick_chosen', 'byhand_chosen'];
 const PAGES = ['home', 'signup', 'sheet', 'settings', 'database', 'accounts'];
 const SIZES = ['under-50', '50-200', '200-plus'];
 // hosted edition (docs/HOSTED.md): family addresses, the same rules as scripts/setup.mjs checkSlug()
 const SLUG = /^[a-z](?:[a-z0-9]|-(?!-)){1,28}[a-z0-9]$/;
 const RESERVED = new Set(['www', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'support', 'help', 'status', 'blog', 'docs',
-  'aangan', 'privacy', 'legal', 'terms', 'billing', 'pay', 'login', 'signin', 'signup', 'account', 'accounts', 'ops', 'test', 'demo', 'dev', 'staging']);
-const slugProblem = (s: string) => !SLUG.test(s) ? 'Use 3–30 small letters, numbers or hyphens, starting with a letter.' : (RESERVED.has(s) || s.endsWith('-api')) ? 'That address is kept for Aangan itself.' : null;
+  'vatavan', 'aangan', 'privacy', 'legal', 'terms', 'billing', 'pay', 'login', 'signin', 'signup', 'account', 'accounts', 'ops', 'test', 'demo', 'dev', 'staging']);
+const slugProblem = (s: string) => !SLUG.test(s) ? 'Use 3–30 small letters, numbers or hyphens, starting with a letter.' : (RESERVED.has(s) || s.endsWith('-api')) ? 'That address is kept for Vatavan itself.' : null;
 // the declaration the admin ticks (docs/legal/declaration.md); bump the version when the wording changes
 const DECLARATION_VERSION = '0.1-draft';
 const DECLARATION_KEYS = ['own_family', 'relatives_only', 'children', 'keep_signin_safe', 'accept_terms'];
-const CONSENT = 'I agree that Aangan keeps these sign-up details to count who is setting up a family website and to contact me about it. I can delete them any time.';
+const CONSENT = 'I agree that Vatavan keeps these sign-up details to count who is setting up a family website and to contact me about it. I can delete them any time.';
 
 const secret = (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default; } catch { return undefined; } })();
 const db = createClient(Deno.env.get('SUPABASE_URL')!, secret || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
     }
 
     if (path === '/progress') {
-      // reports from the setup run (scripts/setup.mjs report()); only with Aangan's operations token
+      // reports from the setup run (scripts/setup.mjs report()); only with Vatavan's operations token
       const want = Deno.env.get('PROVISION_TOKEN');
       if (!want) return reply({ error: 'Not set up yet.' }, 503);
       const got = (req.headers.get('authorization') || '').replace(/^Bearer /, '');

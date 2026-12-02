@@ -41,4 +41,4 @@ If you think someone got into the site who shouldn't have, or a key was shared b
 6. **Tell the family** in plain words what happened and what you did (Admin → Messages → **Notify everyone**).
    Under India's DPDP Act, a breach of personal data must also be reported to the Data Protection Board and to the people affected.
 
-If you found a weakness in Aangan itself, please report it privately: see [SECURITY.md](../SECURITY.md).
+If you found a weakness in Vatavan itself, please report it privately: see [SECURITY.md](../SECURITY.md).

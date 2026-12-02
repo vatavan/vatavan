@@ -10,7 +10,7 @@ const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 function world({ free = false, hosted = false, orgs = [{ id: 'org1', slug: 'rao' }] } = {}) {
   const s = {
-    projects: [], tables: false, persons: 0, keys: [], auth: {}, zones: free ? [] : [{ id: 'z1', name: hosted ? 'aangan.family' : 'raokutumba.in' }], invites: [], progress: [],
+    projects: [], tables: false, persons: 0, keys: [], auth: {}, zones: free ? [] : [{ id: 'z1', name: hosted ? 'vatavan.com' : 'raokutumba.in' }], invites: [], progress: [],
     dns: [], workerSecrets: [], pages: [], pageDomains: [], resendDomains: [], resendKeys: 0, rules: [], addresses: [],
     calls: [], execs: [], files: {},
   };
@@ -23,7 +23,7 @@ function world({ free = false, hosted = false, orgs = [{ id: 'org1', slug: 'rao'
     community: 'kannada', emailSignIn: !free,
   });
   s.files['reminders/wrangler.toml'] = read('reminders/wrangler.toml');
-  if (hosted) s.resendDomains.push({ id: 'd1', name: 'mail.aangan.family', records: [] });
+  if (hosted) s.resendDomains.push({ id: 'd1', name: 'mail.vatavan.com', records: [] });
   s.files['supabase/setup.sql'] = '-- setup';
   s.files['data/seed.sql'] = '-- seed';
   const reply = (status, body) => ({ ok: status < 400, status, statusText: String(status), text: async () => (body === undefined ? '' : JSON.stringify(body)) });
@@ -78,7 +78,7 @@ function world({ free = false, hosted = false, orgs = [{ id: 'org1', slug: 'rao'
       if (p === '/domains/d1/verify') return reply(200, {});
       if (p === '/api-keys') { s.resendKeys++; s.keyBody = b; return reply(201, { id: 'k', token: 're_SEND' + s.resendKeys }); }
     }
-    if (u.host === 'ops.aangan.test') { s.progress.push({ auth: headers?.authorization, ...b }); return reply(200, {}); }
+    if (u.host === 'ops.vatavan.test') { s.progress.push({ auth: headers?.authorization, ...b }); return reply(200, {}); }
     return reply(599, { message: `fake has no ${method} ${url}` });
   };
   const exec = (cmd, args, opts = {}) => {
@@ -90,9 +90,9 @@ function world({ free = false, hosted = false, orgs = [{ id: 'org1', slug: 'rao'
     return { code: 0 };
   };
   const io = {
-    env: { SUPABASE_ACCESS_TOKEN: 'sbp', CLOUDFLARE_API_TOKEN: 'cft', CLOUDFLARE_ACCOUNT_ID: 'acc1', REMINDER_EMAIL: hosted ? 'ops@aangan.family' : 'mohan@gmail.com', RESEND_API_KEY: free ? '' : 're_full',
-      ...(hosted ? { AANGAN_HOSTED: '1', AANGAN_DOMAIN: 'aangan.family', AANGAN_MAIL_DOMAIN: 'mail.aangan.family', AANGAN_SLUG: 'rao-kutumba', AANGAN_ADMIN_EMAIL: 'Mohan.Rao@gmail.com',
-        AANGAN_PROGRESS_URL: 'https://ops.aangan.test/progress', AANGAN_PROGRESS_TOKEN: 'tok' } : {}) },
+    env: { SUPABASE_ACCESS_TOKEN: 'sbp', CLOUDFLARE_API_TOKEN: 'cft', CLOUDFLARE_ACCOUNT_ID: 'acc1', REMINDER_EMAIL: hosted ? 'ops@vatavan.com' : 'mohan@gmail.com', RESEND_API_KEY: free ? '' : 're_full',
+      ...(hosted ? { VATAVAN_HOSTED: '1', VATAVAN_DOMAIN: 'vatavan.com', VATAVAN_MAIL_DOMAIN: 'mail.vatavan.com', VATAVAN_SLUG: 'rao-kutumba', VATAVAN_ADMIN_EMAIL: 'Mohan.Rao@gmail.com',
+        VATAVAN_PROGRESS_URL: 'https://ops.vatavan.test/progress', VATAVAN_PROGRESS_TOKEN: 'tok' } : {}) },
     read: (p) => { if (!(p in s.files)) throw new Error('no file ' + p); return s.files[p]; },
     write: (p, t) => { s.files[p] = t; }, exists: (p) => p in s.files,
     fetch, exec, sleep: async () => {}, log: () => {},
@@ -213,38 +213,38 @@ test('helpers', () => {
 test('hosted: family addresses are checked strictly', () => {
   for (const ok of ['sharma', 'rao-kutumba', 'iyer2']) assert.equal(checkSlug(ok), null, ok);
   for (const bad of ['ab', 'Sharma', 'x--y', '9lives', 'sharma-', 'a b', "o'neil", 'api', 'admin', 'sharma-api', 'x'.repeat(31)]) assert.ok(checkSlug(bad), bad);
-  assert.deepEqual(hostedNames('rao', 'aangan.family', 'mail.aangan.family'), { siteUrl: 'https://rao.aangan.family', apiUrl: 'https://rao-api.aangan.family', emailFrom: 'rao@mail.aangan.family', project: 'aangan-rao' });
+  assert.deepEqual(hostedNames('rao', 'vatavan.com', 'mail.vatavan.com'), { siteUrl: 'https://rao.vatavan.com', apiUrl: 'https://rao-api.vatavan.com', emailFrom: 'rao@mail.vatavan.com', project: 'vatavan-rao' });
 });
 
-test('hosted: makes the family\'s own site on Aangan\'s accounts, under Aangan\'s domain', async () => {
+test('hosted: makes the family\'s own site on Vatavan\'s accounts, under Vatavan\'s domain', async () => {
   const { s, io } = world({ hosted: true });
   const { todo } = await setup(io);
   await new Promise((r) => setTimeout(r, 0));   // progress reports are sent in the background
-  assert.equal(s.created.name, 'aangan-rao-kutumba');
+  assert.equal(s.created.name, 'vatavan-rao-kutumba');
   const cfg = JSON.parse(s.files['site.config.json']);
-  assert.equal(cfg.siteUrl, 'https://rao-kutumba.aangan.family');
-  assert.equal(cfg.apiUrl, 'https://rao-kutumba-api.aangan.family');
-  assert.equal(cfg.emailFrom, 'rao-kutumba@mail.aangan.family');
+  assert.equal(cfg.siteUrl, 'https://rao-kutumba.vatavan.com');
+  assert.equal(cfg.apiUrl, 'https://rao-kutumba-api.vatavan.com');
+  assert.equal(cfg.emailFrom, 'rao-kutumba@mail.vatavan.com');
   assert.equal(cfg.emailSignIn, true);
-  assert.match(s.files['reminders/wrangler.toml'], /^name = "aangan-rao-kutumba"$/m);
-  assert.match(s.files['reminders/wrangler.toml'], /pattern = "rao-kutumba-api\.aangan\.family"/);
+  assert.match(s.files['reminders/wrangler.toml'], /^name = "vatavan-rao-kutumba"$/m);
+  assert.match(s.files['reminders/wrangler.toml'], /pattern = "rao-kutumba-api\.vatavan\.com"/);
   // first admin: the person who signed up, lower-cased, once
   assert.match(s.inviteSql, /values|select 'mohan\.rao@gmail\.com', 'admin'/);
   // shared sending domain: no DNS records added for email, one send-only key per family
-  assert.equal(s.keyBody.name, 'aangan-rao-kutumba');
+  assert.equal(s.keyBody.name, 'vatavan-rao-kutumba');
   assert.equal(s.keyBody.permission, 'sending_access');
   assert.ok(!s.dns.some((r) => r.type === 'MX' || r.type === 'TXT'));
-  assert.equal(s.auth.smtp_admin_email, 'rao-kutumba@mail.aangan.family');
+  assert.equal(s.auth.smtp_admin_email, 'rao-kutumba@mail.vatavan.com');
   // website at the family's address
-  assert.ok(s.pages.includes('aangan-rao-kutumba'));
-  assert.ok(s.pageDomains.includes('rao-kutumba.aangan.family'));
-  assert.ok(s.dns.some((r) => r.type === 'CNAME' && r.name === 'rao-kutumba.aangan.family' && r.content === 'aangan-rao-kutumba.pages.dev'));
-  // no email forwarding on Aangan's domain
+  assert.ok(s.pages.includes('vatavan-rao-kutumba'));
+  assert.ok(s.pageDomains.includes('rao-kutumba.vatavan.com'));
+  assert.ok(s.dns.some((r) => r.type === 'CNAME' && r.name === 'rao-kutumba.vatavan.com' && r.content === 'vatavan-rao-kutumba.pages.dev'));
+  // no email forwarding on Vatavan's domain
   assert.equal(s.rules.length, 0);
   // the secret key only ever goes to the Worker
   assert.equal(s.secretsFile.SUPABASE_SERVICE_KEY, 'sb_secret_SHH');
   assert.ok(!JSON.stringify(s.progress).includes('sb_secret_'));
-  // progress reached Aangan's backend, ending in ready
+  // progress reached Vatavan's backend, ending in ready
   assert.ok(s.progress.length > 5);
   assert.equal(s.progress.at(-1).status, 'ready');
   assert.equal(s.progress[0].auth, 'Bearer tok');
@@ -264,7 +264,7 @@ test('hosted: running again changes nothing and doesn\'t invite a second admin',
 });
 
 test('hosted: refuses a bad address or a missing setting before touching anything', async () => {
-  for (const [k, v, msg] of [['AANGAN_SLUG', 'admin', /kept for Aangan/], ['AANGAN_SLUG', 'Bad Name', /small letters/], ['AANGAN_ADMIN_EMAIL', "x'; drop table persons; --@a.in", /not an email/], ['AANGAN_DOMAIN', '', /AANGAN_DOMAIN/]]) {
+  for (const [k, v, msg] of [['VATAVAN_SLUG', 'admin', /kept for Vatavan/], ['VATAVAN_SLUG', 'Bad Name', /small letters/], ['VATAVAN_ADMIN_EMAIL', "x'; drop table persons; --@a.in", /not an email/], ['VATAVAN_DOMAIN', '', /VATAVAN_DOMAIN/]]) {
     const { s, io } = world({ hosted: true });
     io.env[k] = v;
     await assert.rejects(setup(io), msg);

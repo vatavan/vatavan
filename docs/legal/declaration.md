@@ -7,7 +7,7 @@ The admin's answers, the version of this text and the time are recorded with the
 
 **Your family's site.**
 
-Aangan will make a private website for your family and run it for you: the database, the emails, the backups and the
+Vatavan will make a private website for your family and run it for you: the database, the emails, the backups and the
 updates. You don't need any technical accounts. Before we do, please confirm:
 
 - [ ] **I'm setting this up for my own family**, not for a business, a community organisation or anyone else.
@@ -16,7 +16,7 @@ updates. You don't need any technical accounts. Before we do, please confirm:
 - [ ] **For anyone under 18**, I'll add only their name and place in the family until a parent joins and agrees.
       Phone numbers, emails and addresses of children are never stored.
 - [ ] **I'll keep my sign-in safe** and turn on 2-step sign-in when asked. I won't share my admin access.
-- [ ] **I agree to Aangan's [Terms of service](terms.md) and [Privacy notice](privacy.md)**, including that Aangan keeps
+- [ ] **I agree to Vatavan's [Terms of service](terms.md) and [Privacy notice](privacy.md)**, including that Vatavan keeps
       my family's data only to run our site, never sells it or shows it to anyone outside the family, and deletes it
       when we leave.
 

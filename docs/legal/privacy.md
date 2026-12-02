@@ -1,8 +1,8 @@
-# Aangan: Privacy notice (DRAFT)
+# Vatavan: Privacy notice (DRAFT)
 
 *Draft for legal review. Last changed: [DATE]. Version 0.1. Available in English, हिन्दी and தமிழ் [to add].*
 
-This notice explains what **[ENTITY]** ("Aangan", "we") does with personal data when we run private family websites.
+This notice explains what **[ENTITY]** ("Vatavan", "we") does with personal data when we run private family websites.
 It covers two groups of people:
 - **Family admins** who sign up and pay for a family site;
 - **Relatives** whose details are on a family site we run.
@@ -64,7 +64,7 @@ consent, and a parent approves anything a child adds. Children are not shown as 
 You can ask to see, correct or delete your personal data, withdraw your consent, or name someone to act for you.
 - On a family site: **My privacy** lets you change who sees each detail, withdraw consent, or ask for your details to be
   removed; or ask the family's admin.
-- From Aangan: write to [EMAIL]. We'll reply within [X] days.
+- From Vatavan: write to [EMAIL]. We'll reply within [X] days.
 
 If you're not satisfied, contact our grievance officer: **[GRIEVANCE OFFICER]**, [EMAIL], [ADDRESS]. You may also
 complain to the Data Protection Board of India.

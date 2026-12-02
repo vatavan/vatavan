@@ -1,14 +1,16 @@
-# Aangan · आँगन
+# Vatavan · वटवन
 
 **A private home online for every Indian family.** A free, open-source family tree and family website. Any community, any religion, any language. Your family runs its own copy, on its own accounts, so your family's data never passes through anyone else.
 
-## Why "Aangan"
+## Why "Vatavan"
 
-In Indian homes, the *aangan* is the open courtyard at the centre of the house. It's where the whole family meets: grandparents in the afternoon sun, children playing, pickles drying, a wedding mandap or a Diwali rangoli, news shared over tea. Every room opens onto it, and only family and trusted guests come in.
+*Vatavan* is a name we made from two Sanskrit words: *vaṭa*, the banyan, and *vana*, a grove. It isn't a classical term (the dictionaries say *vaṭavāṭikā* or *nyagrodhārāma* for a banyan grove); it's a picture.
 
-Every Indian language has its courtyard: *aangan* in Hindi and Urdu, *angan* in Marathi, *aangnu* in Gujarati, *vehra* in Punjabi, *uthon* in Bengali, *mutram* in Tamil, *muttam* in Malayalam, *angala* in Kannada, *mungili* in Telugu.
+A banyan never stops growing. Its branches send down new roots, which become new trunks, until one tree is a whole grove, every part still joined to the first. That's a family: elders as the roots, each generation putting down roots of its own, all of it one living thing. The banyan is India's national tree and shade for everyone, whatever their community.
 
-That's what this project is: a courtyard for your family, open to every relative, closed to everyone else.
+Every Indian language has its banyan: *bargad* or *vat* in Hindi, *vad* in Marathi and Gujarati, *bohar* in Punjabi, *bot* in Bengali, *aalamaram* in Tamil, *peraal* in Malayalam, *aalada mara* in Kannada, *marri* in Telugu.
+
+That's what this project is: a banyan for your family, open to every relative, closed to everyone else.
 
 ## What your family gets
 

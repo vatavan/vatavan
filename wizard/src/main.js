@@ -16,7 +16,7 @@ import { signupPage, privacyPage } from './signup.js';
 import { adminPage } from './admin.js';
 
 // ---- saved state (settings and ticks only; never the family sheet) ---------------------------------------
-const KEY = 'aangan-wizard';
+const KEY = 'aangan-wizard';   // kept from the old name so saved settings and ticks survive
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
 const saved = load();
 const state = {
@@ -82,7 +82,7 @@ function render() {
   app.className = page === '' ? 'home' : 'inner';
   app.replaceChildren(...[
     h('header', { class: 'bar' },
-      h('a', { href: '#', class: 'brandlink', 'aria-label': 'Aangan home' }, logo(false, 'bar-logo')),
+      h('a', { href: '#', class: 'brandlink', 'aria-label': 'Vatavan home' }, logo(false, 'bar-logo')),
       h('nav', { class: 'barnav', 'aria-label': 'Site' },
         h('a', { href: '#privacy' }, 'Privacy'),
         h('a', { href: 'https://github.com/aangan-family/aangan', rel: 'noopener' }, 'GitHub'),
@@ -106,7 +106,7 @@ function render() {
           wizard ? [' · ', h('button', { class: 'link light', onclick: () => { if (confirm('Forget your settings and ticks on this computer?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Clear my settings on this computer')] : null))),
   ].filter(Boolean));
   toast = '';
-  document.title = page === '' ? 'Aangan · A home online for your whole family' : `${PAGES.find((p) => p.id === page)?.title || OTHER[page]} · Aangan`;
+  document.title = page === '' ? 'Vatavan · A home online for your whole family' : `${PAGES.find((p) => p.id === page)?.title || OTHER[page]} · Vatavan`;
 }
 
 function stepMark(id) {

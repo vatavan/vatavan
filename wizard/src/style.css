@@ -1,4 +1,4 @@
-/* Aangan project site. Colours from the brand image: cream courtyard, saffron logo, marigold, leaf green, maroon,
+/* Vatavan project site. Colours from the brand image: cream ground, saffron logo, marigold, leaf green, maroon,
    with the saree pink and kurta blue as accents. Headlines in a warm serif; everything else in the system font. */
 :root {
   --cream: #FFF6E9; --cream2: #FDEBD3; --paper: #FFFDF8;
@@ -33,7 +33,7 @@ a { color: var(--saffron-d); }
 /* top bar */
 .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px clamp(14px, 3vw, 28px); background: rgba(255, 246, 233, .92); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
-.bar-logo { height: 44px; width: auto; display: block; }
+.bar-logo { height: 52px; width: auto; display: block; }
 .barnav { display: flex; align-items: center; gap: 18px; font-size: 15px; }
 .barnav a { color: var(--ink2); text-decoration: none; }
 .barnav a:hover { color: var(--saffron-d); }
@@ -59,7 +59,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: url(../brand/hero-top.webp) top center / 100% auto no-repeat, linear-gradient(180deg, #FFF8EE 0%, var(--cream) 60%, var(--cream2) 100%); }
 /* the logo sits where the wordmark sits in the brand image: 12% down, 52% wide */
 .hero-in { position: relative; max-width: 900px; margin: 0 auto; padding: max(70px, min(12vw, 290px)) 16px 0; }
-.hero-logo { width: clamp(260px, 52vw, 1000px); max-width: 92vw; height: auto; display: block; margin: 0 auto 14px; }
+.hero-logo { width: clamp(220px, 34vw, 620px); max-width: 80vw; height: auto; display: block; margin: 0 auto 14px; }
 .tagline { font-family: var(--serif); font-size: clamp(24px, 3.6vw, 34px); color: var(--maroon); margin: 0 0 8px; }
 .sub { color: var(--ink2); font-size: clamp(17px, 2vw, 19px); max-width: 36em; margin: 0 auto 18px; }
 .people { width: 100%; background: url(../brand/people.webp) center 18% / cover no-repeat; }
@@ -95,7 +95,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .promise { background: linear-gradient(135deg, var(--maroon), #6B1520); color: #FFF3E3; text-align: center; padding: clamp(40px, 6vw, 70px) 20px; }
 .promise h2 { color: #fff; }
 .promise p { max-width: 40em; margin: 0 auto 14px; color: #FCE3C7; }
-.promise-logo { width: 220px; height: auto; margin: 0 auto 10px; display: block; opacity: .95; }
+.promise-logo { width: 160px; height: auto; margin: 0 auto 10px; display: block; opacity: .95; }
 
 /* inner pages -------------------------------------------------------------------------------------------- */
 .wizhead { max-width: 980px; width: 100%; margin: 0 auto; padding: 22px clamp(14px, 3vw, 28px) 0; }
@@ -196,7 +196,7 @@ footer { margin-top: 40px; background: var(--maroon); color: #FCE3C7; }
 .home footer { margin-top: 0; }
 .foot-people { height: clamp(90px, 12vw, 150px); background-color: var(--cream); border-bottom: 6px solid var(--marigold); }
 .footin { max-width: 980px; margin: 0 auto; padding: 22px clamp(14px, 3vw, 28px) 30px; display: grid; gap: 6px; justify-items: start; }
-.foot-logo { height: 34px; width: auto; }
+.foot-logo { height: 44px; width: auto; }
 .footin p { margin: 0; font-size: 14px; }
 .footlinks a { color: #FFE7C2; }
 
