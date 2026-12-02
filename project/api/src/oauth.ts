@@ -38,7 +38,8 @@ const enc = new TextEncoder();
 const b64u = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 const rand = () => b64u(crypto.getRandomValues(new Uint8Array(24)));
-const key = (env: OAuthEnv) => crypto.subtle.importKey('raw', enc.encode(env.STATE_KEY || ''), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+// the cookie's signing key: STATE_KEY if set, else derived from SIGNUP_KEY (one secret to manage)
+const key = (env: OAuthEnv) => crypto.subtle.importKey('raw', enc.encode('vatavan-oauth-state:' + (env.STATE_KEY || env.SIGNUP_KEY || '')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 async function seal(env: OAuthEnv, data: object) {
   const body = b64u(enc.encode(JSON.stringify(data)));
   return `${body}.${b64u(await crypto.subtle.sign('HMAC', await key(env), enc.encode(body)))}`;
@@ -73,7 +74,7 @@ const text = (v: string | null, max: number) => (v || '').trim().replace(/[\u000
 
 export async function handleOAuth(req: Request, env: OAuthEnv, p: P, action: string, fnUrl: string): Promise<Response> {
   const cfg = PROVIDERS[p], clientId = cfg.id(env), secret = cfg.secret(env);
-  if (!clientId || !secret || !env.STATE_KEY || !env.SIGNUP_KEY) return back('signup?e=not_ready');
+  if (!clientId || !secret || !env.SIGNUP_KEY) return back('signup?e=not_ready');
   const url = new URL(req.url), cname = `vv_oauth_${p}`, redirectUri = `${API}/oauth/${p}/callback`;
 
   if (action === 'start') {
