@@ -89,10 +89,13 @@ export async function setup(io, { seed } = {}) {
   const env = io.env, done = [], todo = [];
   const hosted = env.VATAVAN_HOSTED === '1';
   // hosted: tell Vatavan's backend how far we've got, so the family's progress page can show it (best effort)
+  // Progress reports go out one after another (so a late "working" can't land after "ready"); the last one is awaited.
+  let reports = Promise.resolve();
   const report = (status, message) => {
-    if (!hosted || !env.VATAVAN_PROGRESS_URL) return;
-    Promise.resolve().then(() => io.fetch(env.VATAVAN_PROGRESS_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${env.VATAVAN_PROGRESS_TOKEN || ''}` },
-      body: JSON.stringify({ slug: env.VATAVAN_SLUG, status, message, step: done.length }) })).catch(() => {});
+    if (!hosted || !env.VATAVAN_PROGRESS_URL) return reports;
+    const body = JSON.stringify({ slug: env.VATAVAN_SLUG, status, message, step: done.length });
+    reports = reports.then(() => io.fetch(env.VATAVAN_PROGRESS_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${env.VATAVAN_PROGRESS_TOKEN || ''}` }, body })).catch(() => {});
+    return reports;
   };
   const ok = (s) => { done.push(s); io.log('✓ ' + s); report('working', s); };
   const mask = (v) => { if (v && env.GITHUB_ACTIONS === 'true') io.log(`::add-mask::${v}`); return v; };
@@ -346,7 +349,7 @@ export async function setup(io, { seed } = {}) {
 
   // ---- 13. what's left ---------------------------------------------------------------------------------
   if (hosted) {
-    report('ready', `${cfg.siteUrl} is ready`);
+    await report('ready', `${cfg.siteUrl} is ready`);
     return { done, todo: [`${env.VATAVAN_ADMIN_EMAIL} signs in at ${cfg.siteUrl}, turns on 2-step sign-in and imports the family.`], cfg };
   }
   todo.push(`In about 10 minutes, open ${cfg.siteUrl} and sign in with the admin email from your seed.sql. Turn on 2-step sign-in within 7 days (My privacy).`);

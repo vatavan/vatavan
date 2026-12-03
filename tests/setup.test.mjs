@@ -219,7 +219,6 @@ test('hosted: family addresses are checked strictly', () => {
 test('hosted: makes the family\'s own site on Vatavan\'s accounts, under Vatavan\'s domain', async () => {
   const { s, io } = world({ hosted: true });
   const { todo } = await setup(io);
-  await new Promise((r) => setTimeout(r, 0));   // progress reports are sent in the background
   assert.equal(s.created.name, 'vatavan-rao-kutumba');
   const cfg = JSON.parse(s.files['site.config.json']);
   assert.equal(cfg.siteUrl, 'https://rao-kutumba.vatavan.com');
