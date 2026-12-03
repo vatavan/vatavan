@@ -8,6 +8,7 @@
  * Microsoft: personal accounts only (their email is verified); work/school accounts are refused.
  * Nothing about the person is kept here; the cookie lives 10 minutes and is cleared on return.
  */
+import { signAssertion, familySite, familyHelper, SLUG } from './broker.ts';
 export interface OAuthEnv {
   FUNCTION_URL?: string;
   STATE_KEY?: string; SIGNUP_KEY?: string;
@@ -77,6 +78,18 @@ export async function handleOAuth(req: Request, env: OAuthEnv, p: P, action: str
   if (!clientId || !secret || !env.SIGNUP_KEY) return back('signup?e=not_ready');
   const url = new URL(req.url), cname = `vv_oauth_${p}`, redirectUri = `${API}/oauth/${p}/callback`;
 
+  // a hosted family site's sign-in (src/broker.ts): ?site=<slug>&st=<its own request id>; errors go back to that site
+  const site = url.searchParams.get('site') || '', siteSt = url.searchParams.get('st') || '';
+  if (action === 'start' && site) {
+    if (!SLUG.test(site) || !/^[A-Za-z0-9_-]{16,64}$/.test(siteSt)) return new Response('Not found', { status: 404 });
+    const state = rand(), nonce = rand();
+    const auth = new URL(cfg.authorize);
+    for (const [k, v] of Object.entries({ client_id: clientId, response_type: 'code', redirect_uri: redirectUri, scope: 'openid email profile', state, nonce, ...cfg.extra })) auth.searchParams.set(k, v);
+    const sealed = await seal(env, { state, nonce, site, st: siteSt, exp: Date.now() + 10 * 60_000 });
+    return new Response(null, { status: 302, headers: { location: auth.toString(), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer',
+      'set-cookie': `${cname}=${sealed}; Path=/oauth/${p}; Max-Age=600; Secure; HttpOnly; SameSite=Lax` } });
+  }
+
   if (action === 'start') {
     if (url.searchParams.get('consent') !== '1') return back('signup?e=consent');
     const state = rand(), nonce = rand();
@@ -88,7 +101,15 @@ export async function handleOAuth(req: Request, env: OAuthEnv, p: P, action: str
   }
 
   // callback
-  const st = await unseal<{ state: string; nonce: string; family: string; community: string; exp: number }>(env, cookie(req, cname));
+  const st = await unseal<{ state: string; nonce: string; family?: string; community?: string; site?: string; st?: string; exp: number }>(env, cookie(req, cname));
+  const clear = `${cname}=; Path=/oauth/${p}; Max-Age=0; Secure; HttpOnly; SameSite=Lax`;
+  // a family site's sign-in that failed: back to that site's sign-in page with the reason it understands
+  const siteFail = (slug: string, code: string) => new Response(null, { status: 302, headers: { location: `${familySite(slug)}/?error=access_denied&error_code=${encodeURIComponent(code)}`,
+    'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'set-cookie': clear } });
+  if (st?.site && SLUG.test(st.site)) {
+    if (url.searchParams.get('error')) return siteFail(st.site, 'provider_cancelled');
+    if (st.exp < Date.now() || st.state !== url.searchParams.get('state')) return siteFail(st.site, 'provider_expired');
+  }
   if (url.searchParams.get('error')) return fail(url.searchParams.get('error') === 'access_denied' ? 'cancelled' : 'provider', p);
   if (!st || st.exp < Date.now() || st.state !== url.searchParams.get('state')) return fail('expired', p);
   const code = url.searchParams.get('code');
@@ -100,6 +121,13 @@ export async function handleOAuth(req: Request, env: OAuthEnv, p: P, action: str
   const tok = tr ? await tr.json().catch(() => ({})) as { id_token?: string } : {};
   if (!tok.id_token) return fail('provider', p);
   const v = verified(p, claims(tok.id_token), clientId, st.nonce);
+  if (st.site) {
+    if ('error' in v) return siteFail(st.site, v.error === 'work_account' ? 'provider_work_account' : 'provider_failed');
+    // hand the family's own helper a 2-minute signed note; it signs the person in on its own database
+    const note = await signAssertion(env.SIGNUP_KEY!, { aud: familySite(st.site), email: v.email, p, st: st.st || '' });
+    return new Response(null, { status: 302, headers: { location: `${familyHelper(st.site)}/oauth/broker/callback?a=${encodeURIComponent(note)}`,
+      'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'set-cookie': clear } });
+  }
   if ('error' in v) return fail(v.error, p);
   const r = await fetch(fnUrl + '/signup/verified', { method: 'POST', headers: { 'content-type': 'application/json', 'x-signup-key': env.SIGNUP_KEY },
     body: JSON.stringify({ name: v.name, email: v.email, family_name: st.family, community: st.community, provider: p }) }).catch(() => null);

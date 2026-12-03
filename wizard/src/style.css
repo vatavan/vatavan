@@ -308,3 +308,12 @@ footer { margin-top: 40px; background: var(--maroon); color: #FCE3C7; }
 .stages li.done .progress.mini .fill { background: var(--leaf); }
 .ready.building .stages li.now .progress.mini .fill { background: linear-gradient(90deg, var(--marigold), var(--saffron), var(--marigold)); background-size: 200% 100%; animation: flow 2.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .ready.building .stages li.now .progress.mini .fill { animation: none; } }
+
+/* admin: intake */
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.badge.ok { background: var(--t-leaf); color: var(--leaf); } .badge.busy { background: var(--t-saffron); color: var(--btn-d); }
+.badge.wait { background: var(--t-marigold); color: var(--warn); } .badge.bad { background: var(--t-maroon); color: var(--bad); } .badge.off { background: var(--cream2); color: var(--ink3); }
+.admin h2.section { margin-top: 36px; }
+.intake .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.admin details.card > summary { cursor: pointer; font-weight: 650; }
+main:has(> .admin) { max-width: 1240px; }

@@ -210,6 +210,15 @@ export async function setup(io, { seed } = {}) {
   if (env.GOOGLE_CLIENT_ID) cfg.googleClientId = env.GOOGLE_CLIENT_ID;
   io.write('site.config.json', JSON.stringify(cfg, null, 2) + '\n');
   toml = applyToWrangler(toml, cfg);
+  // hosted: Google, Microsoft and Yahoo go through Vatavan's shared sign-in (project/api/src/broker.ts), so a new
+  // family site needs no registration with them; its helper checks the shared sign-in's notes with this public key
+  if (hosted && env.VATAVAN_AUTH_BROKER) {
+    const r = await io.fetch(`${env.VATAVAN_AUTH_BROKER}/oauth/broker-key`);
+    const jwk = r && r.ok ? await r.json() : null;
+    if (!jwk?.x) throw new StepError(`Couldn't read the shared sign-in's key from ${env.VATAVAN_AUTH_BROKER}/oauth/broker-key. Is SIGNUP_KEY set on that helper?`);
+    const setVar = (t, k, v) => new RegExp(`^${k} = .*$`, 'm').test(t) ? t.replace(new RegExp(`^${k} = .*$`, 'm'), `${k} = "${v}"`) : t.replace(/^\[vars\]$/m, `[vars]\n${k} = "${v}"`);
+    toml = setVar(setVar(toml, 'AUTH_BROKER', env.VATAVAN_AUTH_BROKER), 'BROKER_PUBLIC_KEY', jwk.x);
+  }
   io.write('reminders/wrangler.toml', toml);
   ok('Wrote site.config.json and reminders/wrangler.toml');
   const left = checkConfig(cfg);
@@ -299,7 +308,8 @@ export async function setup(io, { seed } = {}) {
     ok(`Created the website project "${pages}"`);
   }
   run('npm', ['ci', '--no-audit', '--no-fund'], { cwd: 'web' });
-  run('npm', ['run', 'build'], { cwd: 'web' });
+  // hosted: all three sign-in buttons (they all finish through the shared sign-in)
+  run('npm', ['run', 'build'], { cwd: 'web', env: hosted && env.VATAVAN_AUTH_BROKER ? { VITE_SIGNIN_PROVIDERS: 'google,azure,custom:yahoo' } : {} });
   run('npx', ['wrangler', 'pages', 'deploy', '../web/dist', '--project-name', pages, '--branch', 'main', '--commit-dirty=true'], { cwd: 'reminders', env: cfEnv });
   if (!free) {
     const doms = (await cf('GET', `/accounts/${acct}/pages/projects/${pages}/domains`)) || [];
@@ -359,11 +369,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const { done, todo } = await setup(io, { seed: seedArg });
     const md = ['## Your family website is set up.', '', ...done.map((d) => `- ✓ ${d}`), '', '### Still to do', '', ...todo.map((t) => `- [ ] ${t}`), ''].join('\n');
     console.log('\n' + md);
-    if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, md, { flag: 'a' });
+    // hosted builds run in Vatavan's public repository: no summary page (it would name the family's admin)
+    if (process.env.GITHUB_STEP_SUMMARY && process.env.VATAVAN_HOSTED !== '1') writeFileSync(process.env.GITHUB_STEP_SUMMARY, md, { flag: 'a' });
   } catch (e) {
     const msg = e instanceof StepError ? e.message : `Something unexpected went wrong: ${e.stack || e}`;
     console.error('\n✗ ' + msg + '\n\nEverything done so far is kept. Fix this and run the setup again: it carries on from here.');
-    if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `## Setup stopped\n\n${msg}\n\nEverything done so far is kept. Fix this and run **Set up my site** again.\n`, { flag: 'a' });
+    if (process.env.GITHUB_STEP_SUMMARY && process.env.VATAVAN_HOSTED !== '1') writeFileSync(process.env.GITHUB_STEP_SUMMARY, `## Setup stopped\n\n${msg}\n\nEverything done so far is kept. Fix this and run **Set up my site** again.\n`, { flag: 'a' });
     process.exit(1);
   }
 }

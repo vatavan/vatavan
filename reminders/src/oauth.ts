@@ -14,6 +14,7 @@
  * Work/school accounts can carry an unverified email claim, so they're refused here.
  */
 import { serverHeaders } from './keys';
+import { checkNote } from './broker';
 import { API_URL, SITE_URLS } from './site';
 
 export interface OAuthEnv {
@@ -25,6 +26,9 @@ export interface OAuthEnv {
   YAHOO_CLIENT_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** hosted sites (src/broker.ts): Vatavan's shared sign-in address and its public key; set by the hosted build */
+  AUTH_BROKER?: string;
+  BROKER_PUBLIC_KEY?: string;
 }
 
 const API = API_URL;
@@ -148,9 +152,56 @@ export async function probeProvider(p: P, env: OAuthEnv): Promise<{ ok: boolean;
 
 const back = (site: string, code: string) => Response.redirect(`${site}/?error=access_denied&error_code=${encodeURIComponent(code)}`, 302);
 
+/** Verified email → one-time Supabase sign-in token → back to the site, signed in (creates the login if new; sends no email). */
+async function signInFor(env: OAuthEnv, email: string, site: string, fail: (code: string) => Response, clear: string): Promise<Response> {
+  const gl = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/generate_link`, {
+    method: 'POST',
+    headers: serverHeaders(env.SUPABASE_SERVICE_KEY, true),
+    body: JSON.stringify({ type: 'magiclink', email }),
+  });
+  if (!gl.ok) { console.error('generate_link failed', gl.status); return fail('provider_failed'); }
+  const link = await gl.json() as { hashed_token?: string; verification_type?: string; properties?: { hashed_token?: string; verification_type?: string } };
+  const hashed = link.properties?.hashed_token || link.hashed_token;
+  const type = link.properties?.verification_type || link.verification_type || 'magiclink';
+  if (!hashed) return fail('provider_failed');
+  return new Response(null, { status: 302, headers: {
+    Location: `${site}/#/auth?token_hash=${encodeURIComponent(hashed)}&type=${encodeURIComponent(type)}`,
+    'Set-Cookie': clear, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+  } });
+}
+
+/** Hosted sites: sign-in goes through Vatavan's shared address, which hands back a signed note (src/broker.ts). */
+async function viaBroker(req: Request, env: OAuthEnv, prov: string, step: string): Promise<Response> {
+  const u = new URL(req.url), cname = 'fam_oauth_broker';
+  const clear = `${cname}=; Path=/oauth/broker; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+  if (step === 'start') {
+    const ret = u.searchParams.get('return') || '';
+    const site = SITES.find((s) => ret === s || ret.startsWith(s + '/')) || SITES[0];
+    // our own address is <slug>-api.<domain>; the shared sign-in sends the person back here
+    const slug = new URL(API).hostname.split('.')[0].replace(/-api$/, '');
+    const state = rand();
+    const sealed = await seal(env, { state, site, exp: Date.now() + 10 * 60_000 });
+    const to = new URL(`${env.AUTH_BROKER}/oauth/${prov === 'azure' ? 'microsoft' : prov}/start`);
+    to.searchParams.set('site', slug); to.searchParams.set('st', state);
+    return new Response(null, { status: 302, headers: { Location: to.toString(), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+      'Set-Cookie': `${cname}=${sealed}; Path=/oauth/broker; Max-Age=600; HttpOnly; Secure; SameSite=Lax` } });
+  }
+  // /oauth/broker/callback?a=<note>
+  const st = await unseal<{ state: string; site: string; exp: number }>(env, cookie(req, cname));
+  const site = st && SITES.includes(st.site) ? st.site : SITES[0];
+  const fail = (code: string) => { const r = back(site, code); const h = new Headers(r.headers); h.append('Set-Cookie', clear); return new Response(null, { status: 302, headers: h }); };
+  if (!st || st.exp < Date.now()) return fail('provider_expired');
+  const v = await checkNote(u.searchParams.get('a') || '', { publicKeyX: env.BROKER_PUBLIC_KEY || '', issuer: env.AUTH_BROKER || '', sites: SITES, state: st.state });
+  if ('error' in v) { console.error('broker note refused', v.error); return fail('provider_failed'); }
+  return signInFor(env, v.email, v.site, fail, clear);
+}
+
 export async function oauth(req: Request, env: OAuthEnv): Promise<Response> {
   const u = new URL(req.url);
   const [, , prov, step] = u.pathname.split('/'); // /oauth/<p>/<step>
+  const brokered = !!(env.AUTH_BROKER && env.BROKER_PUBLIC_KEY);
+  if (brokered && prov === 'broker' && step === 'callback') return viaBroker(req, env, prov, step);
+  if (brokered && (prov === 'azure' || prov === 'yahoo' || prov === 'google') && step === 'start') return viaBroker(req, env, prov, step);
   if (prov !== 'azure' && prov !== 'yahoo' && prov !== 'google') return new Response('Not found', { status: 404 });
   const p = prov as P, cfg = PROVIDERS[p];
   const clientId = cfg.id(env), secret = cfg.secret(env);
@@ -191,22 +242,8 @@ export async function oauth(req: Request, env: OAuthEnv): Promise<Response> {
     const v = verifiedEmail(p, claims(tok.id_token), clientId, st.nonce);
     if ('error' in v) { console.error('id token refused', p, v.error); return fail(v.error === 'work_account' ? 'provider_work_account' : 'provider_failed'); }
 
-    // 2. verified email → one-time Supabase sign-in token (creates the login if it's new; sends no email)
-    const gl = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/generate_link`, {
-      method: 'POST',
-      headers: serverHeaders(env.SUPABASE_SERVICE_KEY, true),
-      body: JSON.stringify({ type: 'magiclink', email: v.email }),
-    });
-    if (!gl.ok) { console.error('generate_link failed', gl.status); return fail('provider_failed'); }
-    const link = await gl.json() as { hashed_token?: string; verification_type?: string; properties?: { hashed_token?: string; verification_type?: string } };
-    const hashed = link.properties?.hashed_token || link.hashed_token;
-    const type = link.properties?.verification_type || link.verification_type || 'magiclink';
-    if (!hashed) return fail('provider_failed');
-
-    return new Response(null, { status: 302, headers: {
-      Location: `${site}/#/auth?token_hash=${encodeURIComponent(hashed)}&type=${encodeURIComponent(type)}`,
-      'Set-Cookie': clear, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
-    } });
+    // 2. verified email → one-time Supabase sign-in token
+    return signInFor(env, v.email, site, fail, clear);
   }
   return new Response('Not found', { status: 404 });
 }

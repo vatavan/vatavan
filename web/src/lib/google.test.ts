@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chromeIntent, inAppBrowser, makeNonce } from './google';
-import { canonicalUrl, gsiAllowed } from './google';
+import { canonicalUrl, gsiAllowed, GOOGLE_CLIENT_ID } from './google';
 
 describe('Google sign-in helpers', () => {
   it('spots in-app browsers where Google blocks sign-in', () => {
@@ -26,8 +26,9 @@ describe('addresses', () => {
     expect(canonicalUrl('https://www.ourfamily.example/?x=1#/join/abc')).toBe('https://ourfamily.example/?x=1#/join/abc');
     expect(canonicalUrl('https://ourfamily.example/#/tree')).toBeNull();
   });
-  it('uses Google\'s button only where it is registered', () => {
-    expect(gsiAllowed('https://ourfamily.example')).toBe(true);
+  it('uses Google\'s button only where it is registered, and only with a Google app of its own', () => {
+    // the sample settings have no googleClientId (like a hosted site): full-page sign-in instead
+    expect(gsiAllowed('https://ourfamily.example')).toBe(!!GOOGLE_CLIENT_ID);
     expect(gsiAllowed('https://someone-else.pages.dev')).toBe(false);
     expect(gsiAllowed('https://abc123.ourfamily.pages.dev')).toBe(false);
   });

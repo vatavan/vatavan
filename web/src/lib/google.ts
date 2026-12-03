@@ -10,7 +10,7 @@ export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string
 /** Sites registered as JavaScript origins for this client in Google Cloud. Anywhere else (preview
  *  deployments, a new domain), Google refuses the button with origin_mismatch, so we use the redirect flow. */
 export const GSI_ORIGINS = SITE_URLS;
-export const gsiAllowed = (origin = typeof location !== 'undefined' ? location.origin : '') => GSI_ORIGINS.includes(origin);
+export const gsiAllowed = (origin = typeof location !== 'undefined' ? location.origin : '') => !!GOOGLE_CLIENT_ID && GSI_ORIGINS.includes(origin);   // hosted sites have no Google app of their own: full-page sign-in through Vatavan's shared address
 
 /** The canonical address: www.<domain> → <domain>, keeping the path, query and #. */
 export function canonicalUrl(href: string): string | null {

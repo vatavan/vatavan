@@ -40,6 +40,15 @@ async function sha256(s: string) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
+const DAILY_SITES = Number(Deno.env.get('DAILY_SITES') || 20);
+/** Start the build job now (GitHub workflow_dispatch), when a token for it is set; otherwise its 5-minute timer runs it. */
+async function wakeBuilder() {
+  const token = Deno.env.get('GITHUB_DISPATCH_TOKEN');
+  if (!token) return;
+  await fetch('https://api.github.com/repos/vatavan/vatavan/actions/workflows/provision.yml/dispatches', {
+    method: 'POST', headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'vatavan' },
+    body: JSON.stringify({ ref: 'main' }), signal: AbortSignal.timeout(5000) }).catch(() => {});
+}
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v);
 
 Deno.serve(async (req) => {
@@ -144,12 +153,18 @@ Deno.serve(async (req) => {
       if (!familyName) return reply({ error: 'Please write your family\'s name.' }, 400);
       const row = { signup_id: su.id, slug, family_name: familyName, community: su.community, admin_email: su.email,
         declaration_version: DECLARATION_VERSION, declaration: Object.fromEntries(DECLARATION_KEYS.map((k) => [k, true])) };
-      const { error } = await db.from('families').insert(row);
+      // a cap per day, so nobody can fill our accounts with sites (each one is a real database)
+      const { count: today } = await db.from('families').select('id', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 86_400_000).toISOString());
+      if ((today || 0) >= DAILY_SITES) return reply({ error: 'We’re building a lot of family websites today. Please try again tomorrow, or write to hello@vatavan.com.' }, 429);
+      const { data: fam, error } = await db.from('families').insert(row).select('id').single();
       if (error) {
         if (error.code === '23505') return reply({ error: /slug/.test(error.message) ? 'Another family has just taken that address. Please choose another.' : 'You already have a family site on the way.' }, 409);
         throw error;
       }
-      return reply({ ok: true, next: 'payment' });
+      // 7-day trial, straight into the build queue; wake the build job at once if we can (else its 5-minute timer picks it up)
+      await db.rpc('family_queue', { p_family: fam.id });
+      await wakeBuilder();
+      return reply({ ok: true, next: 'building' });
     }
 
     if (path === '/family/status') {
@@ -171,6 +186,27 @@ Deno.serve(async (req) => {
       const { error } = await db.rpc('provision_report', { p_slug: text(b.slug, 40), p_status: status, p_step: Number.isInteger(b.step) ? b.step : null, p_message: text(b.message, 500) });
       if (error) return reply({ error: 'No family in setup with that address.' }, 404);
       return reply({ ok: true });
+    }
+
+    if (path === '/provision/next') {
+      // the build job (.github/workflows/provision.yml) asks for the next family to build; only with the operations token
+      const want = Deno.env.get('PROVISION_TOKEN');
+      if (!want) return reply({ error: 'Not set up yet.' }, 503);
+      const got = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
+      if (!got || await sha256(got) !== await sha256(want)) return reply({ error: 'Not allowed' }, 403);
+      const { data, error } = await db.rpc('claim_next_family');
+      if (error) throw error;
+      return reply({ family: data || null });
+    }
+
+    if (path === '/admin/requeue') {
+      const key = text(b.key, 200);
+      if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
+      const { data: have } = await db.from('admin_key').select('hash').maybeSingle();
+      if (!have || have.hash !== await sha256('vatavan-admin:' + key)) return reply({ error: 'That password is not right.' }, 401);
+      const { data } = await db.rpc('requeue_family', { p_slug: text(b.slug, 40) });
+      if (data) await wakeBuilder();
+      return reply({ ok: !!data });
     }
 
     if (path === '/admin/claim') {

@@ -68,7 +68,7 @@ export function startPage(go) {
           sub ? h('span', { class: 'sub' }, sub) : null)))),
     err,
     h('div', { class: 'row' }, btn),
-    h('p', { class: 'muted' }, 'Free while we’re in early access. We’ll tell you before anything changes.'),
+    h('p', { class: 'muted' }, 'Free for 7 days, no card needed. We’ll remind you before the trial ends.'),
   );
   showPreview(); if (f.slug) check();
   return h('section', { class: 'start-page' },

@@ -102,6 +102,7 @@ export async function forget() {
 export const admin = {
   claim: (key, code) => post('/admin/claim', { key, code }),
   stats: (key) => post('/admin/stats', { key }, { timeout: 20000 }),
+  requeue: (key, slug) => post('/admin/requeue', { key, slug }),
 };
 
 // ---- the hosted edition: Vatavan builds and runs the family's site -----------------------------------------

@@ -6,14 +6,14 @@ import { h } from './ui.js';
 import { me, familyStatus, myFamily } from './api.js';
 
 export const DOMAIN = 'vatavan.com';
-export const RUN_STEPS = 17;        // steps a hosted run of scripts/setup.mjs reports (ok() calls on the hosted path)
+export const RUN_STEPS = 13;        // steps a new hosted run of scripts/setup.mjs reports (ok() calls: project, tables, admin, tree, keys, zone, push keys, config, emails, sign-in, helper, website project, website online)
 export const RUN_MINUTES = 10;      // a typical run, start to finish
 const SLOW_MINUTES = 15;            // past this, stop counting down and give a time instead
 const STALL_MINUTES = 30;           // no report for this long: something is waiting on us, fall back to the promise
 
 export const STAGES = ['Request received', 'Making your private space', 'Setting up sign-in and family emails', 'Putting your website online', 'Ready'];
 // which of the run's steps belong to each building stage (1–3): [first, last] step numbers, in step with setup.mjs's order
-export const STAGE_STEPS = [null, [1, 7], [8, 13], [14, RUN_STEPS], null];
+export const STAGE_STEPS = [null, [1, 5], [6, 10], [11, RUN_STEPS], null];
 
 const MIN = 60_000;
 const roundUp = (t, mins = 15) => new Date(Math.ceil(t / (mins * MIN)) * mins * MIN);
@@ -95,6 +95,7 @@ export function readyPage(go) {
       h('h3', { class: 'eta' }, v.headline),
       v.kind === 'ready' && url ? h('p', {}, h('a', { class: 'btn big', href: url, rel: 'noopener' }, `Open ${site}`)) : null,
       v.kind === 'ready' ? h('p', {}, `Sign in with ${me()?.email || 'the email you signed up with'}.`) : null,
+      v.kind === 'ready' && last?.trial_ends_at ? h('p', { class: 'muted' }, `Your free trial runs until ${new Date(last.trial_ends_at).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}.`) : null,
       v.kind === 'ready' ? null : h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'How far along', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(v.pct) },
         h('span', { class: 'fill', 'data-w': String(v.pct) })),
       h('ol', { class: 'stages' }, stageParts(v, last?.step).map((part, i) => h('li', { class: part.state },

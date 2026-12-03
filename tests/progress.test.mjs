@@ -15,7 +15,7 @@ test('waiting in the queue: a ready-by time, not a countdown', () => {
 });
 
 test('building: minutes left while under the usual run', () => {
-  const v = progressView({ ...base, status: 'provisioning', started_at: ago(3), last_at: ago(0.2), step: 6 }, now);
+  const v = progressView({ ...base, status: 'provisioning', started_at: ago(3), last_at: ago(0.2), step: 4 }, now);
   assert.equal(v.kind, 'building'); assert.match(v.headline, /^About \d+ minutes? left\.$/);
   assert.ok(v.pct > 20 && v.pct < 60, String(v.pct)); assert.equal(v.stage, 1);
 });
