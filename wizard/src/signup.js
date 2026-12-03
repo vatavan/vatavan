@@ -95,7 +95,8 @@ export function privacyPage(go) {
     card('When you sign up on this site.', ul(
       'What you type: your name and email; your family’s name, traditions, city, country and rough size, if you give them; the web address you choose; the promises you ticked and when.',
       'How far you got (for example “chose an address”), so we can help people who get stuck.',
-      'How many people opened each page each day: a count only. No cookies, no tracking, no advertising tools.'),
+      'How many people opened each page each day: a count only. No tracking, no advertising tools.',
+      'If you continue with Google, Microsoft or Yahoo, they tell us your name and verified email. For those few minutes one small cookie on api.vatavan.com checks that the sign-in came back to the same browser; it holds only a random check code (and the family name you typed, if any), lasts at most 10 minutes and is deleted as soon as you’re back. This site sets no other cookies, so there is nothing to accept.'),
       h('p', {}, 'Why: to build and run your family’s website and to contact you about it. Stored in a database in Mumbai.')),
     card('Your family’s website.', ul(
       'Each family gets its own separate website and its own database. Families never share one.',
