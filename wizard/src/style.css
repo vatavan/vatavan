@@ -345,3 +345,21 @@ main:has(> .admin) { max-width: 1240px; }
 .planbadge { position: absolute; top: -12px; left: 18px; background: var(--saffron); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
 .plancard .btn { justify-self: start; margin-top: 6px; }
 .billmsg { min-height: 1.4em; font-weight: 500; color: var(--leaf, #2f6b3a); } .billmsg.bad, .billing .bad { color: var(--maroon); }
+
+/* ---------- How it works: step pictures ---------- */
+.how.walk { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 1180px; }
+.walkpic { all: unset; cursor: zoom-in; display: block; margin: 4px 0 12px; border-radius: 18px; overflow: hidden; border: 6px solid #1f1a17; box-shadow: 0 14px 30px rgba(60, 30, 10, .18); aspect-ratio: 390 / 844; background: var(--paper); }
+.walkpic img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.walkpic:focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; }
+.walkbig { border: 0; padding: 12px; border-radius: 22px; background: #1f1a17; max-height: 92vh; display: grid; gap: 10px; justify-items: center; }
+.walkbig::backdrop { background: rgba(20, 12, 6, .7); }
+.walkbig img { max-height: calc(92vh - 70px); width: auto; border-radius: 14px; }
+@media (max-width: 1100px) { .how.walk { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .how.walk { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .how.walk { grid-template-columns: 1fr; }
+  .how.walk li { display: grid; grid-template-columns: 110px 1fr; grid-template-rows: auto auto 1fr; column-gap: 14px; align-items: start; }
+  .how.walk li::before { display: none; }
+  .how.walk .walkpic { grid-row: 1 / span 3; margin: 0; border-width: 4px; border-radius: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) { .walkpic { transition: transform .2s ease; } .walkpic:hover { transform: translateY(-3px); } }

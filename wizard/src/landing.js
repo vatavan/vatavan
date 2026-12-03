@@ -24,6 +24,24 @@ const FEATURES = [
   ['👵', 'royal', 'Easy for elders', 'Large text, menus in their language, a QR code to join. Sign in with Google or an email link, no passwords.'],
 ];
 
+// How it works: pictures of each step, from the made-up sample family's website (never a real family)
+const WALK = [
+  ['1-signup', 't-saffron', 'Sign up', 'With Google, Microsoft, Yahoo or your email. One minute.', 'The sign-up page with Continue with Google, Microsoft and Yahoo'],
+  ['2-address', 't-leaf', 'Choose your address', 'Like sharma.vatavan.com. Tick a few promises.', 'Choosing the family’s name and web address'],
+  ['3-built', 't-royal', 'We build it', 'Your family’s own private website, usually within the hour. Nothing to install.', 'A family website’s home page: four generations, 29 people'],
+  ['4-family', 't-pink', 'Add your family', 'Fill in our Excel sheet and upload it. We check it before anything is added.', 'Set up your family: download the template, then upload the sheet'],
+  ['5-tree', 't-saffron', 'Invite everyone', 'Share the link on WhatsApp. Relatives find themselves in the tree and add their own details.', 'The family tree, with the signed-in person highlighted'],
+];
+/** a larger picture, closed with the button, Escape or a tap outside */
+function enlarge(img, alt) {
+  const d = h('dialog', { class: 'walkbig', 'aria-label': alt },
+    h('img', { src: `/brand/walk/${img}@2x.webp`, alt, width: 390, height: 844 }),
+    h('button', { class: 'btn small', type: 'button', onclick: () => d.close() }, 'Close'));
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  d.addEventListener('close', () => d.remove());
+  document.body.append(d); d.showModal();
+}
+
 export function landingPage(go) {
   const cta = signedUp() ? (myFamily() ? 'See your website’s progress' : 'Continue') : 'Set up your family';
   const start = () => go(signedUp() ? (myFamily() ? 'ready' : 'start') : 'signup');
@@ -52,11 +70,11 @@ export function landingPage(go) {
 
     h('section', { class: 'band', id: 'how' },
       h('h2', {}, 'How it works.'),
-      h('ol', { class: 'how' },
-        h('li', { class: 't-saffron' }, h('b', {}, 'Sign up'), h('span', {}, 'Your name and email. One minute.')),
-        h('li', { class: 't-leaf' }, h('b', {}, 'Choose your address'), h('span', {}, 'Like sharma.vatavan.com. Tick a few promises.')),
-        h('li', { class: 't-royal' }, h('b', {}, 'We build it'), h('span', {}, 'Your family’s own private website, ready within a day. Nothing to install.')),
-        h('li', { class: 't-pink' }, h('b', {}, 'Invite the family'), h('span', {}, 'Share the link in your WhatsApp groups. Elders get a QR code.'))),
+      h('ol', { class: 'how walk' }, WALK.map(([img, tone, title, text, alt]) => h('li', { class: tone },
+        h('button', { class: 'walkpic', type: 'button', 'aria-label': `See a larger picture: ${title}`, onclick: () => enlarge(img, alt) },
+          h('img', { src: `/brand/walk/${img}.webp`, srcset: `/brand/walk/${img}.webp 1x, /brand/walk/${img}@2x.webp 2x`, alt, width: 390, height: 844, loading: 'lazy', decoding: 'async' })),
+        h('b', {}, title), h('span', {}, text)))),
+      h('p', { class: 'muted center small' }, 'Pictures from a made-up family, on a phone.'),
       h('div', { class: 'row center' }, h('button', { class: 'btn big', onclick: start }, cta))),
 
     h('section', { class: 'promise' },
