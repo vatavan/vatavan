@@ -12,7 +12,7 @@ import { buildPreview, fullName } from './tree.js';
 import { accountSteps, oneClickSteps } from './steps.js';
 import { picture } from './pictures.js';
 import { h, download, copy, logo, people } from './ui.js';
-import { signedUp, me, step, view, retryPending, myFamily, signedIn, signOut } from './api.js';
+import { signedUp, me, step, view, retryPending, myFamily, signedIn, signOut, familyStatus } from './api.js';
 import { startPage } from './start.js';
 import { readyPage } from './progress.js';
 import { landingPage } from './landing.js';
@@ -345,6 +345,12 @@ function accountsPage() {
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 render();
+// signed in on this browser but its family's site was asked for elsewhere (or moved to this sign-up): find it, so Continue goes there
+if (signedUp() && !myFamily()) familyStatus().then((r) => {
+  if (!r?.slug) return;
+  if (current() === 'start') history.replaceState(null, '', '#ready');
+  render();
+});
 retryPending();
 // progress bar width without inline styles (CSP: style-src 'self')
 new MutationObserver(() => document.querySelectorAll('.fill[data-w]').forEach((el) => { el.style.width = el.dataset.w + '%'; })).observe(document.getElementById('app'), { childList: true, subtree: true });
