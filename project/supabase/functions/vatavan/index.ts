@@ -9,7 +9,7 @@ import { planInfo, isPlan, modeOf, checkoutSignatureOk, webhookSignatureOk, star
 const ORIGINS = ['https://vatavan.com', 'https://www.vatavan.com', 'http://localhost:4179', 'http://localhost:5173'];
 const STEPS = ['sheet_checked', 'settings_saved', 'seed_made', 'accounts_started', 'accounts_done', 'oneclick_chosen', 'byhand_chosen'];
 const PAGES = ['home', 'signup', 'start', 'ready', 'privacy', 'terms', 'notfound', 'sheet', 'settings', 'database', 'accounts'];
-const SIZES = ['under-50', '50-200', '200-plus'];
+const SIZES = ['small', 'medium', 'large', 'clan', 'bigger'];   // living people, one choice per plan (project 0013); older sign-ups kept under-50 / 50-200 / 200-plus
 // hosted edition (docs/HOSTED.md): family addresses, the same rules as scripts/setup.mjs checkSlug()
 const SLUG = /^[a-z](?:[a-z0-9]|-(?!-)){1,28}[a-z0-9]$/;
 const RESERVED = new Set(['www', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'support', 'help', 'status', 'blog', 'docs',

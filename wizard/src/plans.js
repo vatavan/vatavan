@@ -24,8 +24,15 @@ export function planPrice(plan) {
   const s = SIZES[sizeOf(plan)], p = periodOf(plan);
   return s && p ? `${s[p]} a ${p === 'yearly' ? 'year' : 'month'}` : '';
 }
-/** the size to suggest: what the family site sent (#billing?size=medium), else the rough size from sign-up (its buckets are coarse) */
+/** the sign-up's "how many living people" choices: one per plan, plus more than the biggest (value, label, plan shown under it) */
+export const SIZE_CHOICES = [
+  ...ORDER.map((z, i) => [z, i === 0 ? `Up to ${SIZES[z].people}` : `${SIZES[ORDER[i - 1]].people + 1} to ${SIZES[z].people}`, SIZES[z].name]),
+  ['bigger', `Over ${SIZES[ORDER[ORDER.length - 1]].people}`, 'Write to us'],
+];
+/** the size to suggest: what the family site sent (#billing?size=medium), else the size given at sign-up */
 export function suggestedSize(fromLink, familySize) {
   if (SIZES[fromLink]) return fromLink;
-  return { 'under-50': 'medium', '50-200': 'large', '200-plus': 'clan' }[familySize] || 'medium';
+  if (SIZES[familySize]) return familySize;
+  // older sign-ups chose a rough bucket; 'bigger' is past Clan
+  return { bigger: 'clan', 'under-50': 'medium', '50-200': 'large', '200-plus': 'clan' }[familySize] || 'medium';
 }

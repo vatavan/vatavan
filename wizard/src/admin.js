@@ -7,7 +7,7 @@ import { TRADITIONS } from './landing.js';
 const NAME = Object.fromEntries(TRADITIONS.map(([id, n]) => [id, n]));
 const STEPS = [['signed', 'Signed up'], ['sheet_checked', 'Checked their family sheet'], ['settings_saved', 'Saved their settings'],
   ['seed_made', 'Made their family file'], ['accounts_started', 'Started the accounts'], ['accounts_done', 'Finished the accounts']];
-const SIZE = { 'under-50': 'Under 50', '50-200': '50 to 200', '200-plus': 'More than 200' };
+const SIZE = { small: 'Up to 20', medium: '21 to 75', large: '76 to 125', clan: '126 to 200', bigger: 'More than 200', 'under-50': 'Under 50', '50-200': '50 to 200', '200-plus': 'More than 200' };
 const fmt = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const KEY = 'vatavan-admin';
 

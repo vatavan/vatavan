@@ -38,7 +38,10 @@ test('vatavan.com and the family sites use the same sizes and prices as the back
   }
   assert.equal(wizardPlans.FOUNDING_PLACES, FOUNDING_PLACES);
   assert.equal(wizardPlans.suggestedSize('small', '200-plus'), 'small', 'the family site’s count wins');
-  assert.equal(wizardPlans.suggestedSize(undefined, '50-200'), 'large', 'else the size given at sign-up');
+  assert.equal(wizardPlans.suggestedSize(undefined, 'large'), 'large', 'else the size given at sign-up');
+  assert.equal(wizardPlans.suggestedSize(undefined, 'bigger'), 'clan');
+  assert.equal(wizardPlans.suggestedSize(undefined, '50-200'), 'large', 'older sign-ups still map');
+  assert.deepEqual(wizardPlans.SIZE_CHOICES.map((c) => c[1]), ['Up to 20', '21 to 75', '76 to 125', '126 to 200', 'Over 200'], 'sign-up choices follow the plans');
   assert.equal(wizardPlans.suggestedSize('huge', ''), 'medium');
   assert.equal(wizardPlans.planName('yearly'), 'Clan yearly');
   assert.equal(wizardPlans.planPrice('small_monthly'), '₹299 a month');

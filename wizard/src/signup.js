@@ -2,8 +2,7 @@
 import { h, people } from './ui.js';
 import { signup, me, forget, API } from './api.js';
 import { TRADITIONS } from './landing.js';
-
-const SIZES = [['under-50', 'Under 50'], ['50-200', '50 to 200'], ['200-plus', 'Over 200']];
+import { SIZE_CHOICES } from './plans.js';
 export const CONSENT = 'I agree that Vatavan keeps these details to build and run my family’s website and to contact me about it. I can delete them any time.';
 
 const PROVIDERS = [['google', 'Google'], ['microsoft', 'Microsoft'], ['yahoo', 'Yahoo']];   // colours in style.css (.p-google …): no inline styles under our CSP
@@ -33,10 +32,10 @@ export function signupPage(go, onSigned, notice = '') {
     err.textContent ? err : null);
   const field = (key, label, attrs = {}, hint) => h('label', { class: 'field' }, h('span', { class: 'lbl' }, label),
     h('input', { name: key, value: f[key] || '', oninput: (e) => { f[key] = e.target.value; }, ...attrs }), hint ? h('span', { class: 'hint' }, hint) : null);
-  const sizes = h('div', { class: 'seg three', role: 'radiogroup', 'aria-label': 'Rough family size' },
-    SIZES.map(([v, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': 'false', onclick: (e) => {
+  const sizes = h('div', { class: 'seg sizes', role: 'radiogroup', 'aria-label': 'Living people in your family tree' },
+    SIZE_CHOICES.map(([v, t, plan]) => h('button', { type: 'button', role: 'radio', 'aria-checked': 'false', onclick: (e) => {
       f.family_size = v; sizes.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-checked', String(b === e.currentTarget)); });
-    } }, t)));
+    } }, t, h('span', {}, plan))));
   const btn = h('button', { class: 'btn big', type: 'submit' }, 'Sign up and start');
   const form = h('form', { class: 'card signup', novalidate: true, onsubmit: async (e) => {
     e.preventDefault(); err.textContent = '';
@@ -60,7 +59,7 @@ export function signupPage(go, onSigned, notice = '') {
       field('city', 'City', { autocomplete: 'address-level2', maxlength: 80 }),
       field('country', 'Country', { autocomplete: 'country-name', value: 'India', maxlength: 80 }),
     ),
-    h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Roughly how big is your family tree?'), sizes),
+    h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'How many living people are in your family tree?'), sizes, h('p', { class: 'small muted' }, 'A rough guess is fine. Ancestors who have passed away don’t count. You can change plans later.')),
     // people never see or fill this; bots do
     h('label', { class: 'hp', 'aria-hidden': 'true' }, 'Website', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
     h('label', { class: 'tick consent' }, h('input', { type: 'checkbox', name: 'consent', onchange: sync }), h('span', {}, CONSENT, ' ', h('a', { href: '#privacy' }, 'What we keep.'))),
