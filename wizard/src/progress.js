@@ -12,6 +12,8 @@ const SLOW_MINUTES = 15;            // past this, stop counting down and give a 
 const STALL_MINUTES = 30;           // no report for this long: something is waiting on us, fall back to the promise
 
 export const STAGES = ['Request received', 'Making your private space', 'Setting up sign-in and family emails', 'Putting your website online', 'Ready'];
+// which of the run's steps belong to each building stage (1–3): [first, last] step numbers, in step with setup.mjs's order
+export const STAGE_STEPS = [null, [1, 7], [8, 13], [14, RUN_STEPS], null];
 
 const MIN = 60_000;
 const roundUp = (t, mins = 15) => new Date(Math.ceil(t / (mins * MIN)) * mins * MIN);
@@ -53,7 +55,19 @@ export function progressView(r, now = new Date()) {
     detail: `Building since ${when(started, now).replace(/^today, /, '')}. You can close this page: we’ll email you when it’s ready.` };
 }
 const pctOf = (step) => Math.round(Math.min(95, Math.max(6, (Number(step) || 0) / RUN_STEPS * 100)));
-const stageOf = (step) => { const p = (Number(step) || 0) / RUN_STEPS; return p < 0.4 ? 1 : p < 0.75 ? 2 : 3; };
+// the stage now under way: the first whose last step isn't done yet
+const stageOf = (step) => { const n = Number(step) || 0; return n < STAGE_STEPS[1][1] ? 1 : n < STAGE_STEPS[2][1] ? 2 : 3; };
+
+/** each stage's own progress for a view: [{ state: done|now|next, done, total, pct }] (total 0 for the first and last) */
+export function stageParts(v, step) {
+  const n = Number(step) || 0;
+  return STAGES.map((_, i) => {
+    const range = STAGE_STEPS[i], total = range ? range[1] - range[0] + 1 : 0;
+    const state = v.kind === 'ready' || i < v.stage ? 'done' : i === v.stage ? 'now' : 'next';
+    const done = !range ? 0 : state === 'done' ? total : state === 'now' && v.kind !== 'queued' ? Math.min(total - 1, Math.max(0, n - range[0] + 1)) : 0;
+    return { state, done, total, pct: state === 'done' ? 100 : total ? Math.round(done / total * 100) : 0 };
+  });
+}
 
 export function readyPage(go) {
   const fam = myFamily();
@@ -83,10 +97,17 @@ export function readyPage(go) {
       v.kind === 'ready' ? h('p', {}, `Sign in with ${me()?.email || 'the email you signed up with'}.`) : null,
       v.kind === 'ready' ? null : h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'How far along', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(v.pct) },
         h('span', { class: 'fill', 'data-w': String(v.pct) })),
-      h('ol', { class: 'stages' }, STAGES.map((s, i) => h('li', { class: i < v.stage || v.kind === 'ready' ? 'done' : i === v.stage ? 'now' : '' },
-        h('span', { class: 'dot', 'aria-hidden': 'true' }), h('span', {}, s,
-          i === 0 && last?.requested_at ? h('small', {}, ' · ' + when(last.requested_at)) : null,
-          i === 1 && v.kind === 'queued' ? h('small', {}, ' · starts soon') : null)))),
+      h('ol', { class: 'stages' }, stageParts(v, last?.step).map((part, i) => h('li', { class: part.state },
+        h('span', { class: 'dot', 'aria-hidden': 'true' }),
+        h('div', { class: 'stagebody' },
+          h('span', { class: 'stagename' }, STAGES[i],
+            i === 0 && last?.requested_at ? h('small', {}, ' · ' + when(last.requested_at)) : null,
+            i === 1 && v.kind === 'queued' ? h('small', {}, ' · starts soon') : null),
+          // its own progress: a bar and "3 of 7 steps" while under way, "Done" once finished
+          part.total && part.state !== 'next' && !(v.kind === 'queued') ? h('div', { class: 'stagebar' },
+            h('div', { class: 'progress mini', role: 'progressbar', 'aria-label': STAGES[i], 'aria-valuemin': '0', 'aria-valuemax': String(part.total), 'aria-valuenow': String(part.done) },
+              h('span', { class: 'fill', 'data-w': String(part.pct) })),
+            h('small', {}, part.state === 'done' ? 'Done' : `${part.done} of ${part.total} steps`)) : null)))),
       v.detail ? h('p', { class: 'muted' }, v.kind === 'queued' && me()?.email ? v.detail.replace('email you', `email ${me().email}`) : v.detail) : null,
     ].filter(Boolean));
   };

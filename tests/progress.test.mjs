@@ -47,3 +47,15 @@ test('times read naturally', () => {
   assert.match(when(new Date('2026-12-03T16:30:00+05:30'), now), /^today, 4:30 pm$/);
   assert.match(when(new Date('2026-12-04T09:15:00+05:30'), now), /^tomorrow, 9:15 am$/);
 });
+
+test('each stage shows its own progress', async () => {
+  const { stageParts, STAGE_STEPS } = await import('../wizard/src/progress.js');
+  const step = STAGE_STEPS[2][0] + 2;   // three steps into the second building stage
+  const v = progressView({ ...base, status: 'provisioning', started_at: ago(4), last_at: ago(0.1), step }, now);
+  const parts = stageParts(v, step);
+  assert.deepEqual(parts.map((p) => p.state), ['done', 'done', 'now', 'next', 'next']);
+  assert.equal(parts[1].pct, 100); assert.equal(parts[2].done, 3); assert.equal(parts[3].pct, 0);
+  const q = stageParts(progressView({ ...base, status: 'awaiting_payment', step: 0 }, now), 0);
+  assert.equal(q[1].state, 'now'); assert.equal(q[1].done, 0);
+  assert.ok(stageParts(progressView({ ...base, status: 'ready', step: RUN_STEPS }, now), RUN_STEPS).every((p) => p.state === 'done'));
+});

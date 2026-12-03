@@ -297,3 +297,14 @@ footer { margin-top: 40px; background: var(--maroon); color: #FCE3C7; }
 @keyframes pulse { 50% { transform: scale(.5); opacity: .5; } }
 .ready.failed .stages li.now .dot { box-shadow: inset 0 0 0 2px var(--warn); background: var(--t-marigold); } .ready.failed .stages li.now .dot::after { background: var(--warn); animation: none; }
 @media (prefers-reduced-motion: reduce) { .ready.building .progress .fill, .stages li.now .dot::after { animation: none; } }
+
+/* each stage's own progress */
+.stages li { align-items: flex-start; }
+.stages .dot { margin-top: 1px; }
+.stagebody { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.stagebar { display: flex; align-items: center; gap: 10px; max-width: 380px; }
+.stagebar small { color: var(--ink3); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.progress.mini { flex: 1; height: 6px; margin: 0; }
+.stages li.done .progress.mini .fill { background: var(--leaf); }
+.ready.building .stages li.now .progress.mini .fill { background: linear-gradient(90deg, var(--marigold), var(--saffron), var(--marigold)); background-size: 200% 100%; animation: flow 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ready.building .stages li.now .progress.mini .fill { animation: none; } }
