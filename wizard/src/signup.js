@@ -3,10 +3,10 @@ import { h, people } from './ui.js';
 import { signup, me, forget, API } from './api.js';
 import { TRADITIONS } from './landing.js';
 
-const SIZES = [['under-50', 'Under 50 people'], ['50-200', '50 to 200'], ['200-plus', 'More than 200']];
+const SIZES = [['under-50', 'Under 50'], ['50-200', '50 to 200'], ['200-plus', 'Over 200']];
 export const CONSENT = 'I agree that Vatavan keeps these details to build and run my family’s website and to contact me about it. I can delete them any time.';
 
-const PROVIDERS = [['google', 'Google', '#4285F4'], ['microsoft', 'Microsoft', '#2F2F2F'], ['yahoo', 'Yahoo', '#6001D2']];
+const PROVIDERS = [['google', 'Google'], ['microsoft', 'Microsoft'], ['yahoo', 'Yahoo']];   // colours in style.css (.p-google …): no inline styles under our CSP
 export const SIGNIN_ERRORS = {
   consent: 'Please tick the box to agree first.', cancelled: 'Sign-in was cancelled. Try again, or use your email below.',
   work_account: 'Please use a personal Microsoft account (Outlook, Hotmail or Live), or another option.',
@@ -17,12 +17,14 @@ export const SIGNIN_ERRORS = {
 export function signupPage(go, onSigned, notice = '') {
   const f = { country: 'India', family_size: '' };
   const err = h('p', { class: 'bad', role: 'alert' }, notice);
-  const quickTick = h('input', { type: 'checkbox', name: 'quick-consent' });
+  // the same agreement covers both ways in, so ticking either box ticks the other
+  const sync = (e) => document.querySelectorAll('input[name=quick-consent], input[name=consent]').forEach((x) => { x.checked = e.target.checked; });
+  const quickTick = h('input', { type: 'checkbox', name: 'quick-consent', onchange: sync });
   const quick = h('div', { class: 'card quick' },
     h('h3', {}, 'The quickest way.'),
     h('p', { class: 'hint' }, 'Use an account you already have. We only get your name and email.'),
     h('label', { class: 'tick consent' }, quickTick, h('span', {}, CONSENT, ' ', h('a', { href: '#privacy' }, 'What we keep.'))),
-    h('div', { class: 'providers' }, PROVIDERS.map(([id, name, colour]) => h('button', { type: 'button', class: 'btn provider', style: `--pc:${colour}`, onclick: () => {
+    h('div', { class: 'providers' }, PROVIDERS.map(([id, name]) => h('button', { type: 'button', class: `btn provider p-${id}`, onclick: () => {
       err.textContent = '';
       if (!quickTick.checked) { err.textContent = SIGNIN_ERRORS.consent; quickTick.focus(); return; }
       const q = new URLSearchParams({ consent: '1', family: f.family_name || '', community: f.community || '' });
@@ -61,7 +63,7 @@ export function signupPage(go, onSigned, notice = '') {
     h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Roughly how big is your family tree?'), sizes),
     // people never see or fill this; bots do
     h('label', { class: 'hp', 'aria-hidden': 'true' }, 'Website', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
-    h('label', { class: 'tick consent' }, h('input', { type: 'checkbox', name: 'consent' }), h('span', {}, CONSENT, ' ', h('a', { href: '#privacy' }, 'What we keep.'))),
+    h('label', { class: 'tick consent' }, h('input', { type: 'checkbox', name: 'consent', onchange: sync }), h('span', {}, CONSENT, ' ', h('a', { href: '#privacy' }, 'What we keep.'))),
     err,
     h('div', { class: 'row' }, btn),
   );

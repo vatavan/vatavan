@@ -92,12 +92,12 @@ export function readyPage(go) {
   const draw = (r) => {
     const s = r?.status;
     const site = fam ? `${fam.slug}.${DOMAIN}` : 'your family’s address';
-    status.replaceChildren(
+    status.replaceChildren(...[
       s === 'ready' ? h('h3', {}, 'Your website is ready.') : s === 'failed' ? h('h3', {}, 'We hit a snag.') : h('h3', {}, 'We’re building your website.'),
       s === 'ready' ? h('p', {}, 'Open ', h('a', { href: `https://${site}`, rel: 'noopener' }, site), ' and sign in with the email you signed up with.')
         : s === 'failed' ? h('p', {}, 'Nothing for you to do: we’ve been told and will fix it, then email you.')
         : h('p', {}, `We’ll email ${me()?.email || 'you'} the link to `, h('b', {}, site), ' when it’s ready, usually within a day.'),
-      r?.message ? h('p', { class: 'muted' }, r.message) : null);
+      r?.message ? h('p', { class: 'muted' }, r.message) : null].filter(Boolean));   // replaceChildren would print a null as the word "null"
   };
   familyStatus().then(draw);
   return h('section', {},
