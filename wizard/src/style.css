@@ -334,3 +334,14 @@ main:has(> .admin) { max-width: 1240px; }
 .pm-body a { color: var(--saffron-d); }
 .barnav .pm-body a { display: inline; padding: 0; }
 .pm-out { justify-self: start; margin-top: 8px; }
+
+/* ---------- #billing: choose a plan ---------- */
+.billing .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 18px 0; }
+.plancard { position: relative; background: #fff; border: 1px solid rgba(0,0,0,.1); border-radius: 18px; padding: 22px; display: grid; gap: 8px; align-content: start; }
+.plancard.best { border: 2px solid var(--saffron); box-shadow: 0 12px 30px rgba(222, 92, 42, .12); }
+.plancard.current { max-width: 460px; }
+.plancard h3 { margin: 0; font-size: 20px; }
+.planprice { margin: 0; font-size: 15px; color: var(--ink2); } .planprice b { font-size: 32px; color: var(--ink); }
+.planbadge { position: absolute; top: -12px; left: 18px; background: var(--saffron); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.plancard .btn { justify-self: start; margin-top: 6px; }
+.billmsg { min-height: 1.4em; font-weight: 500; color: var(--leaf, #2f6b3a); } .billmsg.bad, .billing .bad { color: var(--maroon); }

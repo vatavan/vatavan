@@ -125,3 +125,11 @@ export async function familyStatus() {
   if (!s?.token) return { status: null };
   try { return await post('/family/status', { token: s.token }, { timeout: 8000 }); } catch { return { status: null }; }
 }
+
+// ---- payments after the free trial (Razorpay; card, UPI and bank details go only to Razorpay) ----
+export const billing = {
+  /** { ready:false, message } until payments are switched on; else what Razorpay Checkout needs */
+  subscribe: (plan) => post('/billing/subscribe', { token: read()?.token, plan }, { timeout: 20000 }),
+  confirm: (r) => post('/billing/confirm', { token: read()?.token, razorpay_payment_id: r.razorpay_payment_id, razorpay_subscription_id: r.razorpay_subscription_id, razorpay_signature: r.razorpay_signature }),
+  cancel: () => post('/billing/cancel', { token: read()?.token }, { timeout: 20000 }),
+};

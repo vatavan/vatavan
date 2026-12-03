@@ -70,3 +70,16 @@ test('the profile menu says where the plan stands, in plain words', () => {
   assert.equal(live.plan, 'Free trial'); assert.match(live.detail, /^7 days left, until Thu, 10 Dec/);
   assert.equal(planLine({ status: 'ready', trial_ends_at: '2026-12-01T10:00:00+05:30' }, now).plan, 'Trial ended');
 });
+
+// ---- the billing page and the plan line once a plan is chosen ----
+import { planState, PRICES } from '../wizard/src/billing.js';
+test('the billing page knows where the plan stands', () => {
+  const now = new Date('2026-12-08T10:00:00+05:30').getTime();
+  assert.equal(planState(null, now).kind, 'none');
+  assert.equal(planState({ status: 'ready', subscription: 'trial', plan: 'trial', trial_ends_at: '2026-12-10T10:00:00+05:30' }, now).kind, 'trial');
+  assert.equal(planState({ status: 'ready', subscription: 'trial', plan: 'trial', trial_ends_at: '2026-12-01T10:00:00+05:30' }, now).kind, 'choose');
+  assert.equal(planState({ status: 'ready', subscription: 'active', plan: 'yearly' }, now).kind, 'active');
+  assert.equal(PRICES.yearly.amount, '₹14,999'); assert.equal(PRICES.monthly.amount, '₹1,499');
+  const line = planLine({ status: 'ready', subscription: 'active', plan: 'yearly', trial_ends_at: '2026-12-10T10:00:00+05:30' }, now);
+  assert.equal(line.plan, 'Yearly plan'); assert.match(line.detail, /First payment Thu, 10 Dec/);
+});

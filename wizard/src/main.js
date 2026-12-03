@@ -2,6 +2,7 @@
 // the family sheet is read in memory and never stored, and only the settings and ticks are kept
 // (in this browser's localStorage) so a refresh doesn't lose them.
 import { profileMenu } from './profile.js';
+import { billingPage } from './billing.js';
 import { rowsToRecords } from '../../scripts/lib/sheet.mjs';
 import { toSQL } from '../../scripts/lib/sql.mjs';
 import { checkConfig, applyToWrangler, COMMUNITIES } from '../../scripts/lib/config.mjs';
@@ -69,7 +70,7 @@ const PAGES = [
   { id: 'accounts', n: 4, title: 'Accounts' },
 ];
 const WIZARD = PAGES.map((p) => p.id);
-const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', privacy: 'Privacy', terms: 'Terms', admin: 'Admin numbers', notfound: 'Page not found' };
+const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', privacy: 'Privacy', terms: 'Terms', admin: 'Admin numbers', billing: 'Your plan', notfound: 'Page not found' };
 const ANCHORS = ['how'];   // places on the front page
 export const nextPage = () => (myFamily() ? 'ready' : 'start');
 // Real addresses for the pages search engines and Google's sign-in review should find; everything else lives after #.
@@ -109,7 +110,7 @@ function render() {
   arrive();
   const app = document.getElementById('app');
   let page = current();
-  if ((WIZARD.includes(page) || page === 'start' || page === 'ready') && !signedUp()) { history.replaceState(null, '', '#signup'); page = 'signup'; }   // sign up first
+  if ((WIZARD.includes(page) || ['start', 'ready', 'billing'].includes(page)) && !signedUp()) { history.replaceState(null, '', '#signup'); page = 'signup'; }   // sign up first
   view(page || 'home');
   const wizard = WIZARD.includes(page);
   const body = page === '' ? landingPage(go)
@@ -118,6 +119,7 @@ function render() {
     : page === 'ready' ? readyPage(go)
     : page === 'privacy' ? privacyPage(go)
     : page === 'terms' ? termsPage(go)
+    : page === 'billing' ? billingPage(go)
     : page === 'admin' ? adminPage()
     : page === 'notfound' ? notFoundPage()
     : { sheet: sheetPage, settings: settingsPage, database: databasePage, accounts: accountsPage }[page]();

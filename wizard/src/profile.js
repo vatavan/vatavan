@@ -9,6 +9,12 @@ const day = (d) => new Date(d).toLocaleDateString('en-IN', { weekday: 'short', d
 export function planLine(r, now = Date.now()) {
   if (!r?.status) return { plan: 'No website yet', detail: 'Set up your family to start a 7-day free trial.' };
   const ends = r.trial_ends_at ? new Date(r.trial_ends_at).getTime() : null;
+  if (['active', 'cancelling', 'past_due'].includes(r.subscription) && (r.plan === 'yearly' || r.plan === 'monthly')) {
+    const name = r.plan === 'yearly' ? 'Yearly plan' : 'Monthly plan';
+    if (r.subscription === 'past_due') return { plan: name, detail: 'The last payment didn’t go through.' };
+    if (r.subscription === 'cancelling') return { plan: name, detail: r.paid_until ? `Won’t renew; open until ${day(r.paid_until)}.` : 'Won’t renew.' };
+    return { plan: name, detail: r.paid_until ? `Renews ${day(r.paid_until)}.` : ends && ends > now ? `First payment ${day(ends)}.` : '' };
+  }
   if (r.status !== 'ready') return { plan: 'Free trial', detail: 'Your website is being built. The 7 days start now.' };
   if (ends && ends > now) {
     const left = Math.max(1, Math.ceil((ends - now) / 86400000));
@@ -35,7 +41,7 @@ export function profileMenu(go) {
         other ? h('p', { class: 'pm-note' }, `Its admin signs in as ${r.admin_email}.`) : null),
       h('div', { class: 'pm-sec' }, h('p', { class: 'pm-label' }, 'Plan'), h('p', {}, h('b', {}, plan.plan), plan.detail ? ' · ' + plan.detail : '')),
       h('div', { class: 'pm-sec' }, h('p', { class: 'pm-label' }, 'Billing'),
-        h('p', {}, r?.status ? 'Payments open before your trial ends; we’ll email you. Nothing is charged until you choose.' : 'Nothing to pay during the free trial.'),
+        r?.status ? h('a', { href: '#billing', onclick: (e) => { e.preventDefault(); go('billing'); } }, ['active', 'cancelling', 'past_due'].includes(r.subscription) ? 'Your plan and payments' : 'Choose a plan (₹14,999 a year or ₹1,499 a month)') : h('p', {}, 'Nothing to pay during the free trial.'),
         h('a', { href: 'mailto:hello@vatavan.com?subject=Billing' }, 'Questions about billing')),
       site && r?.status === 'ready' ? h('div', { class: 'pm-sec pm-links' }, h('p', { class: 'pm-label' }, 'Admin'),
         h('a', { href: `${site}/#/setup`, rel: 'noopener' }, 'Set up your family (tree, traditions, colours)'),
