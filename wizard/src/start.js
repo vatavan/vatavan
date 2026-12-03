@@ -1,6 +1,6 @@
 // The simple way: three things on one page, then Vatavan builds the family's site. No technical accounts.
 import { h } from './ui.js';
-import { me, checkAddress, startFamily, familyStatus, myFamily } from './api.js';
+import { me, checkAddress, startFamily, myFamily } from './api.js';
 
 export const DOMAIN = 'vatavan.com';
 const PROMISES = [
@@ -83,30 +83,5 @@ export function startPage(go) {
         h('div', { class: 'card' }, h('h3', {}, 'Get your family list ready.'),
           h('p', {}, 'While you wait, you can fill in our Excel sheet: one row per person. You can also add people one by one on the site.'),
           h('a', { class: 'btn ghost', href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Download the sheet')))),
-  );
-}
-
-export function readyPage(go) {
-  const fam = myFamily();
-  const status = h('div', { class: 'card ready', 'aria-live': 'polite' }, h('p', {}, 'Checking…'));
-  const draw = (r) => {
-    const s = r?.status;
-    const site = fam ? `${fam.slug}.${DOMAIN}` : 'your family’s address';
-    status.replaceChildren(...[
-      s === 'ready' ? h('h3', {}, 'Your website is ready.') : s === 'failed' ? h('h3', {}, 'We hit a snag.') : h('h3', {}, 'We’re building your website.'),
-      s === 'ready' ? h('p', {}, 'Open ', h('a', { href: `https://${site}`, rel: 'noopener' }, site), ' and sign in with the email you signed up with.')
-        : s === 'failed' ? h('p', {}, 'Nothing for you to do: we’ve been told and will fix it, then email you.')
-        : h('p', {}, `We’ll email ${me()?.email || 'you'} the link to `, h('b', {}, site), ' when it’s ready, usually within a day.'),
-      r?.message ? h('p', { class: 'muted' }, r.message) : null].filter(Boolean));   // replaceChildren would print a null as the word "null"
-  };
-  familyStatus().then(draw);
-  return h('section', {},
-    h('h2', {}, 'Thank you. Your family’s website is on its way.'),
-    status,
-    h('div', { class: 'card' }, h('h3', {}, 'While you wait.'),
-      h('ul', {},
-        h('li', {}, 'Fill in our ', h('a', { href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Excel sheet'), ' with your family: one row per person. You’ll upload it on your site.'),
-        h('li', {}, 'Tell two or three close relatives it’s coming, so they look out for the invitation.'))),
-    h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => go('') }, 'Back to the start')),
   );
 }

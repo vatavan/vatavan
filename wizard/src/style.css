@@ -276,3 +276,24 @@ footer { margin-top: 40px; background: var(--maroon); color: #FCE3C7; }
 .pmark { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--pc); color: #fff; font-size: 13px; font-weight: 700; }
 .or { display: flex; align-items: center; gap: 12px; color: var(--ink3); font-size: 14px; margin: 18px 0 4px; }
 .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* the "on its way" page (progress.js) */
+.ready .kicker { margin: 0 0 2px; color: var(--ink3); font-size: 14px; font-weight: 600; letter-spacing: .02em; }
+.ready .eta { font-size: clamp(24px, 3.4vw, 30px); margin: 0 0 12px; color: var(--maroon); }
+.ready.ready .eta, .ready.building .eta { color: var(--ink); }
+.ready .progress { height: 12px; margin: 4px 0 16px; }
+.ready .muted { margin: 4px 0 0; }
+.ready.building .progress .fill { background: linear-gradient(90deg, var(--marigold), var(--saffron), var(--marigold)); background-size: 200% 100%; animation: flow 2.4s linear infinite; }
+@keyframes flow { to { background-position: -200% 0; } }
+.stages { list-style: none; padding: 0 !important; margin: 0 0 12px; display: grid; gap: 2px; }
+.stages li { display: flex; align-items: center; gap: 12px; padding: 6px 0; color: var(--ink3); font-size: 16px; margin: 0; }
+.stages li small { color: var(--ink3); font-size: 14px; }
+.stages .dot { width: 22px; height: 22px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 2px var(--line2); background: var(--paper); display: grid; place-items: center; }
+.stages li.done { color: var(--ink); } .stages li.done .dot { background: var(--leaf); box-shadow: none; }
+.stages li.done .dot::after { content: '✓'; color: #fff; font-size: 13px; font-weight: 700; }
+.stages li.now { color: var(--ink); font-weight: 650; } .stages li.now .dot { box-shadow: inset 0 0 0 2px var(--saffron); background: var(--t-saffron); }
+.ready.queued .stages li.now .dot::after { animation: none; opacity: .6; }
+.stages li.now .dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--saffron); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(.5); opacity: .5; } }
+.ready.failed .stages li.now .dot { box-shadow: inset 0 0 0 2px var(--warn); background: var(--t-marigold); } .ready.failed .stages li.now .dot::after { background: var(--warn); animation: none; }
+@media (prefers-reduced-motion: reduce) { .ready.building .progress .fill, .stages li.now .dot::after { animation: none; } }
