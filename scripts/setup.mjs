@@ -247,7 +247,8 @@ export async function setup(io, { seed } = {}) {
   if (hosted) {
     const d = ((await rs('GET', '/domains'))?.data || []).find((x) => x.name === env.VATAVAN_MAIL_DOMAIN);
     if (!d) throw new StepError(`Vatavan's sending domain ${env.VATAVAN_MAIL_DOMAIN} isn't in Resend. Add and verify it once (operations), then run this again.`);
-    if (!existing.has('RESEND_API_KEY') || !auth.smtp_host) {
+    // VATAVAN_NEW_MAIL_KEY=1 issues a fresh key (e.g. after moving the sending domain to another Resend team)
+    if (!existing.has('RESEND_API_KEY') || !auth.smtp_host || env.VATAVAN_NEW_MAIL_KEY === '1') {
       // one send-only key per family, so one family's key can be withdrawn without touching the others
       resendKey = mask((await rs('POST', '/api-keys', { name: names.project, permission: 'sending_access', domain_id: d.id }))?.token);
       ok(`Emails will come from "${cfg.familyName}" <${cfg.emailFrom}>`);
