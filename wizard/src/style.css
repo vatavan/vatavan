@@ -317,3 +317,20 @@ footer { margin-top: 40px; background: var(--maroon); color: #FCE3C7; }
 .intake .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .admin details.card > summary { cursor: pointer; font-weight: 650; }
 main:has(> .admin) { max-width: 1240px; }
+
+/* ---------- profile menu (top right) ---------- */
+.profile { position: relative; }
+.profile > summary { list-style: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 10px 4px 4px; border-radius: 999px; border: 1px solid var(--line, rgba(0,0,0,.12)); background: #fff; }
+.profile > summary::-webkit-details-marker { display: none; }
+.profile > summary:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.pm-av { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--saffron); color: #fff; font-weight: 700; }
+.pm-body { position: absolute; right: 0; top: calc(100% + 8px); width: min(340px, 92vw); background: #fff; border-radius: 16px; box-shadow: 0 18px 50px rgba(60, 30, 10, .18); padding: 16px; z-index: 50; display: grid; gap: 4px; font-size: 14px; }
+.pm-who { display: grid; padding-bottom: 10px; border-bottom: 1px solid rgba(0,0,0,.08); }
+.pm-who b { font-size: 16px; } .pm-who span { color: var(--ink2); overflow-wrap: anywhere; }
+.pm-sec { padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,.08); display: grid; gap: 4px; }
+.pm-sec p { margin: 0; }
+.pm-label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); }
+.pm-note { color: var(--maroon); font-size: 13px; }
+.pm-body a { color: var(--saffron-d); }
+.barnav .pm-body a { display: inline; padding: 0; }
+.pm-out { justify-self: start; margin-top: 8px; }

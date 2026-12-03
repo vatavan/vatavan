@@ -4,19 +4,30 @@ import { MODES, THEMES, type Mode, type Theme } from './types';
 /** Theme = colour or style (data-theme on <html>); mode = light, dark or automatic (data-mode). Remembered on this device and on the account. */
 const KEY = 'fam-theme';
 const MODE_KEY = 'fam-mode';
-export function savedTheme(): Theme {
-  try { const t = localStorage.getItem(KEY) as Theme | null; if (t && THEMES.includes(t)) return t; } catch { /* storage off */ }
-  // the family's choice in site.config.json ("theme"), else the Vatavan look
+const CHOSEN = 'fam-theme-chosen', FAMKEY = 'fam-family-theme';
+/** the family's look: the admin's choice (Set up your family, family_info.theme), else site.config.json ("theme"), else Vatavan */
+export function familyTheme(): Theme {
+  try { const f = localStorage.getItem(FAMKEY) as Theme | null; if (f && THEMES.includes(f)) return f; } catch { /* storage off */ }
   const d = (cfg as { theme?: string }).theme as Theme | undefined;
   return d && THEMES.includes(d) ? d : 'vatavan';
+}
+export function savedTheme(): Theme {
+  try { const t = localStorage.getItem(KEY) as Theme | null; if (t && THEMES.includes(t) && localStorage.getItem(CHOSEN)) return t; } catch { /* storage off */ }
+  return familyTheme();
+}
+/** the admin changed the family's look: everyone who hasn't picked their own follows it */
+export function setFamilyTheme(t: string | null | undefined) {
+  try { if (t && THEMES.includes(t as Theme)) localStorage.setItem(FAMKEY, t); else localStorage.removeItem(FAMKEY); } catch { /* storage off */ }
+  if (typeof document !== 'undefined') applyTheme(savedTheme(), false);
 }
 export function savedMode(): Mode {
   try { const m = localStorage.getItem(MODE_KEY) as Mode | null; if (m && MODES.includes(m)) return m; } catch { /* storage off */ }
   return 'auto';
 }
-export function applyTheme(t: Theme) {
+/** chosen = this person picked it (Theme menu, or saved on their account); otherwise it's just the family's look */
+export function applyTheme(t: Theme, chosen = true) {
   document.documentElement.dataset.theme = t;
-  try { localStorage.setItem(KEY, t); } catch { /* storage off */ }
+  try { localStorage.setItem(KEY, t); if (chosen) localStorage.setItem(CHOSEN, '1'); } catch { /* storage off */ }
   syncBarColour();
 }
 export function applyMode(m: Mode) {

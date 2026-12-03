@@ -7,6 +7,9 @@ export type WriteStyle = 'grammar' | 'clearer' | 'shorter' | 'warmer';
 /** a couple's status in the tree (0041/0042) */
 export type CoupleStatus = 'married' | 'engaged';
 
+/** what Set up your family sends (lib/sheet.ts importPayload) */
+export type ImportRecords = { persons: unknown[]; links: unknown[]; partners: unknown[]; fields: unknown[] };
+
 export interface Api {
   demo: boolean;
   configured: boolean;
@@ -53,6 +56,10 @@ export interface Api {
 
   // admins only
   saveFamilyInfo(patch: Partial<FamilyInfo>): Promise<void>;
+  /** Set up your family (0057, admins): add the family sheet's people, parents, couples and details in one go */
+  importFamily(records: ImportRecords): Promise<{ people: number; links: number; couples: number; details: number }>;
+  /** Set up your family: the admin says which living person in the tree they are */
+  linkMe(personId: string): Promise<void>;
   uploadBanner(file: Blob): Promise<string>;
   /** Removes a file from the private photos bucket. */
   removeFile(path: string): Promise<void>;

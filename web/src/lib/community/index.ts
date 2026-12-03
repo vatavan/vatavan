@@ -15,8 +15,20 @@ export type { Term } from './terms';
 const KEY = 'fam-community', FKEY = 'fam-festivals', EVT = 'fam-community';
 export const FAMILY_DEFAULT: CommunityId = isCommunity(COMMUNITY) ? COMMUNITY : 'english';
 
+/** the admin's choice for the whole family (Set up your family, family_info.community), remembered on this device */
+const FAMKEY = 'fam-family-community';
+export function familyCommunity(): CommunityId {
+  try { const v = localStorage.getItem(FAMKEY); if (isCommunity(v)) return v; } catch { /* storage off */ }
+  return FAMILY_DEFAULT;
+}
+export function setFamilyCommunity(id: string | null | undefined) {
+  try { if (isCommunity(id)) localStorage.setItem(FAMKEY, id); else localStorage.removeItem(FAMKEY); } catch { /* storage off */ }
+  if (typeof dispatchEvent !== 'undefined') dispatchEvent(new Event(EVT));
+}
+/** true once this person picked their own traditions on this device */
+export const choseCommunity = () => { try { return isCommunity(localStorage.getItem(KEY)); } catch { return false; } };
 export function savedCommunity(): CommunityId {
-  try { const v = localStorage.getItem(KEY); return isCommunity(v) ? v : FAMILY_DEFAULT; } catch { return FAMILY_DEFAULT; }
+  try { const v = localStorage.getItem(KEY); return isCommunity(v) ? v : familyCommunity(); } catch { return FAMILY_DEFAULT; }
 }
 export function setCommunity(id: CommunityId) {
   try { localStorage.setItem(KEY, id); localStorage.removeItem(FKEY); } catch { /* storage off */ }

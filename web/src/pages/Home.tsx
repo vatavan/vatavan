@@ -32,7 +32,7 @@ export function Tile({ id, line }: { id: string; line?: string }) {
 }
 
 export function Home() {
-  const { snap, family, fieldsOf, canManage, activeConsent } = useStore();
+  const { snap, family, fieldsOf, canManage, activeConsent, isAdmin } = useStore();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'all' | 'living' | 'joined' | 'nodob'>('all');
   const [gen, setGen] = useState(0);
@@ -92,6 +92,13 @@ export function Home() {
 
   return (
     <div className="wrap home">
+      {isAdmin && !snap.persons.length && (
+        <section className="setup-card setup-nudge">
+          <h3>Welcome. Let’s set up your family.</h3>
+          <p className="note">Download our sheet, fill in your family, upload it, then choose your traditions and colours. It takes about ten minutes.</p>
+          <div className="ctas left"><a className="pill" href="#/setup">Set up your family</a></div>
+        </section>
+      )}
       <NotificationsAsk />
       <Overview upcoming={upcoming} q={q} setQ={setQ} />
       <InviteNudge />

@@ -2187,3 +2187,30 @@ html[data-mode=dark][data-theme=vatavan]{--blue:#f28a4a;--blue-h:#f59a5e;--link:
   --bg:#1c120c;--surface:#26180f;--surface2:#2c1c12;--fill:#332216;--fill2:#3d291b;--text:#fbefe0;--text2:#d6c2ab;--text3:#c0aa92;--sep:rgba(255,220,180,.10);--sep2:rgba(255,220,180,.18);--nav:rgba(30,19,12,.86)}
 html[data-mode=dark][data-theme=vatavan] body{background:radial-gradient(1200px 500px at 85% -10%,rgba(242,163,58,.10),transparent 60%),var(--bg) fixed}
 .st-vatavan i{background:linear-gradient(120deg,#fff6e9 0 30%,#f2a33a 30% 50%,#de5c2a 50% 70%,#2b6e45 70% 85%,#8e1f22 85%)}
+
+/* ---------- Set up your family (#/setup) ---------- */
+.setup .setup-steps{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:22px 0 0}
+.setup .setup-steps li{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:999px;background:var(--fill);color:var(--text2);font-size:14px}
+.setup .setup-steps li span{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--text3);display:inline-grid;place-items:center;font-size:11px}
+.setup .setup-steps li.done{color:var(--text)}
+.setup .setup-steps li.done span{background:var(--tint);border-color:var(--tint);color:#fff}
+.setup-card{background:var(--surface);border-radius:var(--r);padding:24px 26px;margin-top:18px}
+.setup-card h3{font-size:22px;margin:0 0 10px}
+.setup-card .ctas.left{justify-content:flex-start;margin-top:14px;gap:16px}
+.setup-how{padding-left:20px;margin:6px 0 14px;line-height:1.5}
+.setup-how li{margin:6px 0}
+.setup .dropzone{display:block;position:relative;border:2px dashed var(--sep);border-radius:14px;padding:22px;text-align:center;cursor:pointer;color:var(--text2);background:var(--fill)}
+.setup .dropzone:hover,.setup .dropzone:focus-within{border-color:var(--tint);color:var(--text)}
+.setup .dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.setup .muted.small,.setup small{font-size:13px;color:var(--text3)}
+.setup .setup-err{color:var(--red);font-weight:500}
+.setup .sheetcheck{margin-top:16px;padding:16px 18px;border-radius:12px;background:var(--fill)}
+.setup .problems{padding-left:20px;color:var(--text);line-height:1.45}
+.setup details{margin-top:8px}
+.setup details ul{padding-left:20px;color:var(--text2);line-height:1.45}
+.setup .input{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--sep);border-radius:11px;background:var(--bg);color:var(--text);margin:6px 0}
+.setup .field{display:block;margin:12px 0}
+.setup .field>span{display:block;font-weight:600;font-size:14px}
+.setup .pickpeople{list-style:none;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:8px}
+.setup-links{padding-left:20px;line-height:1.9}
+.setup-nudge{margin:18px 0 0}

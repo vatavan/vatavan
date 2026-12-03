@@ -11,7 +11,7 @@ import { hasUnseen } from '../lib/whatsnew';
 import { setHeritagePrefs, useHeritage } from './Heritage';
 import { SCRIPTS, TEXTILE, borderChoices, borderName, type Border, type Scripts } from '../lib/heritage';
 import { setMenuLang, useMenuLang, useT } from '../lib/menulang';
-import { FAMILY_DEFAULT, FESTIVAL_GROUPS, PACK_LIST, PACKS, setCommunity, setFestivals, useCommunityId, useFestivals, usePack, type CommunityId, type FestivalGroup } from '../lib/community';
+import { familyCommunity, FESTIVAL_GROUPS, PACK_LIST, PACKS, setCommunity, setFestivals, useCommunityId, useFestivals, usePack, type CommunityId, type FestivalGroup } from '../lib/community';
 
 /** Sign out and go back to the start, so the next person on a shared phone sees the sign-in page. */
 export function signOut(api: { signOut: () => Promise<void> }) {
@@ -91,6 +91,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
 
         {isSteward && <>
           <p className="navgroup">{t(isAdmin ? 'Admin' : 'Steward')}</p>
+          {isAdmin && link('#/setup', route.page === 'setup', I.tree, 'Set up your family')}
           {link('#/admin', route.page === 'admin', I.admin, isAdmin ? 'Admin' : 'Requests to join')}
           {isAdmin && link('#/devcenter', route.page === 'devcenter', I.dev, 'DevCenter')}
         </>}
@@ -200,7 +201,7 @@ function TraditionsRow() {
   return (<>
     <p className="themelabel">Traditions</p>
     <select className="themeselect" aria-label="Traditions" value={id} onChange={(e) => pick(e.target.value as CommunityId)}>
-      {PACK_LIST.map((p) => <option key={p.id} value={p.id}>{p.id === 'english' || p.native === p.name ? p.name : `${p.name} · ${p.native}`}{p.draft ? ' (first draft)' : ''}{p.id === FAMILY_DEFAULT ? ' (family default)' : ''}</option>)}
+      {PACK_LIST.map((p) => <option key={p.id} value={p.id}>{p.id === 'english' || p.native === p.name ? p.name : `${p.name} · ${p.native}`}{p.draft ? ' (first draft)' : ''}{p.id === familyCommunity() ? ' (family default)' : ''}</option>)}
     </select>
     <p className="note small">Family words (Chacha, Mausi, Athai…), menus and the calendar follow this. Only on this device.</p>
     <button className="tlink" onClick={() => setOpen(!open)}>{open ? 'Hide festival list' : 'Festivals in the calendar'}</button>

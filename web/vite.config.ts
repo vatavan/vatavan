@@ -69,8 +69,30 @@ function familySettings(): Plugin {
   };
 }
 
+// The family sheet template and a made-up sample, served from the site itself (Set up your family → Download the template).
+const TEMPLATES: Record<string, string> = {
+  'family-tree-template.xlsx': '../templates/family-tree-template.xlsx',
+  'sample-family.xlsx': '../templates/sample-family.xlsx',
+};
+function templates(): Plugin {
+  return {
+    name: 'family-templates',
+    generateBundle() {
+      for (const [name, path] of Object.entries(TEMPLATES))
+        this.emitFile({ type: 'asset', fileName: `templates/${name}`, source: readFileSync(new URL(path, import.meta.url)) });
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const m = /^\/templates\/([\w.-]+)$/.exec(req.url || '');
+        if (!m || !TEMPLATES[m[1]]) return next();
+        res.end(readFileSync(new URL(TEMPLATES[m[1]], import.meta.url)));
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), dropDemoData(), familySettings()],
+  plugins: [react(), dropDemoData(), familySettings(), templates()],
   build: { sourcemap: false },
   server: { fs: { allow: ['..'] } },
   test: { environment: 'node' },

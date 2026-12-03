@@ -138,6 +138,8 @@ export interface FamilyInfo {
   /** 0019: welcome message sent from an admin's account to everyone who joins; {name} = their first name */
   welcome_dm_on?: boolean; welcome_dm?: string | null; welcome_dm_from?: string | null;
   gothram: string | null; sutram: string | null; vedam: string | null; kuladeivam: string | null;
+  /** 0057: the family's traditions, menu language and look for everyone who hasn't chosen their own */
+  community?: string | null; menu_lang?: string | null; theme?: string | null;
   updated_at?: string;
 }
 export interface Photo { id: string; path: string; caption: string | null; taken_year: number | null; uploaded_by: string; created_at: string }

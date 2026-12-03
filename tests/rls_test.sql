@@ -1476,4 +1476,37 @@ select t.ok((select awaiting_first_admin()) = true, 'a site with no active membe
 rollback;
 select t.as_user('00000000-0000-0000-0000-00000000000d');
 
+-- ---------------------------------------------------------------- 0057 setting up from the site
+reset role;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000a');   -- Asha, a member
+select t.refused($$select import_family('{"persons":[{"id":"N1","given_name":"New"}]}')$$, 'only an admin can import the family sheet');
+select t.refused($$select link_me('GM')$$, 'only an admin can say which person they are here');
+select t.refused($$update family_info set community = 'tamil'$$, 'members can''t change the family''s traditions');
+select t.as_user('00000000-0000-0000-0000-00000000000b');   -- an admin (made admin above, 2-step clock just restarted)
+select t.refused($$select import_family('{"persons":[{"id":"N1","given_name":"New"}]}')$$, 'once relatives have joined, the sheet can''t be imported again');
+reset role;
+begin;
+set local session_replication_role = replica;
+update members set person_id = null where role <> 'admin';   -- a brand-new site: nobody but the admin yet
+set local session_replication_role = origin;
+set local role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select t.ok((select (import_family('{"persons":[{"id":"N1","given_name":"Nila","gender":"f","birth_year":1990,"is_living":true,"sort_key":"1990.001"},{"id":"N2","given_name":"Neel","gender":"m","is_living":true}],"links":[{"child_id":"N2","parent_id":"N1"}],"partners":[],"fields":[{"person_id":"N1","field":"city","value":"Pune","visibility":"family"},{"person_id":"N1","field":"phone","value":"+91 1","visibility":"family"}]}')->>'people')::int = 2), 'an admin imports the family sheet while nobody else has joined');
+select t.ok((select count(*) from parent_links where child_id = 'N2' and parent_id = 'N1') = 1, 'the sheet''s parents come in too');
+select t.ok((select count(*) from profile_fields where person_id = 'N1' and field = 'phone') = 0, 'phone numbers are never imported, even if the sheet sends one');
+select t.refused($$select import_family('{"persons":[{"id":"N3","given_name":"Bad","sort_key":"19900514"}]}')$$, 'the import still can''t put a full birth date in the tree');
+rollback;
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+set role authenticated;
+select t.refused($$select link_me('A')$$, 'an admin can''t claim someone who has joined');
+select t.refused($$select link_me('G')$$, 'an admin can''t claim someone who has passed away');
+update family_info set community = 'tamil', theme = 'peacock';
+select t.ok((select community = 'tamil' and theme = 'peacock' from family_info), 'an admin sets the family''s traditions and look');
+select t.refused($$update family_info set community = 'klingon'$$, 'only traditions we have can be saved');
+select t.refused($$update family_info set theme = 'neon'$$, 'only looks we have can be saved');
+update family_info set community = null, theme = null;
+reset role;
+select t.as_user('00000000-0000-0000-0000-00000000000d');
+
 \echo ALL PRIVACY TESTS PASSED

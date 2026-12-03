@@ -9,6 +9,14 @@ export interface Release { date: string; title: string; notes: Note[] }
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-03',
+    title: 'Set up your family, from the website',
+    notes: [
+      { icon: '🌳', text: 'Admins: **Set up your family** in the menu. Download the family sheet, fill it in and upload it: the tree is built for you after a quick check.', link: '#/setup' },
+      { icon: '🎨', text: 'Admins can now choose the family’s traditions, menu language and colours for everyone. Anyone can still pick their own under Theme.' },
+    ],
+  },
+  {
     date: '2026-11-26',
     title: 'Your traditions, your language.',
     notes: [

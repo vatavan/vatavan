@@ -72,6 +72,7 @@ export function crumbsFor(route: Route, ctx: CrumbContext): Crumb[] {
       : trail({ label: 'DevCenter' });
     case 'whatsnew': return trail({ label: 'What’s New!' });
     case 'child': return trail({ label: 'Waiting for a parent' });
+    case 'setup': return trail({ label: 'Set up your family' });
   }
 }
 

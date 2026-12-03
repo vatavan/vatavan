@@ -1,6 +1,7 @@
 // Setup wizard. Runs entirely in the browser: the page's CSP refuses connections to any other site,
 // the family sheet is read in memory and never stored, and only the settings and ticks are kept
 // (in this browser's localStorage) so a refresh doesn't lose them.
+import { profileMenu } from './profile.js';
 import { rowsToRecords } from '../../scripts/lib/sheet.mjs';
 import { toSQL } from '../../scripts/lib/sql.mjs';
 import { checkConfig, applyToWrangler, COMMUNITIES } from '../../scripts/lib/config.mjs';
@@ -128,9 +129,7 @@ function render() {
         h('a', { href: '/privacy.html' }, 'Privacy'),
         h('a', { href: '/terms.html' }, 'Terms'),
         ['', 'privacy', 'terms', 'notfound'].includes(page) ? h('button', { class: 'btn small', onclick: () => go(signedUp() ? nextPage() : 'signup') }, signedUp() ? 'Continue' : 'Set up your family') : null,
-        signedUp() ? h('span', { class: 'who' },
-          me()?.name ? h('span', { class: 'whoname', title: me()?.email || '' }, me().name.split(' ')[0]) : null,
-          h('button', { class: 'btn small ghost', onclick: () => { signOut(); go('', 'You’re signed out on this computer.'); } }, 'Sign out')) : null)),
+        signedUp() ? profileMenu(go) : null)),
     wizard ? h('div', { class: 'wizhead' },
       h('h1', {}, 'Set up your family website.'),
       h('p', { class: 'lead' }, `Four steps${me()?.name ? ', ' + me().name.split(' ')[0] : ''}. Your family sheet is checked here, on this computer, and never sent anywhere.`),

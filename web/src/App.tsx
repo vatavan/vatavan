@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { applyPageLang, usePagesOn } from './lib/i18n/pages';
-import { useMenuLang } from './lib/menulang';
+import { setFamilyMenuLang, useMenuLang } from './lib/menulang';
+import { setFamilyCommunity } from './lib/community';
 import { FAMILY } from './lib/site';
 import { TwoStepBanner } from './components/TwoStep';
 import { countVisit, listenForOpens, refreshSubscription } from './lib/push';
@@ -21,6 +22,7 @@ import { Admin } from './pages/Admin';
 import { Help } from './pages/Help';
 import { DevCenter } from './pages/DevCenter';
 import { WhatsNew } from './pages/WhatsNew';
+import { Setup } from './pages/Setup';
 import { Photos } from './pages/Photos';
 import { Tree } from './pages/Tree';
 import { Talk } from './pages/Talk';
@@ -32,7 +34,7 @@ import { Bell } from './components/Bell';
 import { ChatButton, OnlineButton } from './components/Online';
 import { PresenceProvider } from './lib/presence';
 import { Chat } from './pages/Chat';
-import { applyMode, applyTheme } from './lib/theme';
+import { applyMode, applyTheme, setFamilyTheme } from './lib/theme';
 import { Loading, Login, NotConfigured, NotInvited } from './pages/Gate';
 import { pinShell } from './lib/scroll';
 import { GetTheApp } from './components/GetTheApp';
@@ -109,6 +111,9 @@ function Shell({ email }: { email: string }) {
     setAskConsent(true);
   }, [myId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the family's traditions, menu language and look (Set up your family), for everyone who hasn't chosen their own
+  useEffect(() => { if (snap.info) { setFamilyCommunity(snap.info.community); setFamilyMenuLang(snap.info.menu_lang); setFamilyTheme(snap.info.theme); } },
+    [snap.info?.community, snap.info?.menu_lang, snap.info?.theme]); // eslint-disable-line react-hooks/exhaustive-deps
   // the colour theme follows the person across devices
   useEffect(() => { if (snap.prefs.theme) applyTheme(snap.prefs.theme); }, [snap.prefs.theme]);
   useEffect(() => { if (snap.prefs.mode) applyMode(snap.prefs.mode); }, [snap.prefs.mode]);
@@ -171,6 +176,7 @@ function Shell({ email }: { email: string }) {
           {route.page === 'devcenter' && <DevCenter id={route.id} />}
           {route.page === 'whatsnew' && <WhatsNew />}
           {route.page === 'child' && <ChildApprovals />}
+          {route.page === 'setup' && <Setup />}
           {route.page === 'photos' && <Photos openId={route.id} />}
           {route.page === 'calendar' && <Calendar key={route.at || 'now'} at={route.at} />}
           {route.page === 'talk' && <Talk threadId={route.id} />}

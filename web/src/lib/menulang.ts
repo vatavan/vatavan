@@ -12,8 +12,15 @@ const KEY = 'fam-menu-lang';
 const EVT = 'fam-menu-lang';
 const known = (l: string | null): l is string => !!l && (l === 'en' || l in MENUS);
 
+/** the admin's choice for the whole family (family_info.menu_lang), remembered on this device */
+const FAMKEY = 'fam-family-menu';
 export function savedMenuLang(): MenuLang {
-  try { const v = localStorage.getItem(KEY); return known(v) ? v : 'en'; } catch { return 'en'; }
+  try { const v = localStorage.getItem(KEY); if (known(v)) return v; const f = localStorage.getItem(FAMKEY); return known(f) ? f : 'en'; } catch { return 'en'; }
+}
+export function setFamilyMenuLang(l: string | null | undefined) {
+  try { if (known(l ?? null) && l !== 'en') localStorage.setItem(FAMKEY, l!); else localStorage.removeItem(FAMKEY); } catch { /* storage off */ }
+  if (typeof document !== 'undefined') document.documentElement.dataset.menu = savedMenuLang();
+  if (typeof dispatchEvent !== 'undefined') dispatchEvent(new Event(EVT));
 }
 export function setMenuLang(l: MenuLang) {
   if (!known(l)) l = 'en';

@@ -15,6 +15,6 @@ applyTextSize(savedTextSize());
 document.documentElement.dataset.menu = savedMenuLang();
 // an elder's invitation link: larger text (and Tamil menus if asked) on their phone
 applyElderLink();
-applyTheme(savedTheme());
+applyTheme(savedTheme(), false);
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

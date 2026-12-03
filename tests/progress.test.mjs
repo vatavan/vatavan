@@ -59,3 +59,14 @@ test('each stage shows its own progress', async () => {
   assert.equal(q[1].state, 'now'); assert.equal(q[1].done, 0);
   assert.ok(stageParts(progressView({ ...base, status: 'ready', step: RUN_STEPS }, now), RUN_STEPS).every((p) => p.state === 'done'));
 });
+
+// ---- the profile menu's plan line (wizard/src/profile.js) ----
+import { planLine } from '../wizard/src/profile.js';
+test('the profile menu says where the plan stands, in plain words', () => {
+  const now = new Date('2026-12-03T10:00:00+05:30').getTime();
+  assert.equal(planLine(null, now).plan, 'No website yet');
+  assert.equal(planLine({ status: 'queued' }, now).plan, 'Free trial');
+  const live = planLine({ status: 'ready', trial_ends_at: '2026-12-10T10:00:00+05:30' }, now);
+  assert.equal(live.plan, 'Free trial'); assert.match(live.detail, /^7 days left, until Thu, 10 Dec/);
+  assert.equal(planLine({ status: 'ready', trial_ends_at: '2026-12-01T10:00:00+05:30' }, now).plan, 'Trial ended');
+});
