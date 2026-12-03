@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 
 const env = process.env;
 // the build job proves itself with GitHub's identity token (or PROVISION_TOKEN if set), so no password is listed here
+export const FAMILY_CONFIG = process.env.RUNNER_TEMP ? `${process.env.RUNNER_TEMP}/family.config.json` : 'family.config.json';
 export const NEEDS = ['SUPABASE_ACCESS_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'RESEND_API_KEY', 'REMINDER_EMAIL'];
 const fn = env.VATAVAN_FUNCTION_URL || 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan';
 const out = (k, v) => { if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${k}=${v}\n`); console.log(`${k}=${v}`); };
@@ -48,7 +49,8 @@ async function claim() {
   const { family: f, run_token: runToken } = await r.json();
   if (!f) { console.log('No family is waiting.'); return out('found', 'false'); }
   for (const v of [f.admin_email, f.admin_name, f.family_name, ...String(f.admin_name || '').split(/\s+/)]) if (v && v.length > 2) mask(v);
-  writeFileSync('site.config.json', JSON.stringify(familyConfig(JSON.parse(readFileSync('site.config.json', 'utf8')), f), null, 2) + '\n');
+  // the family's settings wait beside the repo until the code has been tested on the sample settings (provision.yml)
+  writeFileSync(FAMILY_CONFIG, JSON.stringify(familyConfig(JSON.parse(readFileSync('site.config.json', 'utf8')), f), null, 2) + '\n');
   setEnv('VATAVAN_SLUG', f.slug);
   setEnv('VATAVAN_ADMIN_EMAIL', f.admin_email);
   mask(runToken); setEnv('VATAVAN_PROGRESS_TOKEN', runToken || '');   // this run's pass for reporting progress

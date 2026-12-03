@@ -123,6 +123,10 @@ export async function setup(io, { seed } = {}) {
   const rs = env.RESEND_API_KEY ? client(io, 'Resend', 'https://api.resend.com', env.RESEND_API_KEY) : null;
   let toml = io.read('reminders/wrangler.toml');
   if (hosted) toml = toml.replace(/^name = "[^"]*"/m, `name = "${names.project}"`);
+  // hosted builds test the code once on the sample settings first (provision.yml); the family's own settings would fail
+  // tests that compare against the sample family, so the deploy-time test run is left out here (the toml is never committed)
+  const tested = hosted && env.VATAVAN_TESTED === '1';
+  if (tested) toml = toml.replace(/^\[build\]\ncommand = "npm test"\n?/m, '');
   const worker = workerName(toml);
   const projectName = hosted ? names.project : cfg.familyName;
 
@@ -309,7 +313,9 @@ export async function setup(io, { seed } = {}) {
   }
   run('npm', ['ci', '--no-audit', '--no-fund'], { cwd: 'web' });
   // hosted: all three sign-in buttons (they all finish through the shared sign-in)
-  run('npm', ['run', 'build'], { cwd: 'web', env: hosted && env.VATAVAN_AUTH_BROKER ? { VITE_SIGNIN_PROVIDERS: 'google,azure,custom:yahoo' } : {} });
+  const webEnv = hosted && env.VATAVAN_AUTH_BROKER ? { VITE_SIGNIN_PROVIDERS: 'google,azure,custom:yahoo' } : {};
+  if (tested) { run('npx', ['tsc', '--noEmit'], { cwd: 'web' }); run('npx', ['vite', 'build'], { cwd: 'web', env: webEnv }); }   // vite.config.ts still refuses demo data
+  else run('npm', ['run', 'build'], { cwd: 'web', env: webEnv });
   run('npx', ['wrangler', 'pages', 'deploy', '../web/dist', '--project-name', pages, '--branch', 'main', '--commit-dirty=true'], { cwd: 'reminders', env: cfEnv });
   if (!free) {
     const doms = (await cf('GET', `/accounts/${acct}/pages/projects/${pages}/domains`)) || [];
