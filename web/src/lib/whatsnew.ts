@@ -14,6 +14,7 @@ export const RELEASES: Release[] = [
     notes: [
       { icon: '🌳', text: 'Admins: **Set up your family** in the menu. Download the family sheet, fill it in and upload it: the tree is built for you after a quick check.', link: '#/setup' },
       { icon: '🎨', text: 'Admins can now choose the family’s traditions, menu language and colours for everyone. Anyone can still pick their own under Theme.' },
+      { icon: '🧭', text: 'A quick tour on your first visit shows where everything is. Take it again any time from **Help & FAQ**.', link: '#/help' },
     ],
   },
   {

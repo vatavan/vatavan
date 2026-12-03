@@ -1,3 +1,4 @@
+import { startTour } from '../components/Tour';
 import { useEffect, useMemo, useState } from 'react';
 import { ADMIN } from '../lib/site';
 import { useStore } from '../lib/store';
@@ -22,6 +23,7 @@ export function Help({ section }: { section?: string }) {
         <p className="eyebrow">Help</p>
         <h2 className="headline">How can we help?</h2>
         <p className="subhead">Short answers to the questions the family asks most. Look for the <span className="helpbtn inline" aria-hidden="true">?</span> next to each page’s title for help right where you are.</p>
+        <p><button className="pill small" onClick={startTour}>Take the tour</button></p>
         <input className="helpsearch" type="search" placeholder="Search, e.g. “change my name”, “photo”, “wedding”" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search help" />
       </section>
       {!q && <nav className="chips helpnav" aria-label="Help topics">{groups.map(([s]) => <a key={s} className="chip" href={`#/help/${s}`} onClick={() => { if (section === s) show(s); }}>{SECTION_LABEL[s]}</a>)}</nav>}

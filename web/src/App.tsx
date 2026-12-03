@@ -5,6 +5,7 @@ import { setFamilyCommunity } from './lib/community';
 import { FAMILY } from './lib/site';
 import { TwoStepBanner } from './components/TwoStep';
 import { PlanBanner } from './components/PlanBanner';
+import { Tour } from './components/Tour';
 import { countVisit, listenForOpens, refreshSubscription } from './lib/push';
 import type { Api } from './lib/api';
 import { friendly } from './lib/api';
@@ -189,6 +190,7 @@ function Shell({ email }: { email: string }) {
       <footer><span className="lockline">🔒 Secure HTTPS connection</span> · Private to invited family · <a href="#/privacy">My privacy</a> · <PrivacyLink /></footer>
       {askConsent && myId && <ConsentSheet id={myId} relation="self" onClose={() => setAskConsent(false)} />}
       {!askConsent && <GetTheApp />}
+      {!askConsent && <Tour auto={!!snap.me && route.page === 'home'} />}
     </>
   );
 }

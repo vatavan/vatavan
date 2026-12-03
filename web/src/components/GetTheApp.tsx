@@ -74,7 +74,7 @@ export function GetTheApp() {
       return;
     }
     if (!shouldAskForApp(p)) return;
-    const t = setTimeout(() => { if (!document.querySelector('.modal.on')) { askedForApp(); setMode('ask'); } }, 3500);   // a moment after the page loads, never over another sheet
+    const t = setTimeout(() => { if (!document.querySelector('.modal.on, .tour')) { askedForApp(); setMode('ask'); } }, 3500);   // a moment after the page loads, never over another sheet
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
