@@ -6,7 +6,7 @@ interface Limiter { limit(o: { key: string }): Promise<{ success: boolean }> }
 // Cloudflare rate limits (wrangler.toml [[ratelimits]]), per visitor address and kept across all of Cloudflare's machines:
 // FORM_LIMIT for sign-ups, addresses, "build our website", sign-in starts and admin; READ_LIMIT for everything else.
 interface Env extends OAuthEnv { FUNCTION_URL?: string; FORM_LIMIT?: Limiter; READ_LIMIT?: Limiter }
-const FORMS = new Set(['/signup', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/address', '/family/start']);
+const FORMS = new Set(['/signup', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/address', '/family/start', '/billing/subscribe', '/billing/cancel']);
 async function tooMany(env: Env, req: Request, path: string): Promise<boolean> {
   const ip = req.headers.get('cf-connecting-ip') || 'unknown';
   const form = FORMS.has(path) || path.endsWith('/start');
@@ -20,7 +20,7 @@ const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vata
 const SECURITY: Record<string, string> = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cache-control': 'no-store',
   'x-frame-options': 'DENY', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" };
 const ALLOWED = new Set(['https://vatavan.com', 'https://www.vatavan.com', 'http://localhost:4179', 'http://localhost:5173']);
-const PATHS = new Set(['/view', '/signup', '/step', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/address', '/family/start', '/family/status']);   // /provision/next and /progress are not public: the build job calls the function directly
+const PATHS = new Set(['/view', '/signup', '/step', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/address', '/family/start', '/family/status', '/family/standing', '/billing/subscribe', '/billing/confirm', '/billing/cancel']);   // Razorpay's webhook goes to the function directly; /provision/next and /progress are not public: the build job calls the function directly
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {

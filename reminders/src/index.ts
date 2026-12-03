@@ -22,6 +22,7 @@
  *   CALLMEBOT_PHONE       optional: admin's WhatsApp number with country code
  *   CALLMEBOT_APIKEY      optional: the key CallMeBot sends on WhatsApp
  */
+import { standing } from './standing';
 import { proxyToken, serverHeaders } from './keys';
 import { emailReady } from './mail';
 import { dailyMessages, monthlyMessage, todayIST, ymd, type FeedRow } from './messages';
@@ -42,6 +43,8 @@ import { dailyPushes } from './pushjobs';
 import { layout } from './brand';
 
 export interface Env extends LimitEnv {
+  /** hosted sites: Vatavan's address (shared sign-in, plan standing) */
+  AUTH_BROKER?: string;
   /** hosted sites: one every-minute trigger runs all three jobs by the clock (Cloudflare allows 250 triggers per account) */
   ONE_CRON?: string;
   SUPABASE_URL: string;
@@ -360,6 +363,7 @@ export default {
     if (u.hostname === PROXY_HOST && !u.pathname.startsWith('/ops/')) {
       if (u.pathname.startsWith('/oauth/')) return oauth(req, env);
       if (u.pathname.startsWith('/ai/')) return ai(req, env);
+      if (u.pathname === '/standing') return standing(req, env);
       const stopped = await checkApi(req, env);
       if (stopped) { ctx?.waitUntil(noteStopped(env, stopped, req)); return tooMany(req.headers.get('origin')); }
       return proxy(req, env.SUPABASE_URL, await proxyToken(env.SUPABASE_SERVICE_KEY));

@@ -4,6 +4,7 @@ import { setFamilyMenuLang, useMenuLang } from './lib/menulang';
 import { setFamilyCommunity } from './lib/community';
 import { FAMILY } from './lib/site';
 import { TwoStepBanner } from './components/TwoStep';
+import { PlanBanner } from './components/PlanBanner';
 import { countVisit, listenForOpens, refreshSubscription } from './lib/push';
 import type { Api } from './lib/api';
 import { friendly } from './lib/api';
@@ -164,6 +165,7 @@ function Shell({ email }: { email: string }) {
           <KolamBackground />
           <Breadcrumbs route={route} />
           <TwoStepBanner />
+          <PlanBanner />
           {route.page !== 'chat' && <Thoranam />}
           {route.page !== 'chat' && <PageNames route={route} />}
           {route.page === 'home' && <Home />}
