@@ -1,10 +1,6 @@
 import type { Api } from './api';
-import type { Consent, DevDoc, DmMessage, Invitation, LogEntry, Member, Post, ProfileField, Reaction, Snapshot, Theme } from './types';
+import type { Consent, DmMessage, Invitation, LogEntry, Member, Post, ProfileField, Reaction, Snapshot, Theme } from './types';
 import { mentionIds } from './richtext';
-
-let devDocs: DevDoc[] = [
-  { id: 'operations', title: 'Operations', sort: 1, updated_at: '2026-11-15T00:00:00Z', body: '## At a glance\n\nThis is the **demo** DevCenter. On the real site admins see the operations handbook here.\n\n| Check | How often |\n| --- | --- |\n| Website | Every 10 min |\n| Database | Every 10 min |\n\n- [x] Backups run nightly\n- [ ] Review admins every 6 months\n\nRun `npm test` before pushing.' },
-];
 
 /**
  * A preview backend that keeps everything in memory, for trying the site
@@ -101,8 +97,6 @@ export function demoApi(): Api {
     async addTag(photo_id, person_id) { const s = await data(); s.tags.push({ photo_id, person_id, status: 'approved', tagged_by: DEMO_USER, created_at: new Date().toISOString(), decided_at: null }); },
     async decideTag(photoId, personId, status) { const s = await data(); s.tags = s.tags.map((t) => (t.photo_id === photoId && t.person_id === personId ? { ...t, status } : t)); },
     async removeTag(photoId, personId) { const s = await data(); s.tags = s.tags.filter((t) => !(t.photo_id === photoId && t.person_id === personId)); },
-    async listDevDocs() { return [...devDocs].sort((a, b) => a.sort - b.sort); },
-    async saveDevDoc(doc) { devDocs = [...devDocs.filter((d) => d.id !== doc.id), { ...doc, updated_at: new Date().toISOString() }]; },
     async importFamily(r) { return { people: r.persons.length, links: r.links.length, couples: r.partners.length, details: r.fields.length }; },
     async linkMe() {},
     async saveFamilyInfo(patch) { const s = await data(); s.info = { ...s.info!, ...patch }; },

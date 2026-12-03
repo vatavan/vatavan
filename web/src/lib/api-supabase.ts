@@ -255,8 +255,6 @@ export function supabaseApi(): Api {
     },
     async removeTag(photoId, personId) { must(await sb.from('photo_tags').delete().eq('photo_id', photoId).eq('person_id', personId)); },
 
-    async listDevDocs() { return must(await sb.from('dev_docs').select('id,title,body,sort,updated_at').order('sort')) ?? []; },
-    async saveDevDoc(doc) { must(await sb.from('dev_docs').upsert(doc)); },
     async importFamily(records) { return must(await sb.rpc('import_family', { records })) as { people: number; links: number; couples: number; details: number }; },
     async linkMe(personId) { must(await sb.rpc('link_me', { p: personId })); },
     async saveFamilyInfo(patch) { must(await sb.from('family_info').update(patch).eq('id', true)); },

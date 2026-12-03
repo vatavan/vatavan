@@ -1448,17 +1448,7 @@ button.unread .cl-last{color:var(--text);font-weight:600}
 .rel-try{color:var(--link);white-space:nowrap;font-size:14px}
 .navnew{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--blue)}
 
-/* ---------- DevCenter ---------- */
-.devtabs{justify-content:center;margin:18px 0 6px}
-.devgrid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:start}
-.devgrid:not(:has(.devtoc)){grid-template-columns:minmax(0,1fr)}
-.devtoc{position:sticky;top:80px;display:flex;flex-direction:column;gap:6px;font-size:14px;padding-top:24px}
-.devtoc b{color:var(--text2);font-weight:600;margin-bottom:4px}
-.devtoc a{color:var(--link);text-decoration:none}
-.devmeta{display:flex;gap:8px;align-items:center;color:var(--text2);font-size:13px;flex-wrap:wrap}
-.devbody{font-size:15px;line-height:1.55}
-.devbody h4{scroll-margin-top:80px}
-.devbody code,.devedit code,.dev-hits code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--fill);border-radius:6px;padding:1px 5px;word-break:break-word}
+/* ---------- long formatted text (RichText extended) ---------- */
 .rtable{overflow-x:auto;margin:0 0 1em;border:1px solid var(--sep);border-radius:12px}
 .rtable table{border-collapse:collapse;width:100%;font-size:14px}
 .rtable th,.rtable td{text-align:left;vertical-align:top;padding:8px 10px;border-top:1px solid var(--sep)}
@@ -1466,17 +1456,6 @@ button.unread .cl-last{color:var(--text);font-weight:600}
 .rich ul.checklist{list-style:none;padding-left:0}
 .rich li.done{color:var(--text2)}
 .rich .tick{display:inline-block;width:1.3em}
-.dev-hits{list-style:none;padding:0;margin:0}
-.dev-hits a{display:block;padding:10px 0;border-top:1px solid var(--sep);color:var(--text);text-decoration:none}
-.dev-hits b{display:block;font-size:13px;color:var(--link);font-weight:600}
-.dev-hits span{font-size:14px;color:var(--text2)}
-.devfields{display:grid;grid-template-columns:2fr 2fr 1fr;gap:12px;margin-bottom:10px}
-.devfields label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text2)}
-.devfields input,.devtext{font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--sep2);background:var(--surface);color:var(--text)}
-.devtext{width:100%;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5}
-.devtoggle{display:flex;gap:8px;margin:10px 0}
-.devedit .sheet-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
-@media (max-width:820px){.devgrid{grid-template-columns:minmax(0,1fr)}.devtoc{display:none}.devfields{grid-template-columns:1fr}}
 
 /* ---------- breadcrumbs: "you are here" + Back ---------- */
 main{--crumb-h:0px}
@@ -1587,13 +1566,13 @@ html[data-mode=dark][data-theme=aurora] body{background:#070a16}
 
 /* ================= design styles inspired by the libraries in the design stack (0027) ================= */
 /* cards these styles reshape */
-/* .bento .tile .gen .fact .story .nudge .gap-card .cando-card .level .treecard .mecard .opener .calday .release .devdoc .pcard-privacy */
+/* .bento .tile .gen .fact .story .nudge .gap-card .cando-card .level .treecard .mecard .opener .calday .release .pcard-privacy */
 
 /* ---------- Clean (shadcn/ui): zinc neutrals, hairline borders, no shadows, small radius ---------- */
 [data-theme=clean]{--bg:#ffffff;--surface:#ffffff;--surface2:#fafafa;--fill:#f4f4f5;--fill2:#e4e4e7;--text:#09090b;--text2:#52525b;--text3:#71717a;
   --sep:#e4e4e7;--sep2:#d4d4d8;--blue:#18181b;--blue-h:#27272a;--link:#18181b;--tint:#f4f4f5;--accent2:#71717a;--nav:rgba(255,255,255,.88);--r:12px;--on-accent:#fafafa;
   --shadow:none;--shadow-h:0 1px 2px rgba(0,0,0,.05)}
-[data-theme=clean] :is(.bento,.tile,.gen,.fact,.story,.nudge,.gap-card,.cando-card,.level,.treecard,.mecard,.opener,.calday,.release,.devdoc,.pcard-privacy){border-radius:12px;box-shadow:none;border:1px solid var(--sep)}
+[data-theme=clean] :is(.bento,.tile,.gen,.fact,.story,.nudge,.gap-card,.cando-card,.level,.treecard,.mecard,.opener,.calday,.release,.pcard-privacy){border-radius:12px;box-shadow:none;border:1px solid var(--sep)}
 [data-theme=clean] .bento{background:var(--surface);animation:none}
 [data-theme=clean] .bento:hover{transform:none;box-shadow:0 1px 3px rgba(0,0,0,.06);border-color:var(--sep2)}
 [data-theme=clean] .bento::before{display:none}
@@ -1610,7 +1589,7 @@ html[data-mode=dark][data-theme=aurora] body{background:#070a16}
   --blue:#7c3aed;--blue-h:#8b5cf6;--link:#6d28d9;--tint:rgba(124,58,237,.08);--accent2:#06b6d4;--nav:rgba(250,250,250,.75);--sep:rgba(0,0,0,.08);
   --dot:rgba(0,0,0,.08);--glow:rgba(124,58,237,.18);--edge:rgba(124,58,237,.45);--head1:#0a0a0a;--head2:#6b6b6b}
 [data-theme=spotlight] body{background:radial-gradient(ellipse 80% 50% at 50% -10%,var(--glow),transparent 70%),radial-gradient(var(--dot) 1px,transparent 1px) 0 0/22px 22px,var(--bg) fixed}
-[data-theme=spotlight] :is(.bento,.tile,.gen,.fact,.story,.nudge,.gap-card,.cando-card,.level,.treecard,.mecard,.opener,.calday,.release,.devdoc,.pcard-privacy){box-shadow:inset 0 0 0 1px var(--sep);transition:box-shadow .25s ease-out,transform .25s ease-out}
+[data-theme=spotlight] :is(.bento,.tile,.gen,.fact,.story,.nudge,.gap-card,.cando-card,.level,.treecard,.mecard,.opener,.calday,.release,.pcard-privacy){box-shadow:inset 0 0 0 1px var(--sep);transition:box-shadow .25s ease-out,transform .25s ease-out}
 [data-theme=spotlight] :is(.bento,.tile,.release,.mecard,.opener):hover{box-shadow:inset 0 0 0 1px var(--edge),0 0 32px -8px var(--edge)}
 [data-theme=spotlight] .bento{background:var(--surface)}
 [data-theme=spotlight] .headline{background:linear-gradient(180deg,var(--head1) 20%,var(--head2));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -1624,7 +1603,7 @@ html[data-mode=dark][data-theme=aurora] body{background:#070a16}
 [data-theme=playful]{--bg:#fff7ed;--surface:#ffffff;--surface2:#fffaf3;--fill:#ffedd5;--fill2:#fed7aa;--text:#1c1917;--text2:#57534e;--text3:#78716c;
   --blue:#f97316;--blue-h:#fb8a3c;--link:#c2410c;--tint:rgba(249,115,22,.12);--accent2:#ec4899;--nav:rgba(255,247,237,.88);--sep:rgba(28,25,23,.12);
   --ink:#1c1917;--pop:#1c1917;--r:22px}
-[data-theme=playful] :is(.bento,.tile,.gen,.fact,.story,.nudge,.gap-card,.cando-card,.level,.treecard,.mecard,.opener,.calday,.release,.devdoc,.pcard-privacy){border:2px solid var(--ink);box-shadow:5px 5px 0 var(--pop);border-radius:var(--r)}
+[data-theme=playful] :is(.bento,.tile,.gen,.fact,.story,.nudge,.gap-card,.cando-card,.level,.treecard,.mecard,.opener,.calday,.release,.pcard-privacy){border:2px solid var(--ink);box-shadow:5px 5px 0 var(--pop);border-radius:var(--r)}
 [data-theme=playful] :is(.bento,.tile,.release,.mecard,.opener){transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .35s cubic-bezier(.34,1.56,.64,1)}
 [data-theme=playful] :is(.bento,.tile,.release,.mecard,.opener):hover{transform:translate(-3px,-3px) rotate(-.4deg);box-shadow:8px 8px 0 var(--pop)}
 [data-theme=playful] :is(.btn.primary,.pill:not(.ghost)){background:var(--blue);color:#fff;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--pop);transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}

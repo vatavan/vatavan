@@ -8,7 +8,7 @@ import { Fragment, type ReactNode } from 'react';
  *   ## Heading   ### Subheading   - bullet   1. numbered   > quote
  *   A blank line starts a new paragraph.
  *   ![caption](photo:UUID) on its own line shows a photo from Photos (Talk only; `photo` renders it).
- *   `extended` (DevCenter only) adds: `code`, | tables |, - [ ] / - [x] checklists, \_ escapes.
+ *   `extended` (long admin-written pages) adds: `code`, | tables |, - [ ] / - [x] checklists, \_ escapes.
  */
 export function inline(text: string, key = 'i', ext = false): ReactNode[] {
   if (ext) {
@@ -119,7 +119,7 @@ export function RichText({ text, className, extended = false, photo }: { text: s
   return <div className={`rich ${className || ''}`} translate="no">{blocks}</div>;
 }
 
-/** Anchor id for a heading (DevCenter's contents list). */
+/** Anchor id for a heading (a contents list). */
 export const slug = (s: string) => 'h-' + s.toLowerCase().replace(/[`*_\\]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
 /** Wrap or prefix the selected text in a textarea; returns the new value and selection. */

@@ -18,9 +18,6 @@ export const ADMIN_TAB_LABEL: Record<string, string> = {
   requests: 'Requests to join', invite: 'Invitations', missing: 'No email yet', members: 'Members & roles',
   messages: 'Messages', deletions: 'Deletion requests', audit: 'Recent changes',
 };
-export const DEV_SECTION_LABEL: Record<string, string> = {
-  operations: 'Operations', build: 'How each feature is built', security: 'Security, privacy and law', vapt: 'Security review (VAPT)',
-};
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const short = (s: string, n = 40) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
 const humanize = (id: string) => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -67,9 +64,6 @@ export function crumbsFor(route: Route, ctx: CrumbContext): Crumb[] {
       const tab = route.tab && ADMIN_TAB_LABEL[route.tab];
       return tab && tab !== root ? trail({ label: root, href: '#/admin' }, { label: tab }) : trail({ label: root });
     }
-    case 'devcenter': return route.id
-      ? trail({ label: 'DevCenter', href: '#/devcenter' }, { label: DEV_SECTION_LABEL[route.id] ?? humanize(route.id) })
-      : trail({ label: 'DevCenter' });
     case 'whatsnew': return trail({ label: 'What’s New!' });
     case 'child': return trail({ label: 'Waiting for a parent' });
     case 'setup': return trail({ label: 'Set up your family' });

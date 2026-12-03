@@ -9,7 +9,7 @@ const labels = (hash: string, c = ctx) => at(hash, c).map((x) => x.label);
 describe('breadcrumbs', () => {
   it('Home has no trail', () => { expect(at('#/')).toEqual([]); });
   it('every other page starts at Home and ends on the page, unlinked', () => {
-    for (const h of ['#/tree', '#/p/P1', '#/related', '#/privacy', '#/photos', '#/talk', '#/chat', '#/calendar', '#/help', '#/admin', '#/devcenter', '#/whats-new']) {
+    for (const h of ['#/tree', '#/p/P1', '#/related', '#/privacy', '#/photos', '#/talk', '#/chat', '#/calendar', '#/help', '#/admin', '#/setup', '#/whats-new']) {
       const c = at(h);
       expect(c[0]).toEqual({ label: 'Home', href: '#/' });
       expect(c[c.length - 1].href).toBeUndefined();
@@ -22,7 +22,6 @@ describe('breadcrumbs', () => {
     expect(at('#/calendar/2026-11-15')[2].href).toBe('#/calendar/2026-11');
     expect(labels('#/help/invite')).toEqual(['Home', 'Help & FAQ', 'Inviting relatives']);
     expect(labels('#/admin/members')).toEqual(['Home', 'Admin', 'Members & roles']);
-    expect(labels('#/devcenter/vapt')).toEqual(['Home', 'DevCenter', 'Security review (VAPT)']);
   });
   it('stewards see their own page name, and unknown ids get a plain fallback', () => {
     expect(labels('#/admin/requests', { ...ctx, isAdmin: false })).toEqual(['Home', 'Requests to join']);

@@ -248,5 +248,3 @@ export interface DmConversation {
 }
 export interface DmMessage { id: string; conversation_id: string; sender: string; body: string; created_at: string }
 
-/** DevCenter: a section of the operations handbook (admins only, table dev_docs). */
-export interface DevDoc { id: string; title: string; body: string; sort: number; updated_at: string }

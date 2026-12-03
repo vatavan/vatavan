@@ -32,7 +32,7 @@ describe('family story formatting', () => {
   });
 });
 
-describe('extended formatting (DevCenter)', () => {
+describe('extended formatting', () => {
   const ext = (t: string) => renderToStaticMarkup(<RichText text={t} extended />);
   it('tables, code, checklists and escapes', () => {
     const h = ext('| Check | How often |\n| --- | --- |\n| `Website` | Every **10** min |\n\n- [x] Backups\n- [ ] Review\n\nKey RESEND\\_API\\_KEY');

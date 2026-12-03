@@ -2,7 +2,7 @@
  * What's New! — release notes for the whole family, newest first.
  * Plain words, one line per change, written for someone who isn't technical.
  * Add a new release at the top when something people can see or use changes.
- * (Behind-the-scenes work goes in the DevCenter handbook, not here.)
+ * (Behind-the-scenes work goes in docs/OPERATIONS.md, not here.)
  */
 export interface Note { icon: string; text: string; link?: string }
 export interface Release { date: string; title: string; notes: Note[] }

@@ -20,7 +20,6 @@ import { Related } from './pages/Related';
 import { Privacy } from './pages/Privacy';
 import { Admin } from './pages/Admin';
 import { Help } from './pages/Help';
-import { DevCenter } from './pages/DevCenter';
 import { WhatsNew } from './pages/WhatsNew';
 import { Setup } from './pages/Setup';
 import { Photos } from './pages/Photos';
@@ -173,7 +172,6 @@ function Shell({ email }: { email: string }) {
           {route.page === 'privacy' && <Privacy />}
           {route.page === 'admin' && <Admin initialTab={route.tab} />}
           {route.page === 'help' && <Help section={route.section} />}
-          {route.page === 'devcenter' && <DevCenter id={route.id} />}
           {route.page === 'whatsnew' && <WhatsNew />}
           {route.page === 'child' && <ChildApprovals />}
           {route.page === 'setup' && <Setup />}

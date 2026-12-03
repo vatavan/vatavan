@@ -1,5 +1,5 @@
 import type {
-  AuditEntry, Consent, ConsentChoices, DeletionRequest, FamilyInfo, FieldChange, Category, Emoji, Post, Reaction, Thread, Invitation, JoinRequest, LogEntry, Heartbeat, DmConversation, DmMessage, JoinRequestInput, Member, PersonInput, Role, Prefs, RelativeKind, Snapshot, InviteToApprove, DevDoc } from './types';
+  AuditEntry, Consent, ConsentChoices, DeletionRequest, FamilyInfo, FieldChange, Category, Emoji, Post, Reaction, Thread, Invitation, JoinRequest, LogEntry, Heartbeat, DmConversation, DmMessage, JoinRequestInput, Member, PersonInput, Role, Prefs, RelativeKind, Snapshot, InviteToApprove } from './types';
 
 /** Everything the website asks of the backend. Supabase in production; an in-memory demo for previews. */
 export type WriteStyle = 'grammar' | 'clearer' | 'shorter' | 'warmer';
@@ -73,10 +73,6 @@ export interface Api {
   /** married or engaged, with the wedding or engagement date (0041) */
   setCouple(a: string, b: string, status: CoupleStatus, date: string | null, place: string | null): Promise<void>;
 
-  /** admins only: DevCenter handbook sections, in order */
-  listDevDocs(): Promise<DevDoc[]>;
-  /** admins only: creates or updates one handbook section */
-  saveDevDoc(doc: { id: string; title: string; body: string; sort: number }): Promise<void>;
 
   // Talk
   getThread(id: string): Promise<{ thread: Thread | null; posts: Post[]; reactions: Reaction[] }>;
