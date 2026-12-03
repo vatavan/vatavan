@@ -12,13 +12,21 @@
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 
 const env = process.env;
-export const NEEDS = ['PROVISION_TOKEN', 'SUPABASE_ACCESS_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'RESEND_API_KEY', 'REMINDER_EMAIL'];
+// the build job proves itself with GitHub's identity token (or PROVISION_TOKEN if set), so no password is listed here
+export const NEEDS = ['SUPABASE_ACCESS_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'RESEND_API_KEY', 'REMINDER_EMAIL'];
 const fn = env.VATAVAN_FUNCTION_URL || 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan';
 const out = (k, v) => { if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${k}=${v}\n`); console.log(`${k}=${v}`); };
 const setEnv = (k, v) => { if (env.GITHUB_ENV) appendFileSync(env.GITHUB_ENV, `${k}=${v}\n`); };
 const mask = (v) => { if (v && env.GITHUB_ACTIONS === 'true') console.log(`::add-mask::${v}`); };
-const post = (path, body) => fetch(fn + path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${env.PROVISION_TOKEN || ''}` },
+const post = (path, body, bearer) => fetch(fn + path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${bearer || ''}` },
   body: JSON.stringify(body), signal: AbortSignal.timeout(20_000) });
+/** GitHub's identity token for this run (needs `permissions: id-token: write`), or PROVISION_TOKEN if set */
+async function identity() {
+  if (env.PROVISION_TOKEN) return env.PROVISION_TOKEN;
+  if (!env.ACTIONS_ID_TOKEN_REQUEST_URL) return '';
+  const r = await fetch(`${env.ACTIONS_ID_TOKEN_REQUEST_URL}&audience=vatavan-provision`, { headers: { authorization: `Bearer ${env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}` } });
+  return r.ok ? (await r.json()).value || '' : '';
+}
 
 /** site.config.json for one family, from the repository's template: their name and traditions; addresses come from setup.mjs */
 export function familyConfig(base, f) {
@@ -32,21 +40,25 @@ async function claim() {
   // don't take a family off the queue unless this run can actually build it
   const missing = NEEDS.filter((k) => !env[k]);
   if (missing.length) { console.log(`Not building yet: these secrets aren't set: ${missing.join(', ')}. Families stay in the queue.`); return out('found', 'false'); }
-  const r = await post('/provision/next', {});
+  const who = await identity();
+  if (!who) { console.log('No identity for this run (id-token permission or PROVISION_TOKEN): nothing to do.'); return out('found', 'false'); }
+  mask(who);
+  const r = await post('/provision/next', {}, who);
   if (!r.ok) throw new Error(`The backend answered ${r.status} when asked for the next family.`);
-  const { family: f } = await r.json();
+  const { family: f, run_token: runToken } = await r.json();
   if (!f) { console.log('No family is waiting.'); return out('found', 'false'); }
   for (const v of [f.admin_email, f.admin_name, f.family_name, ...String(f.admin_name || '').split(/\s+/)]) if (v && v.length > 2) mask(v);
   writeFileSync('site.config.json', JSON.stringify(familyConfig(JSON.parse(readFileSync('site.config.json', 'utf8')), f), null, 2) + '\n');
   setEnv('VATAVAN_SLUG', f.slug);
   setEnv('VATAVAN_ADMIN_EMAIL', f.admin_email);
+  mask(runToken); setEnv('VATAVAN_PROGRESS_TOKEN', runToken || '');   // this run's pass for reporting progress
   console.log(`Building ${f.slug}.`);
   out('found', 'true');
 }
 
 async function failed() {
   if (!env.VATAVAN_SLUG) return;
-  await post('/progress', { slug: env.VATAVAN_SLUG, status: 'failed', message: 'The build stopped. See the "Build family sites" run in GitHub Actions.' }).catch(() => {});
+  await post('/progress', { slug: env.VATAVAN_SLUG, status: 'failed', message: 'The build stopped. See the "Build family sites" run in GitHub Actions.' }, env.VATAVAN_PROGRESS_TOKEN).catch(() => {});
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

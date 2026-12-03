@@ -9,6 +9,7 @@ on:
     - cron: '*/5 * * * *'
 permissions:
   contents: read
+  id-token: write   # proves to Vatavan's backend that this is the real build job (no shared password)
 concurrency: { group: provision, cancel-in-progress: false }
 jobs:
   build:
@@ -39,7 +40,6 @@ jobs:
           VATAVAN_PRIVACY_EMAIL: privacy@vatavan.com
           VATAVAN_AUTH_BROKER: https://api.vatavan.com
           VATAVAN_PROGRESS_URL: https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan/progress
-          VATAVAN_PROGRESS_TOKEN: ${{ secrets.PROVISION_TOKEN }}
           SUPABASE_ORG: ${{ secrets.SUPABASE_ORG }}
           SUPABASE_REGION: ap-south-1
       - name: Tell the family's page it stopped

@@ -3,6 +3,7 @@
 // Reached from India through the Cloudflare helper (api/ in the repo), since supabase.co is blocked by some providers.
 // Deployed to the `vatavan` Supabase project with verify_jwt = false (it checks its own input and the admin password).
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 
 const ORIGINS = ['https://vatavan.com', 'https://www.vatavan.com', 'http://localhost:4179', 'http://localhost:5173'];
 const STEPS = ['sheet_checked', 'settings_saved', 'seed_made', 'accounts_started', 'accounts_done', 'oneclick_chosen', 'byhand_chosen'];
@@ -49,6 +50,31 @@ async function wakeBuilder() {
     method: 'POST', headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'vatavan' },
     body: JSON.stringify({ ref: 'main' }), signal: AbortSignal.timeout(5000) }).catch(() => {});
 }
+// The build job proves who it is with GitHub's own identity token (OIDC): only the "Build family sites" workflow on
+// vatavan/vatavan's main branch is accepted. No shared password to keep. (PROVISION_TOKEN still works if set.)
+const GITHUB_JWKS = createRemoteJWKSet(new URL('https://token.actions.githubusercontent.com/.well-known/jwks'));
+const OIDC_AUDIENCE = 'vatavan-provision';
+async function isBuildJob(bearer: string) {
+  const want = Deno.env.get('PROVISION_TOKEN');
+  if (want && bearer && await sha256(bearer) === await sha256(want)) return true;
+  try {
+    const { payload } = await jwtVerify(bearer, GITHUB_JWKS, { issuer: 'https://token.actions.githubusercontent.com', audience: OIDC_AUDIENCE });
+    return payload.repository === 'vatavan/vatavan' && payload.ref === 'refs/heads/main'
+      && String(payload.workflow_ref || '').startsWith('vatavan/vatavan/.github/workflows/provision.yml@');
+  } catch { return false; }
+}
+// a build run's own pass for reporting one family's progress (45 minutes), signed with SIGNUP_KEY
+async function runToken(slug: string, exp = Date.now() + 45 * 60_000) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('vatavan-run:' + (Deno.env.get('SIGNUP_KEY') || '')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${slug}.${exp}`)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `run.${slug}.${exp}.${sig}`;
+}
+async function runTokenOk(token: string, slug: string) {
+  const [tag, s, exp] = token.split('.');
+  if (tag !== 'run' || s !== slug || !(Number(exp) > Date.now()) || !Deno.env.get('SIGNUP_KEY')) return false;
+  return await sha256(token) === await sha256(await runToken(slug, Number(exp)));
+}
+const bearerOf = (req: Request) => (req.headers.get('authorization') || '').replace(/^Bearer /, '');
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v);
 
 Deno.serve(async (req) => {
@@ -175,12 +201,9 @@ Deno.serve(async (req) => {
     }
 
     if (path === '/progress') {
-      // reports from the setup run (scripts/setup.mjs report()); only with Vatavan's operations token
-      const want = Deno.env.get('PROVISION_TOKEN');
-      if (!want) return reply({ error: 'Not set up yet.' }, 503);
-      const got = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
-      // compare fingerprints, so the check takes the same time however much of the token matches
-      if (!got || await sha256(got) !== await sha256(want)) return reply({ error: 'Not allowed' }, 403);
+      // reports from the setup run (scripts/setup.mjs report()): the run's own pass for this family, or the operations token
+      const got = bearerOf(req);
+      if (!got || !(await runTokenOk(got, text(b.slug, 40)) || await isBuildJob(got))) return reply({ error: 'Not allowed' }, 403);
       const status = text(b.status, 10);
       if (!['working', 'ready', 'failed'].includes(status)) return reply({ error: 'Unknown status.' }, 400);
       const { error } = await db.rpc('provision_report', { p_slug: text(b.slug, 40), p_status: status, p_step: Number.isInteger(b.step) ? b.step : null, p_message: text(b.message, 500) });
@@ -190,13 +213,10 @@ Deno.serve(async (req) => {
 
     if (path === '/provision/next') {
       // the build job (.github/workflows/provision.yml) asks for the next family to build; only with the operations token
-      const want = Deno.env.get('PROVISION_TOKEN');
-      if (!want) return reply({ error: 'Not set up yet.' }, 503);
-      const got = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
-      if (!got || await sha256(got) !== await sha256(want)) return reply({ error: 'Not allowed' }, 403);
+      if (!await isBuildJob(bearerOf(req))) return reply({ error: 'Not allowed' }, 403);
       const { data, error } = await db.rpc('claim_next_family');
       if (error) throw error;
-      return reply({ family: data || null });
+      return reply({ family: data || null, run_token: data?.slug ? await runToken(data.slug) : null });
     }
 
     if (path === '/admin/requeue') {
