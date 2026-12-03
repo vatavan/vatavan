@@ -270,3 +270,10 @@ test('hosted: refuses a bad address or a missing setting before touching anythin
     assert.equal(s.calls.length, 0, `${k}: nothing was called`);
   }
 });
+
+test('an existing site can be brought up to date from a given migration on', async () => {
+  const { migrationsFrom } = await import('../scripts/setup.mjs');
+  const sql = '-- header\n-- ===== 0055_a.sql\nbegin;\nA\ncommit;\n-- ===== 0056_b.sql\nbegin;\nB\ncommit;\n-- ===== 0057_c.sql\nbegin;\nC\ncommit;\n';
+  assert.deepEqual(migrationsFrom(sql, '0056').map(([n]) => n), ['0056_b.sql', '0057_c.sql']);
+  assert.match(migrationsFrom(sql, '0057')[0][1], /begin;\nC\ncommit;/);
+});

@@ -10,6 +10,10 @@ on:
         description: 'Give the family a fresh email key (after moving the sending domain in Resend)'
         type: boolean
         default: false
+      migrate_from:
+        description: 'Existing site: apply database changes from this migration on (e.g. 0057)'
+        type: string
+        default: ''
   schedule:
     - cron: '*/5 * * * *'
 permissions:
@@ -48,6 +52,7 @@ jobs:
           VATAVAN_HOSTED: '1'
           VATAVAN_TESTED: '1'
           VATAVAN_NEW_MAIL_KEY: ${{ inputs.new_mail_key && '1' || '' }}
+          VATAVAN_MIGRATE_FROM: ${{ inputs.migrate_from }}
           VATAVAN_DOMAIN: vatavan.com
           VATAVAN_MAIL_DOMAIN: ${{ vars.VATAVAN_MAIL_DOMAIN || 'mail.vatavan.com' }}
           VATAVAN_PRIVACY_EMAIL: privacy@vatavan.com

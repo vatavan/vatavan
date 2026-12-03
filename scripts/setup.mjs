@@ -85,6 +85,14 @@ function client(io, name, base, token, { unwrap = false } = {}) {
  * The whole setup. io: { env, read(path), write(path, text), exists(path), fetch, exec(cmd, args, {cwd, env}), sleep(ms), log(line) }.
  * Paths are relative to the repository root. Returns { done: [...], todo: [...] }.
  */
+/** The migrations in setup.sql from `from` (e.g. "0057") on: [[name, sql]], oldest first. */
+export function migrationsFrom(setupSql, from) {
+  const parts = setupSql.split(/^-- =+ (\d{4}_[\w-]+\.sql)\s*$/m);
+  const out = [];
+  for (let i = 1; i < parts.length; i += 2) if (parts[i].slice(0, 4) >= from) out.push([parts[i], parts[i + 1]]);
+  return out;
+}
+
 export async function setup(io, { seed } = {}) {
   const env = io.env, done = [], todo = [];
   const hosted = env.VATAVAN_HOSTED === '1';
@@ -165,7 +173,12 @@ export async function setup(io, { seed } = {}) {
 
   // ---- 2. tables and privacy rules ---------------------------------------------------------------------
   const has = await sql("select to_regclass('public.persons') is not null as ok");
-  if (has?.[0]?.ok) ok('The tables and privacy rules are already there');
+  if (has?.[0]?.ok) {
+    ok('The tables and privacy rules are already there');
+    // an existing site: bring its database up to date from a given migration on (VATAVAN_MIGRATE_FROM=0057), oldest first
+    const from = env.VATAVAN_MIGRATE_FROM && /^\d{4}$/.test(env.VATAVAN_MIGRATE_FROM) ? env.VATAVAN_MIGRATE_FROM : null;
+    if (from) for (const [name, part] of migrationsFrom(io.read('supabase/setup.sql'), from)) { await sql(part); io.log(`✓ Applied ${name}`); }
+  }
   else {
     io.log('… creating the tables and privacy rules (supabase/setup.sql)');
     await sql(io.read('supabase/setup.sql'));
