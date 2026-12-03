@@ -42,6 +42,8 @@ import { dailyPushes } from './pushjobs';
 import { layout } from './brand';
 
 export interface Env extends LimitEnv {
+  /** hosted sites: one every-minute trigger runs all three jobs by the clock (Cloudflare allows 250 triggers per account) */
+  ONE_CRON?: string;
   SUPABASE_URL: string;
   SUPABASE_SERVICE_KEY: string;
   CALLMEBOT_PHONE?: string;
@@ -302,11 +304,21 @@ async function noteStopped(env: Env, key: string, req: Request) {
 export const DAILY = '30 1 * * *';
 /** Every minute: phone notifications only (must match wrangler.toml). */
 export const PUSH = '* * * * *';
+export const TEN = '*/10 * * * *';
+/** Which of the three schedules a given minute (UTC) belongs to: every minute, every tenth minute, 01:30 UTC (07:00 India). */
+export function cronsDue(t: Date): string[] {
+  const m = t.getUTCMinutes(), h = t.getUTCHours();
+  return [PUSH, ...(m % 10 === 0 ? [TEN] : []), ...(h === 1 && m === 30 ? [DAILY] : [])];
+}
 
 const same = (a: string, b: string) => a.length === b.length && [...a].reduce((x, c, i) => x | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
 
-export default {
-  async scheduled(c: ScheduledController, env: Env, ctx: ExecutionContext) {
+async function onSchedule(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    // hosted: a single every-minute trigger; the minute decides which jobs run (the same times as the three triggers)
+    if (env.ONE_CRON === '1' && c.cron === PUSH) {
+      for (const cron of cronsDue(new Date(c.scheduledTime))) await onSchedule({ ...c, cron } as ScheduledController, { ...env, ONE_CRON: '0' }, ctx);
+      return;
+    }
     const record = (job: string, ok: boolean, detail: string) => rpcAs(env, 'ops_record', { job, ok, detail }).catch((e) => console.error('ops_record', String(e)));
     if (c.cron === PUSH) { ctx.waitUntil(sendPushes(env).then((l) => { if (l.length) console.log(l.join('; ')); }).catch((e) => console.error('push job', String(e)))); return; }
     if (c.cron === DAILY) ctx.waitUntil(loadBorders(env).then(() => run(env, todayIST(), { send: true }))
@@ -332,7 +344,10 @@ export default {
       const h = await healthPass(env, new Date(c.scheduledTime)).catch((e) => [`health check failed: ${e}`]);
       if (h.length) console.log(h.join('; '));
     })());
-  },
+}
+
+export default {
+  scheduled: (c: ScheduledController, env: Env, ctx: ExecutionContext) => onSchedule(c, env, ctx),
   /**
    * For trying it out: GET /?key=<PREVIEW_KEY>&date=2026-12-01[&monthly=1][&send=1]
    * Without send=1 it only shows the messages. Without the right key it shows nothing.

@@ -127,6 +127,9 @@ export async function setup(io, { seed } = {}) {
   // tests that compare against the sample family, so the deploy-time test run is left out here (the toml is never committed)
   const tested = hosted && env.VATAVAN_TESTED === '1';
   if (tested) toml = toml.replace(/^\[build\]\ncommand = "npm test"\n?/m, '');
+  // hosted: one every-minute trigger per family (src/index.ts cronsDue), since Cloudflare allows 250 per account
+  if (hosted) toml = toml.replace(/^crons = \[[^\]]*\].*$/m, 'crons = ["* * * * *"]   # hosted: one trigger, the minute decides the jobs (ONE_CRON)')
+    .replace(/^\[vars\]$/m, '[vars]\nONE_CRON = "1"');
   const worker = workerName(toml);
   const projectName = hosted ? names.project : cfg.familyName;
 
