@@ -81,6 +81,6 @@ test('the billing page knows where the plan stands', () => {
   assert.equal(planState({ status: 'ready', subscription: 'active', plan: 'yearly' }, now).kind, 'active');
   assert.equal(planState({ status: 'ready', subscription: 'active', plan: 'medium_monthly' }, now).kind, 'active');
   const line = planLine({ status: 'ready', subscription: 'active', plan: 'yearly', trial_ends_at: '2026-12-10T10:00:00+05:30' }, now);
-  assert.equal(line.plan, 'Large yearly plan'); assert.match(line.detail, /First payment Thu, 10 Dec/);
+  assert.equal(line.plan, 'Clan yearly plan'); assert.match(line.detail, /First payment Thu, 10 Dec/);
   assert.equal(planLine({ status: 'ready', subscription: 'active', plan: 'small_monthly' }, now).plan, 'Small monthly plan');
 });

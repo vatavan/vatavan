@@ -42,7 +42,7 @@ export function profileMenu(go) {
         other ? h('p', { class: 'pm-note' }, `Its admin signs in as ${r.admin_email}.`) : null),
       h('div', { class: 'pm-sec' }, h('p', { class: 'pm-label' }, 'Plan'), h('p', {}, h('b', {}, plan.plan), plan.detail ? ' · ' + plan.detail : '')),
       h('div', { class: 'pm-sec' }, h('p', { class: 'pm-label' }, 'Billing'),
-        r?.status ? h('a', { href: '#billing', onclick: (e) => { e.preventDefault(); go('billing'); } }, ['active', 'cancelling', 'past_due'].includes(r.subscription) ? 'Your plan and payments' : 'Choose a plan (from ₹4,990 a year)') : h('p', {}, 'Nothing to pay during the free trial.'),
+        r?.status ? h('a', { href: '#billing', onclick: (e) => { e.preventDefault(); go('billing'); } }, ['active', 'cancelling', 'past_due'].includes(r.subscription) ? 'Your plan and payments' : 'Choose a plan (from ₹2,990 a year)') : h('p', {}, 'Nothing to pay during the free trial.'),
         h('a', { href: 'mailto:hello@vatavan.com?subject=Billing' }, 'Questions about billing')),
       site && r?.status === 'ready' ? h('div', { class: 'pm-sec pm-links' }, h('p', { class: 'pm-label' }, 'Admin'),
         h('a', { href: `${site}/#/setup`, rel: 'noopener' }, 'Set up your family (tree, traditions, colours)'),

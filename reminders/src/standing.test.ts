@@ -13,8 +13,8 @@ describe('plan standing for hosted sites', () => {
     const fake = (async () => new Response(JSON.stringify({ state: 'trial', trial_ends_at: '2026-12-10', secret: 'no' }))) as unknown as typeof fetch;
     const r = await standing(new Request('https://x/standing'), { AUTH_BROKER: 'https://api.vatavan.com' }, fake);
     expect(await r.json()).toEqual({ state: 'trial', trial_ends_at: '2026-12-10', grace_ends_at: null, size: null });
-    const paid = (async () => new Response(JSON.stringify({ state: 'active', size: 'medium', amount: 799000 }))) as unknown as typeof fetch;
-    expect(await (await standing(new Request('https://x/standing'), { AUTH_BROKER: 'https://api.vatavan.com' }, paid)).json()).toEqual({ state: 'active', trial_ends_at: null, grace_ends_at: null, size: 'medium' });
+    const paid = (async () => new Response(JSON.stringify({ state: 'active', size: 'clan', amount: 1499000 }))) as unknown as typeof fetch;
+    expect(await (await standing(new Request('https://x/standing'), { AUTH_BROKER: 'https://api.vatavan.com' }, paid)).json()).toEqual({ state: 'active', trial_ends_at: null, grace_ends_at: null, size: 'clan' });
     const odd = (async () => new Response(JSON.stringify({ state: 'active', size: 'huge' }))) as unknown as typeof fetch;
     expect((await (await standing(new Request('https://x/standing'), { AUTH_BROKER: 'https://api.vatavan.com' }, odd)).json()).size).toBe(null);
   });

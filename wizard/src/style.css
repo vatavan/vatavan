@@ -339,7 +339,7 @@ main:has(> .admin) { max-width: 1240px; }
 .billing .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 18px 0; }
 .plancard { position: relative; background: #fff; border: 1px solid rgba(0,0,0,.1); border-radius: 18px; padding: 22px; display: grid; gap: 8px; align-content: start; }
 .plancard.best { border: 2px solid var(--saffron); box-shadow: 0 12px 30px rgba(222, 92, 42, .12); }
-.billing .plans.three { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.billing .plans.four { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; } .billing .plans.four .plancard { padding: 18px; } .billing .plans.four .planprice b { font-size: 28px; }
 .billing .seg { max-width: 420px; } .billing .seg button { text-align: center; }
 .founding { background: var(--t-saffron); border-radius: 12px; padding: 10px 14px; font-weight: 500; }
 .plancard.current { max-width: 460px; }

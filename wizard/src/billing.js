@@ -2,7 +2,7 @@
 // Vatavan never sees them. Nothing is charged before the trial ends.
 import { h } from './ui.js';
 import { billing, familyStatus, me } from './api.js';
-import { SIZES, ORDER, FOUNDING_PLACES, isPaidPlan, planName, planPrice, suggestedSize } from './plans.js';
+import { SIZES, ORDER, FOUNDING_PLACES, isPaidPlan, planName, planPrice, suggestedSize, sizeOf } from './plans.js';
 const day = (d) => new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 /** where the family's plan stands, for this page */
@@ -63,7 +63,7 @@ export function billingPage(go) {
   };
 
   let period = 'yearly';
-  const sizeFromLink = (location.hash.match(/[?&]size=(small|medium|large)/) || [])[1];
+  const sizeFromLink = (location.hash.match(/[?&]size=(small|medium|large|clan)/) || [])[1];
 
   const card = (size, st, suggested) => {
     const z = SIZES[size], plan = `${size}_${period}`;
@@ -88,7 +88,7 @@ export function billingPage(go) {
       return box.replaceChildren(h('div', { class: 'plancard current' },
         h('h3', {}, `${planName(st.plan)} plan`),
         h('p', { class: 'planprice' }, h('b', {}, planPrice(st.plan))),
-        h('p', { class: 'muted' }, `Up to ${SIZES[st.plan.split('_')[0]]?.people ?? 600} living people in the tree.`),
+        h('p', { class: 'muted' }, `Up to ${SIZES[sizeOf(st.plan)]?.people ?? 200} living people in the tree.`),
         st.kind === 'past_due' ? h('p', { class: 'bad' }, 'The last payment didn’t go through. Razorpay will try again; check your UPI app or card.') : null,
         st.kind === 'cancelling' ? h('p', {}, `Won’t renew. Open until ${st.paidUntil ? day(st.paidUntil) : 'the end of what’s paid for'}.`)
           : h('p', {}, st.paidUntil ? `Paid until ${day(st.paidUntil)}; renews automatically.` : st.trialEnds ? `First payment on ${day(st.trialEnds)}.` : 'Renews automatically.'),
@@ -96,7 +96,7 @@ export function billingPage(go) {
     }
     const suggested = suggestedSize(sizeFromLink, r.family_size);
     const left = r.founding_left ?? FOUNDING_PLACES;
-    const cards = h('div', { class: 'plans three' });
+    const cards = h('div', { class: 'plans four' });
     const draw = () => cards.replaceChildren(...ORDER.map((z) => card(z, st, z === suggested)));
     const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Pay yearly or monthly' },
       ...[['yearly', 'Yearly · 2 months free'], ['monthly', 'Monthly']].map(([id, label]) => h('button', {
@@ -109,6 +109,7 @@ export function billingPage(go) {
       left > 0 ? h('p', { class: 'founding' }, `Founding family prices: ${left} of ${FOUNDING_PLACES} places left. Your price stays the same for 2 years.`)
         : h('p', { class: 'founding bad' }, `All ${FOUNDING_PLACES} founding places are taken. Write to hello@vatavan.com and we’ll keep your website open while we open more.`),
       seg, cards,
+      h('p', { class: 'small muted' }, 'More than 200 living people? Write to hello@vatavan.com and we’ll set up a plan for you.'),
       h('p', { class: 'small muted' }, 'If your family grows past its plan, we’ll let you know on your website, and you choose the bigger plan at your next renewal. Nobody is ever locked out mid-year.'),
       h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI AutoPay, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Stop renewing any time from this page.'),
       who.email ? h('p', { class: 'small muted' }, `Receipts go to ${who.email}.`) : null].filter(Boolean));
