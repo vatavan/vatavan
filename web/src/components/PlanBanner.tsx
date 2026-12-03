@@ -1,29 +1,44 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store';
 import { API_URL } from '../lib/site';
+import { LIMITS, SIZE_NAME, outgrown, sizeFor, type Size } from '../lib/plans';
 
 /** Hosted (Vatavan) sites: tells admins when the free trial is ending or has ended, with a way to choose a plan.
  *  Self-hosted sites get state null from their own helper, so nothing shows. Members never see it. */
-type Standing = { state: 'trial' | 'active' | 'grace' | 'paused' | null; trial_ends_at?: string | null; grace_ends_at?: string | null };
+type Standing = { state: 'trial' | 'active' | 'grace' | 'paused' | null; trial_ends_at?: string | null; grace_ends_at?: string | null; size?: Size | null };
 const day = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
 export const PLAN_URL = 'https://vatavan.com/#billing';
 
-/** what the banner says, and how loud: calm during the trial, urgent in its last 3 days and after it (null = nothing to show) */
-export function planMessage(s: Standing, now = Date.now()): { text: string; urgent: boolean } | null {
+/** link to the plan page, with the size that fits (only the word, never the count) */
+export const planUrl = (size?: Size | 'clan' | null) => (size && size !== 'clan' ? `${PLAN_URL}?size=${size}` : PLAN_URL);
+
+/** what the banner says, and how loud: calm during the trial, urgent in its last 3 days and after it (null = nothing to show).
+ *  `living` = living people in the tree, counted here in the browser. */
+export function planMessage(s: Standing, now = Date.now(), living = 0): { text: string; urgent: boolean; size: Size | 'clan' | null } | null {
+  const fits = sizeFor(living);
+  const fitsText = fits === 'clan' ? ` With ${living} living people, write to hello@vatavan.com for a plan.` : ` With ${living} living people, your family fits ${SIZE_NAME[fits]}.`;
   if (s.state === 'trial' && s.trial_ends_at) {
     const left = Math.max(0, Math.ceil((new Date(s.trial_ends_at).getTime() - now) / 86_400_000));
     const when = left <= 1 ? 'ends tomorrow' : `has ${left} days left`;
-    return { text: `Your free trial ${left === 0 ? 'ends today' : when}, until ${day(s.trial_ends_at)}. Choose a plan to keep your family’s website.`, urgent: left <= 3 };
+    return { text: `Your free trial ${left === 0 ? 'ends today' : when}, until ${day(s.trial_ends_at)}.${living ? fitsText : ''} Choose a plan to keep your family’s website.`, urgent: left <= 3, size: fits };
   }
-  if (s.state === 'grace') return { text: `Your free trial ended on ${day(s.trial_ends_at)}. Choose a plan by ${day(s.grace_ends_at)} to keep the website open for the family.`, urgent: true };
-  if (s.state === 'paused') return { text: 'Your free trial has ended. Choose a plan to keep the website open for the family.', urgent: true };
+  if (s.state === 'active') {
+    const need = outgrown(s.size, living);
+    if (!need) return null;
+    return { text: need === 'clan'
+      ? `Your family has grown past the Large plan (${LIMITS.large} living people; you have ${living}). Write to hello@vatavan.com and we’ll find the right plan. Nothing changes until then.`
+      : `Your family has grown past the ${SIZE_NAME[s.size!]} plan (${LIMITS[s.size!]} living people; you have ${living}). Choose ${SIZE_NAME[need]} before your next renewal. Nothing changes until then.`, urgent: false, size: need };
+  }
+  if (s.state === 'grace') return { text: `Your free trial ended on ${day(s.trial_ends_at)}. Choose a plan by ${day(s.grace_ends_at)} to keep the website open for the family.`, urgent: true, size: fits };
+  if (s.state === 'paused') return { text: 'Your free trial has ended. Choose a plan to keep the website open for the family.', urgent: true, size: fits };
   return null;
 }
 const HIDE = 'fam.plan.hidden';
 const hiddenToday = () => { try { return localStorage.getItem(HIDE) === new Date().toDateString(); } catch { return false; } };
 
 export function PlanBanner() {
-  const { isAdmin } = useStore();
+  const { isAdmin, snap } = useStore();
+  const living = snap.persons.filter((p) => p.is_living).length;
   const [s, setS] = useState<Standing | null>(null);
   useEffect(() => {
     if (!isAdmin) return;
@@ -32,13 +47,13 @@ export function PlanBanner() {
     return () => { gone = true; };
   }, [isAdmin]);
   const [hidden, setHidden] = useState(hiddenToday);
-  const msg = isAdmin && s ? planMessage(s) : null;
+  const msg = isAdmin && s ? planMessage(s, Date.now(), living) : null;
   if (!msg || (hidden && !msg.urgent)) return null;
   const hide = () => { try { localStorage.setItem(HIDE, new Date().toDateString()); } catch { /* storage off */ } setHidden(true); };
   return (
     <div className={`twostep-banner plan-banner${msg.urgent ? ' urgent' : ''}`} role="status">
       <span>{msg.text}</span>
-      <a className="pill small" href={PLAN_URL} target="_blank" rel="noopener">Choose a plan</a>
+      <a className="pill small" href={planUrl(msg.size)} target="_blank" rel="noopener">{msg.size && msg.size !== 'clan' && s?.state === 'active' ? `Choose ${SIZE_NAME[msg.size]}` : 'Choose a plan'}</a>
       {!msg.urgent && <button className="tlink small" onClick={hide} aria-label="Hide until tomorrow">Not now</button>}
     </div>
   );

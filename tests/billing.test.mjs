@@ -3,16 +3,42 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { PLANS, isPlan, modeOf, checkoutSignatureOk, webhookSignatureOk, startAt, statusFromEvent } from '../project/supabase/functions/vatavan/billing.ts';
+import { SIZES, FOUNDING_PLACES, planInfo, sizeOf, periodOf, isPlan, modeOf, checkoutSignatureOk, webhookSignatureOk, startAt, statusFromEvent } from '../project/supabase/functions/vatavan/billing.ts';
 
 const hmac = (k, m) => createHmac('sha256', k).update(m).digest('hex');
 
-test('the two plans: ₹14,999 a year or ₹1,499 a month', () => {
-  assert.equal(PLANS.yearly.amount, 1_499_900);
-  assert.equal(PLANS.monthly.amount, 149_900);
-  assert.ok(isPlan('yearly') && isPlan('monthly') && !isPlan('weekly'));
+import * as wizardPlans from '../wizard/src/plans.js';
+import { LIMITS } from '../web/src/lib/plans.ts';
+
+test('plans by size: Small ₹4,990, Medium ₹7,990, Large ₹14,990 a year; monthly a tenth', () => {
+  assert.equal(planInfo('small_yearly').amount, 499_000);
+  assert.equal(planInfo('medium_yearly').amount, 799_000);
+  assert.equal(planInfo('large_yearly').amount, 1_499_000);
+  for (const z of ['small', 'medium', 'large']) assert.equal(SIZES[z].yearly, SIZES[z].monthly * 10, `${z}: yearly = 10 months`);
+  assert.equal(planInfo('medium_monthly').label, 'Medium, ₹799 a month');
+  assert.equal(planInfo('large_yearly').total, 10);
+  assert.ok(isPlan('small_monthly') && !isPlan('yearly') && !isPlan('huge_yearly') && !isPlan('small_weekly'));
+  assert.equal(sizeOf('yearly'), 'large', 'old plans were Large');
+  assert.equal(periodOf('medium_monthly'), 'monthly');
+  assert.equal(FOUNDING_PLACES, 25);
   assert.equal(modeOf('rzp_live_abc'), 'live');
   assert.equal(modeOf('rzp_test_abc'), 'test');
+});
+
+test('vatavan.com and the family sites use the same sizes and prices as the backend', () => {
+  const rupees = (p) => '₹' + (p / 100).toLocaleString('en-IN');
+  for (const z of ['small', 'medium', 'large']) {
+    assert.equal(wizardPlans.SIZES[z].people, SIZES[z].people);
+    assert.equal(LIMITS[z], SIZES[z].people);
+    assert.equal(wizardPlans.SIZES[z].yearly, rupees(SIZES[z].yearly));
+    assert.equal(wizardPlans.SIZES[z].monthly, rupees(SIZES[z].monthly));
+  }
+  assert.equal(wizardPlans.FOUNDING_PLACES, FOUNDING_PLACES);
+  assert.equal(wizardPlans.suggestedSize('large', 'under-50'), 'large', 'the family site’s count wins');
+  assert.equal(wizardPlans.suggestedSize(undefined, '50-200'), 'medium', 'else the size given at sign-up');
+  assert.equal(wizardPlans.suggestedSize('huge', ''), 'small');
+  assert.equal(wizardPlans.planName('yearly'), 'Large yearly');
+  assert.equal(wizardPlans.planPrice('small_monthly'), '₹499 a month');
 });
 
 test('Checkout answers are accepted only with the right signature', async () => {

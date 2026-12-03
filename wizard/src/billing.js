@@ -2,18 +2,14 @@
 // Vatavan never sees them. Nothing is charged before the trial ends.
 import { h } from './ui.js';
 import { billing, familyStatus, me } from './api.js';
-
-export const PRICES = {
-  yearly: { amount: '₹14,999', per: 'a year', note: 'Two months free compared with monthly.', best: true },
-  monthly: { amount: '₹1,499', per: 'a month', note: 'Stop any time.' },
-};
+import { SIZES, ORDER, FOUNDING_PLACES, isPaidPlan, planName, planPrice, suggestedSize } from './plans.js';
 const day = (d) => new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 /** where the family's plan stands, for this page */
 export function planState(r, now = Date.now()) {
   if (!r?.status) return { kind: 'none' };
   const trialEnds = r.trial_ends_at ? new Date(r.trial_ends_at).getTime() : null;
-  if (['active', 'cancelling', 'past_due'].includes(r.subscription) && r.plan && r.plan !== 'trial')
+  if (['active', 'cancelling', 'past_due'].includes(r.subscription) && isPaidPlan(r.plan))
     return { kind: r.subscription, plan: r.plan, paidUntil: r.paid_until, trialEnds: r.trial_ends_at };
   return { kind: trialEnds && trialEnds > now ? 'trial' : 'choose', trialEnds: r.trial_ends_at };
 }
@@ -42,6 +38,7 @@ export function billingPage(go) {
     try {
       const r = await billing.subscribe(plan);
       if (r.already) { say('Your family already has a plan.'); return load(); }
+      if (r.full) { say(r.message, true); return; }
       if (!r.ready) { say(r.message || 'Payments open soon.'); return; }
       await loadCheckout();
       const rz = new window.Razorpay({
@@ -65,15 +62,19 @@ export function billingPage(go) {
     try { await billing.cancel(); say('Done. Your plan won’t renew.'); load(); } catch (e) { say(e.message, true); btn.disabled = false; }
   };
 
-  const card = (id, st) => {
-    const p = PRICES[id];
-    const btn = h('button', { class: `btn${p.best ? '' : ' ghost'}`, onclick: (e) => choose(id, e.currentTarget) }, `Choose ${id}`);
-    return h('div', { class: `plancard${p.best ? ' best' : ''}` },
-      p.best ? h('span', { class: 'planbadge' }, 'Best value') : null,
-      h('h3', {}, id === 'yearly' ? 'Yearly' : 'Monthly'),
-      h('p', { class: 'planprice' }, h('b', {}, p.amount), ' ', p.per),
-      h('p', { class: 'muted' }, p.note),
-      st.kind === 'trial' && st.trialEnds ? h('p', { class: 'small' }, `Nothing is charged today. First payment on ${day(st.trialEnds)}, when the free trial ends.`) : null,
+  let period = 'yearly';
+  const sizeFromLink = (location.hash.match(/[?&]size=(small|medium|large)/) || [])[1];
+
+  const card = (size, st, suggested) => {
+    const z = SIZES[size], plan = `${size}_${period}`;
+    const btn = h('button', { class: `btn${suggested ? '' : ' ghost'}`, onclick: (e) => choose(plan, e.currentTarget) }, `Choose ${z.name}`);
+    return h('div', { class: `plancard${suggested ? ' best' : ''}` },
+      suggested ? h('span', { class: 'planbadge' }, 'Fits your family') : null,
+      h('h3', {}, z.name),
+      h('p', { class: 'muted' }, `Up to ${z.people} living people in the tree`),
+      h('p', { class: 'planprice' }, h('b', {}, z[period]), ' ', period === 'yearly' ? 'a year' : 'a month'),
+      h('p', { class: 'small muted' }, period === 'yearly' ? `Or ${z.monthly} a month. Yearly gets 2 months free.` : `Or ${z.yearly} a year, 2 months free.`),
+      st.kind === 'trial' && st.trialEnds ? h('p', { class: 'small' }, `Nothing is charged today. First payment on ${day(st.trialEnds)}.`) : null,
       btn);
   };
 
@@ -84,18 +85,31 @@ export function billingPage(go) {
     if (st.kind === 'none') return box.replaceChildren(
       h('p', {}, 'You don’t have a family website yet.'), h('button', { class: 'btn', onclick: () => go('start') }, 'Set up your family'));
     if (['active', 'cancelling', 'past_due'].includes(st.kind)) {
-      const p = PRICES[st.plan];
       return box.replaceChildren(h('div', { class: 'plancard current' },
-        h('h3', {}, `${st.plan === 'yearly' ? 'Yearly' : 'Monthly'} plan`),
-        h('p', { class: 'planprice' }, h('b', {}, p.amount), ' ', p.per),
+        h('h3', {}, `${planName(st.plan)} plan`),
+        h('p', { class: 'planprice' }, h('b', {}, planPrice(st.plan))),
+        h('p', { class: 'muted' }, `Up to ${SIZES[st.plan.split('_')[0]]?.people ?? 600} living people in the tree.`),
         st.kind === 'past_due' ? h('p', { class: 'bad' }, 'The last payment didn’t go through. Razorpay will try again; check your UPI app or card.') : null,
         st.kind === 'cancelling' ? h('p', {}, `Won’t renew. Open until ${st.paidUntil ? day(st.paidUntil) : 'the end of what’s paid for'}.`)
           : h('p', {}, st.paidUntil ? `Paid until ${day(st.paidUntil)}; renews automatically.` : st.trialEnds ? `First payment on ${day(st.trialEnds)}.` : 'Renews automatically.'),
         st.kind !== 'cancelling' ? h('button', { class: 'btn small ghost', onclick: (e) => cancel(e.currentTarget) }, 'Stop renewing') : null));
     }
+    const suggested = suggestedSize(sizeFromLink, r.family_size);
+    const left = r.founding_left ?? FOUNDING_PLACES;
+    const cards = h('div', { class: 'plans three' });
+    const draw = () => cards.replaceChildren(...ORDER.map((z) => card(z, st, z === suggested)));
+    const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Pay yearly or monthly' },
+      ...[['yearly', 'Yearly · 2 months free'], ['monthly', 'Monthly']].map(([id, label]) => h('button', {
+        type: 'button', role: 'radio', class: id === period ? 'on' : '', 'aria-checked': String(id === period),
+        onclick: (e) => { period = id; seg.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-checked', String(b === e.currentTarget)); }); draw(); } }, label)));
+    draw();
     box.replaceChildren(...[
       h('p', { class: 'lead' }, st.kind === 'trial' ? `${r.family_name}’s free trial runs until ${day(st.trialEnds)}. Choose a plan now or any time before then.` : `${r.family_name}’s free trial has ended. Choose a plan to keep the website open for the family.`),
-      h('div', { class: 'plans' }, card('yearly', st), card('monthly', st)),
+      h('p', {}, 'Every plan has everything: the tree, Talk, photos, messages, the calendar and reminders. One person pays; everyone in the family joins free. The plan follows how many living people are in your tree; ancestors don’t count.'),
+      left > 0 ? h('p', { class: 'founding' }, `Founding family prices: ${left} of ${FOUNDING_PLACES} places left. Your price stays the same for 2 years.`)
+        : h('p', { class: 'founding bad' }, `All ${FOUNDING_PLACES} founding places are taken. Write to hello@vatavan.com and we’ll keep your website open while we open more.`),
+      seg, cards,
+      h('p', { class: 'small muted' }, 'If your family grows past its plan, we’ll let you know on your website, and you choose the bigger plan at your next renewal. Nobody is ever locked out mid-year.'),
       h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI AutoPay, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Stop renewing any time from this page.'),
       who.email ? h('p', { class: 'small muted' }, `Receipts go to ${who.email}.`) : null].filter(Boolean));
   };

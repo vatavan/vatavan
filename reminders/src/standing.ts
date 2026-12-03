@@ -1,5 +1,5 @@
 // Hosted family sites (Vatavan): how the family's plan stands, for the admin's "Choose a plan" banner.
-// Asks api.vatavan.com server to server; answers only trial / active / grace / paused and dates, never money or names.
+// Asks api.vatavan.com server to server; answers only trial / active / grace / paused, dates and the plan's size (small / medium / large), never money or names.
 import { SITE_URL, SITE_URLS } from './site';
 
 export interface StandingEnv { AUTH_BROKER?: string }
@@ -15,8 +15,9 @@ export async function standing(req: Request, env: StandingEnv, fetcher: typeof f
   try {
     const r = await fetcher(`${env.AUTH_BROKER.replace(/\/$/, '')}/family/standing`, { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ slug: slugOf(SITE_URL) }), signal: AbortSignal.timeout(5000) });
-    const j = (await r.json()) as { state?: string | null; trial_ends_at?: string; grace_ends_at?: string };
-    const out = { state: ['trial', 'active', 'grace', 'paused'].includes(String(j.state)) ? j.state : null, trial_ends_at: j.trial_ends_at ?? null, grace_ends_at: j.grace_ends_at ?? null };
+    const j = (await r.json()) as { state?: string | null; trial_ends_at?: string; grace_ends_at?: string; size?: string };
+    const out = { state: ['trial', 'active', 'grace', 'paused'].includes(String(j.state)) ? j.state : null, trial_ends_at: j.trial_ends_at ?? null, grace_ends_at: j.grace_ends_at ?? null,
+      size: ['small', 'medium', 'large'].includes(String(j.size)) ? j.size : null };
     return new Response(JSON.stringify(out), { headers: cors(origin) });
   } catch { return new Response(JSON.stringify({ state: null }), { headers: cors(origin) }); }
 }

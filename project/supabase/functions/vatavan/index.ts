@@ -4,7 +4,7 @@
 // Deployed to the `vatavan` Supabase project with verify_jwt = false (it checks its own input and the admin password).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
-import { PLANS, isPlan, modeOf, checkoutSignatureOk, webhookSignatureOk, startAt, statusFromEvent, type PlanId } from './billing.ts';
+import { planInfo, isPlan, modeOf, checkoutSignatureOk, webhookSignatureOk, startAt, statusFromEvent, FOUNDING_PLACES, type PlanId } from './billing.ts';
 
 const ORIGINS = ['https://vatavan.com', 'https://www.vatavan.com', 'http://localhost:4179', 'http://localhost:5173'];
 const STEPS = ['sheet_checked', 'settings_saved', 'seed_made', 'accounts_started', 'accounts_done', 'oneclick_chosen', 'byhand_chosen'];
@@ -87,7 +87,7 @@ async function rzp(method: string, path: string, body?: unknown) {
 }
 /** Razorpay's plan id for this key mode and amount; made the first time it's needed. */
 async function planId(plan: PlanId) {
-  const mode = modeOf(RZP.id), p = PLANS[plan];
+  const mode = modeOf(RZP.id), p = planInfo(plan);
   const { data } = await db.from('billing_plans').select('provider_plan_id').eq('mode', mode).eq('plan', plan).eq('amount', p.amount).maybeSingle();
   if (data) return data.provider_plan_id as string;
   const made = await rzp('POST', '/plans', { period: p.period, interval: 1, item: { name: p.name, amount: p.amount, currency: 'INR' } });
@@ -235,7 +235,7 @@ Deno.serve(async (req) => {
         if (error.code === '23505') return reply({ error: /slug/.test(error.message) ? 'Another family has just taken that address. Please choose another.' : 'You already have a family site on the way.' }, 409);
         throw error;
       }
-      // 7-day trial, straight into the build queue; wake the build job at once if we can (else its 5-minute timer picks it up)
+      // 14-day trial (0011), straight into the build queue; wake the build job at once if we can (else its 5-minute timer picks it up)
       await db.rpc('family_queue', { p_family: fam.id });
       await wakeBuilder();
       return reply({ ok: true, next: 'building' });
@@ -253,22 +253,26 @@ Deno.serve(async (req) => {
       if (limited('b' + ip, 10)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
       if (!RZP.id || !RZP.secret) return reply({ ready: false, message: 'Payments open in a few days. Your website keeps working, and we’ll email you before your trial ends.' });
       const plan = b.plan;
-      if (!isPlan(plan)) return reply({ error: 'Choose yearly or monthly.' }, 400);
+      if (!isPlan(plan)) return reply({ error: 'Choose a plan: Small, Medium or Large, yearly or monthly.' }, 400);
       const fam = await familyOf(b.token);
       if (!fam) return reply({ error: 'We couldn’t find your family’s website from this computer. Sign in on vatavan.com with the email you signed up with.' }, 400);
       const { data: subs } = await db.from('subscriptions').select('id, plan, status, provider, provider_subscription_id, trial_ends_at, created_at').eq('family_id', fam.id).order('created_at', { ascending: false });
       if ((subs || []).some((x) => x.provider === 'razorpay' && ['active', 'cancelling', 'past_due'].includes(x.status))) return reply({ already: true });
+      // founding prices are for the first families only (each still has its own database)
+      const { data: paid } = await db.from('subscriptions').select('family_id').eq('provider', 'razorpay').in('status', ['active', 'cancelling', 'past_due']);
+      if (new Set((paid || []).map((x) => x.family_id)).size >= FOUNDING_PLACES)
+        return reply({ full: true, message: `All ${FOUNDING_PLACES} founding places are taken. Write to hello@vatavan.com and we’ll keep your website open while we open more.` });
       const trialEnds = (subs || []).map((x) => x.trial_ends_at).filter(Boolean).sort()[0] || null;
       const open = (subs || []).find((x) => x.provider === 'razorpay' && x.status === 'created' && x.plan === plan && Date.now() - new Date(x.created_at).getTime() < 86_400_000);
       let subId = open?.provider_subscription_id as string | undefined;
       if (!subId) {
         const st = startAt(trialEnds);
-        const made = await rzp('POST', '/subscriptions', { plan_id: await planId(plan), total_count: PLANS[plan].total, quantity: 1, customer_notify: 1,
+        const made = await rzp('POST', '/subscriptions', { plan_id: await planId(plan), total_count: planInfo(plan).total, quantity: 1, customer_notify: 1,
           ...(st ? { start_at: st } : {}), notes: { family: fam.slug } });
         subId = made.id;
         await db.from('subscriptions').insert({ family_id: fam.id, provider: 'razorpay', provider_subscription_id: subId, plan, status: 'created', trial_ends_at: trialEnds });
       }
-      return reply({ ready: true, key_id: RZP.id, subscription_id: subId, name: fam.name, email: fam.email, family_name: fam.family_name, label: PLANS[plan].label, starts_at: trialEnds });
+      return reply({ ready: true, key_id: RZP.id, subscription_id: subId, name: fam.name, email: fam.email, family_name: fam.family_name, label: planInfo(plan).label, starts_at: trialEnds });
     }
 
     if (path === '/billing/confirm') {

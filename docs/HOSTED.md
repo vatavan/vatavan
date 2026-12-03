@@ -56,8 +56,11 @@ Running cost per family, roughly (Nov 2026 prices; check before setting the pric
 - Resend: free up to 3,000 emails a month in total, then a paid plan.
 - So about ₹900–1,000 a family a month at small scale, falling slightly as numbers grow.
 
-Pricing is yours to set. A yearly plan (with a discount) suits families better than monthly; a free 14-day trial
-lets them see their tree before paying.
+Pricing (Dec 2026): by family size, counted as living people in the tree; every feature in every plan; one person pays
+and everyone joins free. Small (up to 50) ₹4,990 a year / ₹499 a month, Medium (up to 200) ₹7,990 / ₹799, Large (up to 600)
+₹14,990 / ₹1,499, Clan (600+) by email. Free 14-day trial. These are founding prices for the first 25 families: a family's
+own Supabase project costs about ₹10,500 a year, so Small and Medium run at a loss until small families share one database
+(each family's data walled off) and only Large keeps its own. After that: Small and Medium for everyone and a 30-day trial.
 
 **Subscription life**: trial → active → payment failed (7 days' grace, reminders) → paused (site shows a polite
 "paused" page; data kept 60 days; admin can download everything) → deleted (database and files removed, confirmed by

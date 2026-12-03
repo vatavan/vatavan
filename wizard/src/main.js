@@ -78,7 +78,7 @@ export const nextPage = () => (myFamily() ? 'ready' : 'start');
 const PATHS = { '/': '', '/index.html': '', '/privacy.html': 'privacy', '/privacy': 'privacy', '/terms.html': 'terms', '/terms': 'terms' };
 const atRoot = () => PATHS[location.pathname] === '';
 const current = () => {
-  const id = location.hash.replace(/^#\/?/, '');
+  const id = location.hash.replace(/^#\/?/, '').replace(/^billing\?.*$/, 'billing');
   if (WIZARD.includes(id) || OTHER[id]) return id;
   if (id && !ANCHORS.includes(id)) return 'notfound';
   return location.pathname in PATHS ? PATHS[location.pathname] : 'notfound';

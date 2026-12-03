@@ -1,13 +1,29 @@
 // Payments after the free trial: Razorpay subscriptions. Pure helpers (no network), shared by the Edge Function and tests.
 // Card, UPI and bank details never reach Vatavan: Razorpay's own Checkout collects them.
 
-export type PlanId = 'yearly' | 'monthly';
-export const PLANS: Record<PlanId, { amount: number; period: 'yearly' | 'monthly'; total: number; label: string; name: string }> = {
-  // amounts in paise; total = how many payments the mandate allows (Razorpay needs a number)
-  yearly: { amount: 1_499_900, period: 'yearly', total: 10, label: '₹14,999 a year', name: 'Vatavan family website, yearly' },
-  monthly: { amount: 149_900, period: 'monthly', total: 120, label: '₹1,499 a month', name: 'Vatavan family website, monthly' },
+// Plans by family size (Dec 2026): living people in the family tree (ancestors are free), every feature in every plan.
+// Yearly = 10 x monthly. Amounts in paise. Keep wizard/src/plans.js and web/src/lib/plans.ts in step (tests/billing.test.mjs checks).
+export type Size = 'small' | 'medium' | 'large';
+export type Period = 'yearly' | 'monthly';
+export type PlanId = `${Size}_${Period}`;
+export const SIZES: Record<Size, { people: number; yearly: number; monthly: number; name: string }> = {
+  small: { people: 50, yearly: 499_000, monthly: 49_900, name: 'Small' },
+  medium: { people: 200, yearly: 799_000, monthly: 79_900, name: 'Medium' },
+  large: { people: 600, yearly: 1_499_000, monthly: 149_900, name: 'Large' },
 };
-export const isPlan = (p: unknown): p is PlanId => p === 'yearly' || p === 'monthly';
+/** the first families pay these prices while each family still has its own database (docs/HOSTED.md) */
+export const FOUNDING_PLACES = 25;
+const rupees = (paise: number) => '₹' + (paise / 100).toLocaleString('en-IN');
+export const isPlan = (p: unknown): p is PlanId => typeof p === 'string' && /^(small|medium|large)_(yearly|monthly)$/.test(p);
+/** older subscriptions were just 'yearly' / 'monthly' at the Large price */
+export const sizeOf = (p: string): Size | null => (p === 'yearly' || p === 'monthly' ? 'large' : isPlan(p) ? (p.split('_')[0] as Size) : null);
+export const periodOf = (p: string): Period | null => (p === 'yearly' || p === 'monthly' ? p : isPlan(p) ? (p.split('_')[1] as Period) : null);
+export function planInfo(plan: PlanId) {
+  const size = SIZES[sizeOf(plan)!], period = periodOf(plan)!, amount = size[period];
+  return { amount, period, total: period === 'yearly' ? 10 : 120,   // total = payments the mandate allows (Razorpay needs a number)
+    label: `${size.name}, ${rupees(amount)} a ${period === 'yearly' ? 'year' : 'month'}`,
+    name: `Vatavan family website, ${size.name} (up to ${size.people} people), ${period}` };
+}
 export const modeOf = (keyId: string) => (keyId.startsWith('rzp_live_') ? 'live' : 'test');
 
 async function hmacHex(secret: string, msg: string) {
