@@ -327,6 +327,7 @@ export function supabaseApi(): Api {
       if (!u.user) return [];
       return must(await sb.from('join_requests').select('*').eq('user_id', u.user.id).order('created_at', { ascending: false }));
     },
+    async awaitingFirstAdmin() { const { data, error } = await sb.rpc('awaiting_first_admin'); return !error && data === true; },
     async requestToJoin(r) { must(await sb.from('join_requests').insert({ ...r, phone: r.phone.trim() || null })); },
     async listJoinRequests() { return must(await sb.from('join_requests').select('*').order('created_at', { ascending: false }).limit(200)); },
     async approveJoin(id, personId) { must(await sb.rpc('approve_join', { req: id, person: personId })); },

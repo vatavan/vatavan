@@ -1462,4 +1462,18 @@ select t.as_user('');
 select t.refused($$insert into invitations (email, person_id, role) values ('second.admin@gmail.com', null, 'admin')$$, 'once the site has an admin, the setup shortcut is closed');
 select t.as_user('00000000-0000-0000-0000-00000000000d');
 
+-- ---------------------------------------------------------------- 0056 waiting for the first admin
+reset role;
+select t.ok(not has_function_privilege('anon', 'public.awaiting_first_admin()', 'execute'), 'signed-out visitors can''t ask whether a site has started');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000099');   -- a login without an invitation
+select t.ok((select awaiting_first_admin()) = false, 'a site with members isn''t waiting for its first admin (yes/no only)');
+reset role;
+begin;
+set local session_replication_role = replica;   -- skip keep_one_admin for this check only
+update members set status = 'suspended';
+select t.ok((select awaiting_first_admin()) = true, 'a site with no active members says it is waiting for the person who set it up');
+rollback;
+select t.as_user('00000000-0000-0000-0000-00000000000d');
+
 \echo ALL PRIVACY TESTS PASSED

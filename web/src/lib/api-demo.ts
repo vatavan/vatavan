@@ -196,6 +196,7 @@ export function demoApi(): Api {
     async listMembers() { const s = await data(); return s.me ? [s.me] : []; },
     async updateMember() {},
     async myJoinRequests() { return []; },
+    async awaitingFirstAdmin() { return false; },
     async requestToJoin() {},
     async listJoinRequests() { const s = await data();
       return [{ id: 'demo-req', user_id: 'u', email: 'nandita@example.com', full_name: 'Nandita Raghavan', father_name: 'Raghavan', mother_name: 'Kamala', spouse_name: '',

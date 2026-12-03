@@ -1,4 +1,4 @@
--- The whole family website database: privacy rules, tables and functions (55 steps).
+-- The whole family website database: privacy rules, tables and functions (56 steps).
 -- Paste all of this into Supabase → SQL Editor → New query, and press Run. Run it once, on a new project.
 -- Made by: npm run sql (from supabase/migrations/). Don't edit this file; edit the migrations.
 
@@ -4501,4 +4501,18 @@ alter table public.member_prefs drop constraint if exists member_prefs_theme_che
 alter table public.member_prefs add constraint member_prefs_theme_check
   check (theme in ('', 'blue', 'kumkum', 'turmeric', 'peacock', 'tulsi', 'lotus', 'vatavan', 'instagram', 'glass', 'aurora', 'clean', 'spotlight', 'playful'));
 alter table public.member_prefs alter column theme set default '';
+commit;
+
+-- ===================================================== 0056_waiting_for_first_admin.sql
+begin;
+-- 0056: a new hosted site whose first admin hasn't signed in yet.
+-- Someone signing in with a different email used to get the "ask to join" form, which nobody could ever
+-- approve (there are no stewards yet). Now the sign-in page says the site is waiting for the person who set it up.
+-- Answers yes/no only: no names, emails or counts.
+create or replace function public.awaiting_first_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from members where status = 'active')
+$$;
+revoke all on function public.awaiting_first_admin() from public, anon;
+grant execute on function public.awaiting_first_admin() to authenticated;
 commit;

@@ -96,6 +96,8 @@ export interface Api {
   listMembers(): Promise<Member[]>;
   /** requests to join: your own (if you're not a member yet), or all of them for stewards and admins */
   myJoinRequests(): Promise<JoinRequest[]>;
+  /** a new site whose first admin hasn't signed in yet (yes/no only, 0056) */
+  awaitingFirstAdmin(): Promise<boolean>;
   requestToJoin(r: JoinRequestInput): Promise<void>;
   listJoinRequests(): Promise<JoinRequest[]>;
   approveJoin(id: string, personId: string): Promise<void>;

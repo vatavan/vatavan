@@ -164,12 +164,23 @@ function InAppNotice({ app }: { app: string }) {
 
 export function NotInvited({ api, email }: { api: Api; email: string }) {
   const [reqs, setReqs] = useState<JoinRequest[] | null>(null);
+  const [waiting, setWaiting] = useState(false);
   const [again, setAgain] = useState(false);
   const load = () => api.myJoinRequests().then(setReqs).catch(() => setReqs([]));
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); api.awaitingFirstAdmin().then(setWaiting).catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const last = reqs?.[0];
   const signOut = <button className="tlink" onClick={() => api.signOut()}>Sign out</button>;
   if (!reqs) return <Loading />;
+  // a brand-new site: only the person who set it up can open it first (nobody could approve a request yet)
+  if (waiting) return (
+    <div className="gate"><div className="gate-card reveal">
+      <p className="eyebrow">Almost there</p>
+      <h1 className="headline" style={{ fontSize: 'clamp(32px,5vw,48px)' }}>This website is waiting for its admin.</h1>
+      <p className="subhead" style={{ fontSize: 19 }}>You signed in as {email}. The first person in is the one who set the website up, with the email they used when they asked for it. If that’s you, sign out and sign in with that email. If you’re a relative, the admin will invite you soon.</p>
+      <div className="ctas"><button className="pill" onClick={() => api.signOut()}>Sign out and try another email</button><button className="tlink" onClick={() => location.reload()}>Check again</button></div>
+      <p className="gate-foot"><PrivacyLink /></p>
+    </div></div>
+  );
   if (last?.status === 'pending') return (
     <div className="gate"><div className="gate-card reveal">
       <p className="eyebrow">Request sent</p>

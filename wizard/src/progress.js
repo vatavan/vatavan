@@ -94,7 +94,7 @@ export function readyPage(go) {
       h('p', { class: 'kicker' }, site),
       h('h3', { class: 'eta' }, v.headline),
       v.kind === 'ready' && url ? h('p', {}, h('a', { class: 'btn big', href: url, rel: 'noopener' }, `Open ${site}`)) : null,
-      v.kind === 'ready' ? h('p', {}, `Sign in with ${me()?.email || 'the email you signed up with'}.`) : null,
+      v.kind === 'ready' ? h('p', {}, 'Sign in with ', h('strong', {}, last?.admin_email || me()?.email || 'the email you signed up with'), '. That email is the site’s admin; any other email is treated as a relative asking to join.') : null,
       v.kind === 'ready' && last?.trial_ends_at ? h('p', { class: 'muted' }, `Your free trial runs until ${new Date(last.trial_ends_at).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}.`) : null,
       v.kind === 'ready' ? null : h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'How far along', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(v.pct) },
         h('span', { class: 'fill', 'data-w': String(v.pct) })),
