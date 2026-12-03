@@ -96,7 +96,7 @@ export function billingPage(go) {
     box.replaceChildren(
       h('p', { class: 'lead' }, st.kind === 'trial' ? `${r.family_name}’s free trial runs until ${day(st.trialEnds)}. Choose a plan now or any time before then.` : `${r.family_name}’s free trial has ended. Choose a plan to keep the website open for the family.`),
       h('div', { class: 'plans' }, card('yearly', st), card('monthly', st)),
-      h('p', { class: 'small muted' }, 'Pay with UPI AutoPay, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Stop renewing any time from this page.'),
+      h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI AutoPay, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Stop renewing any time from this page.'),
       who.email ? h('p', { class: 'small muted' }, `Receipts go to ${who.email}.`) : null);
   };
   load();
