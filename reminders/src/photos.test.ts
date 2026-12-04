@@ -49,7 +49,7 @@ describe('photos on the shared Worker', () => {
     const other = await worker.fetch(new Request(link.replace('sharma.', 'iyer.')), env());
     expect(other.status).toBe(404);
     // a tampered or expired link opens nothing
-    expect((await worker.fetch(new Request(link.replace(/s=[0-9a-f]/, 's=0')), env())).status).toBe(404);
+    expect((await worker.fetch(new Request(link.replace(/s=([0-9a-f])/, (_m, c: string) => `s=${c === '0' ? '1' : '0'}`)), env())).status).toBe(404);   // always a different first character
     expect((await worker.fetch(new Request(link.replace(/e=\d+/, 'e=1000')), env())).status).toBe(404);
   });
   it('refuses what the database refuses, and never touches another family\'s folder', async () => {
