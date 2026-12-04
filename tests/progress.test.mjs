@@ -67,9 +67,9 @@ test('the profile menu says where the plan stands, in plain words', () => {
   assert.equal(planLine(null).plan, 'No website yet');
   assert.deepEqual(planLine({ status: 'ready', demo: true }), { plan: 'Demo site', detail: 'Never expires. No plan needed.' });
   assert.equal(planLine({ status: 'ready' }).plan, 'Moving to the new Vatavan', 'an old per-family site');
-  assert.deepEqual(planLine({ status: 'ready', shared: true, plans: { packs: 0 } }), { plan: 'Free', detail: '2 GB for photos.' });
-  assert.equal(planLine({ status: 'ready', shared: true, plans: { lifetime: true, packs: 2 } }).detail, '30 GB for photos.');
-  assert.match(planLine({ status: 'ready', shared: true, plans: { family: { status: 'active', paid_until: '2027-12-10T10:00:00+05:30' } } }).detail, /^10 GB for photos\. Renews Fri, 10 Dec/);
+  assert.deepEqual(planLine({ status: 'ready', shared: true, plans: { packs: 0 } }), { plan: 'Free', detail: '2 GB of storage.' });
+  assert.equal(planLine({ status: 'ready', shared: true, plans: { lifetime: true, packs: 2 } }).detail, '30 GB of storage.');
+  assert.match(planLine({ status: 'ready', shared: true, plans: { family: { status: 'active', paid_until: '2027-12-10T10:00:00+05:30' } } }).detail, /^10 GB of storage\. Renews Fri, 10 Dec/);
   assert.match(planLine({ status: 'ready', shared: true, plans: { family: { status: 'cancelling', paid_until: '2027-12-10T10:00:00+05:30' } } }).detail, /back to Free/);
 });
 test('the billing page knows where the plan stands', () => {
@@ -82,12 +82,3 @@ test('the billing page knows where the plan stands', () => {
   assert.equal(planState({ status: 'ready', shared: true, plans: { lifetime: true, family: { status: 'active' } } }).plan, 'lifetime');
 });
 
-test('admin cost estimate: each site pays its database and a share of the common costs', async () => {
-  const { siteCost, COSTS } = await import('../wizard/src/costs.js');
-  const now = Date.parse('2026-12-31T00:00:00Z');
-  const one = siteCost({ created_at: '2026-12-01T00:00:00Z' }, 1, now), two = siteCost({ created_at: '2026-12-01T00:00:00Z' }, 2, now);
-  assert.equal(Math.round(one.month), Math.round((COSTS.perSiteUsd + COSTS.sharedUsd) * COSTS.usdInr));
-  assert.ok(two.month < one.month);
-  assert.ok(one.toDate > 0.9 * one.month && one.toDate < one.month);
-  assert.ok(one.parts.some(([, v]) => v === 0));
-});

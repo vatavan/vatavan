@@ -14,9 +14,9 @@ const num = (s: string) => Number(s.replace(/[^\d]/g, ''));
 const SERVICES: OvsService[] = [
   { title: 'Your family tree', art: 'tree', time: 'Every plan', text: 'Every generation, and the families you married into. Relatives find themselves in a tap and see how they are related to anyone.', tags: ['Every generation', 'Married-in families', '“You” highlighted', 'Print or save'] },
   { title: 'Your traditions', art: 'traditions', time: 'Every plan', text: 'Family words in your language: Chacha, Athai, Mama, Pishi. Gotra or kuldevi where your family keeps them, and a woven border from your own dress.', tags: ['Family words', 'Menus in your language', 'Woven borders', 'Every relative chooses'] },
-  { title: 'Birthdays and festivals', art: 'calendar', time: 'Every plan', text: 'Birthdays, anniversaries and remembrance days, with the festivals your family keeps. A gentle reminder by email and on the phone.', tags: ['Calendar', 'Reminders', 'Family events', 'Greeting cards'] },
-  { title: 'Photos and stories', art: 'photos', time: 'Every plan', text: 'Old photographs and family stories in one place, with memories from relatives. Nobody is tagged in a photo without saying yes.', tags: ['Photographs', 'Stories', 'Memories', 'Tag approval'] },
-  { title: 'Private by design', art: 'privacy', time: 'Always', text: 'Only invited family can sign in. Each person decides who sees each detail. Children are protected, and each family has its own separate database.', tags: ['Invited family only', 'Per-detail privacy', 'Children protected', 'No ads, no tracking'] },
+  { title: 'Birthdays and festivals', art: 'calendar', time: 'Every plan', text: 'Birthdays, anniversaries and remembrance days, with the festivals your family keeps. A gentle reminder by email.', tags: ['Calendar', 'Reminders', 'Remembrance days', 'Festivals'] },
+  { title: 'Family archive', art: 'photos', time: 'Every plan', text: 'Old photographs, documents and family history, kept safely in one private place. Nobody is named in a photograph without their consent.', tags: ['Photographs', 'Documents', 'Family history', 'Consent first'] },
+  { title: 'Private by design', art: 'privacy', time: 'Always', text: 'Only invited family can sign in. Each person decides who sees each detail. Children are protected, and each family’s records are walled off from every other family’s.', tags: ['Invited family only', 'Per-detail privacy', 'Children protected', 'No ads, no tracking'] },
   { title: 'Easy for elders', art: 'elders', time: 'Every plan', text: 'Large text, menus in their language and a QR code to join. Sign in with Google, Microsoft, Yahoo or an email link, with no passwords to remember.', tags: ['Large text', 'Their language', 'QR code to join', 'No passwords'] },
 ];
 
@@ -24,23 +24,23 @@ const STEPS: OvsStep[] = [
   { name: 'Seed', when: 'One minute', title: 'Sign up', text: 'With Google, Microsoft, Yahoo or your email. Choose your family’s web address, like sharma.vatavan.com.' },
   { name: 'Sapling', when: 'In seconds', title: 'We build your website', text: 'Your family’s own private website, ready in seconds. Nothing to install and nothing technical to do.' },
   { name: 'Branch', when: 'An evening', title: 'Add your family', text: 'Fill in our Excel sheet and upload it. We check it with you before anything is added.' },
-  { name: 'Canopy', when: 'From then on', title: 'Invite everyone', text: 'Send relatives the link. They find themselves in the tree and add their own details and photographs.' },
+  { name: 'Canopy', when: 'From then on', title: 'Invite everyone', text: 'Invite relatives by email. They find themselves in the tree and complete their own records.' },
 ];
 
 const FAQ: OvsFaq[] = [
   { q: 'Who can see our family’s details?', a: 'Only relatives you invite can sign in. Each person chooses who sees each of their details: the whole family, close family, or only themselves. We never sell your data, show ads or look at your family’s details.' },
   { q: 'Do we need anything technical?', a: 'No. We build and run the website for you. You fill in a spreadsheet of your family, and relatives sign in with Google, Microsoft, Yahoo or an email link.' },
-  { q: 'Which plan do we need?', a: 'Every plan has every feature, for as many relatives as you have. Free gives 2 GB for photos. Family (₹999 a year) and Lifetime (₹9,999 once) give 10 GB, and you can add more.' },
+  { q: 'Which plan do we need?', a: 'Every plan has every feature, for as many relatives as you have. Free gives 2 GB of storage. Family (₹999 a year) and Lifetime (₹9,999 once) give 10 GB, and you can add more.' },
   { q: 'Which languages and traditions?', a: 'Choose from the traditions on our front page, from Hindi and Tamil to Khasi and Goan Catholic. Every relative can pick their own, with family words, festivals and menus to match.' },
-  { q: 'What if we stop paying?', a: 'Your website goes back to Free. Nothing is deleted: if your photos take more than 2 GB, they all stay, but new ones wait until there’s room. If the admin ever deletes the website, we email them the family’s records first, then keep no copy.' },
+  { q: 'What if we stop paying?', a: 'Your website goes back to Free. Nothing is deleted: if your records take more than 2 GB, they all stay, but new uploads wait until there’s room. If the admin ever deletes the website, we email them the family’s records first, then keep no copy.' },
   { q: 'Can we change our web address later?', a: 'No. The address you choose is permanent. A different address is a new website.' },
 ];
 
 function plans(member: boolean): OvsPlan[] {
   const feats: Record<string, string[]> = {
-    free: ['Every feature', '2 GB for photos', 'Pay what you like, if you want to'],
-    family: ['Every feature', '10 GB for photos', `More space: ${STORAGE_PACK.price} a year per ${STORAGE_PACK.gb} GB`],
-    lifetime: ['Every feature', '10 GB for photos', 'Pay once, never again'],
+    free: ['Every feature', '2 GB of storage', 'Pay what you like, if you want to'],
+    family: ['Every feature', '10 GB of storage', `More storage: ${STORAGE_PACK.price} a year per ${STORAGE_PACK.gb} GB`],
+    lifetime: ['Every feature', '10 GB of storage', 'Pay once, never again'],
   };
   return ORDER.map((id) => {
     const p = PLANS[id as keyof typeof PLANS];
@@ -108,7 +108,7 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
       work={null}
       process={{ kicker: 'How it works', title: 'From seed to canopy, without a single technical step.', steps: STEPS }}
       quotes={null}
-      pricing={{ kicker: 'Pricing', title: 'Free to start. Every feature in every plan.', text: 'Plans differ only in photo space, never in features or how many relatives can join. Payments aren’t refundable once made.', plans: plans(member), quarterlyNote: '' }}
+      pricing={{ kicker: 'Pricing', title: 'Free to start. Every feature in every plan.', text: 'Plans differ only in storage, never in features or how many relatives can join. Payments aren’t refundable once made.', plans: plans(member), quarterlyNote: '' }}
       faq={{ kicker: 'Questions', title: 'What families ask us first.', text: 'Anything else, write to hello@vatavan.com. A person answers every email.', items: FAQ }}
       cta={{ title: 'Plant your family’s banyan.', text: 'Free to start. Ready in a minute. Nothing to install.', button: cta }}
       footer={{

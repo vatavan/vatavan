@@ -34,7 +34,7 @@ export function planFrom(subs: { plan: string; status: string }[], lifetimePaid:
 export function recurringInfo(kind: 'family_yearly' | 'storage_yearly', amount: number) {
   return kind === 'family_yearly'
     ? { amount, period: 'yearly' as const, total: 30, label: `Family, ${rupees(amount)} a year`, name: `Vatavan family website, Family plan (${PLANS.family.gb} GB), yearly` }
-    : { amount, period: 'yearly' as const, total: 30, label: `Extra photo space, ${rupees(amount)} a year per ${STORAGE_PACK.gb} GB`, name: `Vatavan extra photo space (${STORAGE_PACK.gb} GB), yearly` };
+    : { amount, period: 'yearly' as const, total: 30, label: `Extra storage, ${rupees(amount)} a year per ${STORAGE_PACK.gb} GB`, name: `Vatavan extra storage (${STORAGE_PACK.gb} GB), yearly` };
 }
 /** a voucher code as people type it: letters and digits, 4 to 20, any case */
 export const voucherCode = (v: unknown) => (typeof v === 'string' ? v.trim().toUpperCase().replace(/[\s-]+/g, '') : '');

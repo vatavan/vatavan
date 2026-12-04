@@ -36,8 +36,8 @@ export default defineConfig({
       page('privacy.html', 'Privacy · Vatavan', 'What Vatavan keeps about you and your family, why, for how long, and what you can ask us to do.', '/privacy.html');
       page('about.html', 'About · Vatavan', 'Vatavan is subscription software that builds and hosts a private website for one family: family tree, records, calendar and reminders.', '/about.html');
       page('contact.html', 'Contact · Vatavan', 'How to reach Vatavan: help, billing, privacy and security.', '/contact.html');
-      page('pricing.html', 'Pricing · Vatavan', 'Vatavan plans by family size, from ₹2,990 a year, with a 14-day free trial.', '/pricing.html');
-      page('refunds.html', 'Cancellation and refunds · Vatavan', 'How to cancel your Vatavan subscription. Payments are non-refundable; your web address is permanent.', '/refunds.html');
+      page('pricing.html', 'Pricing · Vatavan', 'Vatavan plans: Free, Family ₹999 a year, Lifetime ₹9,999 once. Every feature in every plan.', '/pricing.html');
+      page('refunds.html', 'Cancellation and refunds · Vatavan', 'How to cancel a Vatavan plan. Payments are non-refundable; your web address is permanent.', '/refunds.html');
       page('terms.html', 'Terms · Vatavan', 'The terms for Vatavan, subscription software that builds and hosts a private website for your family.', '/terms.html');
       writeFileSync(`${out}/404.html`, html.replace(/<title>[^<]*<\/title>/, '<title>Page not found · Vatavan</title>')
         .replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n  <meta name="viewport"'));

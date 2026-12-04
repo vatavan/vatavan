@@ -21,13 +21,13 @@ export function aboutPage(go) {
       'A website of your family’s own, at an address like sharma.vatavan.com, ready in a minute.',
       'Your family tree across generations, with each person’s details, dates and places.',
       'A family calendar of birthdays, anniversaries, remembrance days and the festivals your family keeps, with reminders by email.',
-      'Space for your family’s photographs, stories and notes, visible only to the relatives you invite.',
+      'A private archive for your family’s photographs, documents and history, seen only by the relatives you invite.',
       'Menus and family words in Indian languages, for 27 traditions.')),
     card('How it works.', ul(
       'You sign up, choose your address and agree to our terms.',
       'We build and host your website. There is nothing to install and no technical setup.',
       'You add your family from our spreadsheet template and invite your relatives.',
-      'Start free. If you want more photo space, choose Family (₹999 a year) or Lifetime (₹9,999 once).')),
+      'Start free. If you need more storage, choose Family (₹999 a year) or Lifetime (₹9,999 once).')),
     card('Who we are.', h('p', {}, `Vatavan is run from ${BUSINESS.city}. We build and look after the software; each family owns what it puts on its website. Write to `, mail(BUSINESS.hello), ' with any question.')),
     back(go));
 }
@@ -44,16 +44,16 @@ export function contactPage(go) {
 
 export function pricingPage(go) {
   const row = (id) => { const p = PLANS[id]; return h('tr', {}, h('td', {}, h('b', {}, p.name)), h('td', {}, `${p.gb} GB`), h('td', {}, p.per ? `${p.price} ${p.per}` : p.price)); };
-  return page('Pricing.', 'Free to start. Every plan has every feature, for as many relatives as your family has. Plans differ only in how much space you get for photos.',
+  return page('Pricing.', 'Free to start. Every plan has every feature, for as many relatives as your family has. Plans differ only in how much storage you get.',
     card('Plans.',
       h('table', { class: 'prices' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Plan'), h('th', {}, 'Photo space'), h('th', {}, 'Price'))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'Plan'), h('th', {}, 'Storage'), h('th', {}, 'Price'))),
         h('tbody', {}, ...ORDER.map(row))),
-      h('p', { class: 'small muted' }, `More photo space on Family or Lifetime: ${STORAGE_PACK.price} ${STORAGE_PACK.per} for each ${STORAGE_PACK.gb} GB. Prices are in Indian rupees and are what you pay: no GST or other tax is added.`)),
+      h('p', { class: 'small muted' }, `More storage on Family or Lifetime: ${STORAGE_PACK.price} ${STORAGE_PACK.per} for each ${STORAGE_PACK.gb} GB. Prices are in Indian rupees and are what you pay: no GST or other tax is added.`)),
     card('Included in every plan.', ul(
       'Your family’s own private website and web address, hosted and kept up to date by us.',
       'Family tree, profiles, family calendar and email reminders.',
-      'Photographs, stories and family notes, for invited relatives only.',
+      'A private archive of photographs, documents and family history, for invited relatives only.',
       'Daily backups, security updates and help by email.',
       'Your family’s records emailed to the admin if the website is ever deleted.')),
     card('Paying.', ul(
@@ -71,13 +71,13 @@ export function refundsPage(go) {
   return page('Cancellation and refunds.', 'Vatavan is free to start. Once you pay, the payment isn’t refundable. Here is exactly what happens.',
     card('Free to start.', h('p', {}, 'The Free plan has every feature and no time limit, and nothing is ever charged on it. Use it as long as you like before you decide whether to pay.')),
     card('Payments are non-refundable.', ul(
-      'We don’t refund payments once they are made, in full or in part: Family, Lifetime, extra photo space and support payments alike.',
+      'We don’t refund payments once they are made, in full or in part: Family, Lifetime, extra storage and support payments alike.',
       'This applies to unused time, and to a website deleted before the end of a paid year.',
       'The one exception: if we charged you by mistake, or charged twice for the same thing, we refund the extra amount in full, to the card, UPI account or bank account you paid with, usually within 5–7 working days. Write to ' + BUSINESS.hello + ' with your family’s web address and the date of the charge.')),
     card('Cancelling.', ul(
-      'Stop renewing Family or extra space at any time from Your plan on vatavan.com, or write to ' + BUSINESS.hello + '.',
+      'Stop renewing Family or extra storage at any time from Your plan on vatavan.com, or write to ' + BUSINESS.hello + '.',
       'It keeps working until the end of the year you have paid for. You won’t be charged again, and the website goes back to Free.',
-      'Nothing is deleted when a plan ends. If your photos take more space than Free gives, they all stay; new photos wait until there’s room.',
+      'Nothing is deleted when a plan ends. If your records take more storage than Free gives, they all stay; new uploads wait until there’s room.',
       'You can also delete your family’s website yourself (Privacy → Delete your family’s website). We email the admin the family’s records first; payments already made aren’t refunded.')),
     card('Your web address is permanent.', ul(
       'The web address you choose (for example sharma.vatavan.com) can’t be renamed or changed later.',

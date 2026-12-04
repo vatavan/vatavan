@@ -545,7 +545,7 @@ Deno.serve(async (req) => {
         if ((subs || []).some((x) => x.plan === 'storage_yearly' && live(x))) return reply({ error: 'You already have extra space. To change how much, cancel it and choose again, or write to hello@vatavan.com.' }, 409);
         const made = await rzp('POST', '/subscriptions', { plan_id: await planId('storage_yearly', STORAGE_PACK.amount), total_count: 30, quantity: packs, customer_notify: 1, notes: { family: fam.slug } });
         await db.from('subscriptions').insert({ family_id: fam.id, provider: 'razorpay', provider_subscription_id: made.id, plan: 'storage_yearly', status: 'created', quantity: packs, amount: STORAGE_PACK.amount * packs });
-        return reply({ ...base, subscription_id: made.id, label: `${packs * STORAGE_PACK.gb} GB more, ₹${(STORAGE_PACK.amount * packs / 100).toLocaleString('en-IN')} a year` });
+        return reply({ ...base, subscription_id: made.id, label: `${packs * STORAGE_PACK.gb} GB more storage, ₹${(STORAGE_PACK.amount * packs / 100).toLocaleString('en-IN')} a year` });
       }
       if (path === '/billing/order' && (what === 'lifetime' || what === 'support')) {
         if (what === 'lifetime' && now.plan === 'lifetime') return reply({ already: true, message: 'You already have Lifetime.' });
@@ -778,9 +778,12 @@ Deno.serve(async (req) => {
       if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
       if (!(await passwordOk(key))) return reply({ error: 'That password is not right.' }, 401);
       if (!/^[a-z_]{2,30}$/.test(community)) return reply({ error: 'Choose a tradition.' }, 400);
-      const { data, error } = await db.rpc('family_set_community', { p_slug: text(b.slug, 40), p_community: community });
+      const slug = text(b.slug, 40);
+      const { data, error } = await db.rpc('family_set_community', { p_slug: slug, p_community: community });
       if (error) throw error;
-      if (data) await wakeBuilder();
+      const { data: f } = await db.from('families').select('shared').eq('slug', slug).maybeSingle();
+      if (data && f?.shared) await db.schema('public').rpc('family_set_tradition', { p_slug: slug, p_community: community });
+      else if (data) await wakeBuilder();
       return reply({ ok: !!data });
     }
 
@@ -807,7 +810,18 @@ Deno.serve(async (req) => {
       const { data, error } = await db.rpc('stats');
       if (error) throw error;
       const { data: hosted } = await db.rpc('hosted_stats');
-      return reply({ ...data, hosted: hosted || null });
+      // the shared platform: each family's size and photo space (counts only), its plan and Vatavan's income
+      const { data: counts } = await db.schema('public').rpc('admin_family_counts');
+      const { data: fams } = await db.from('families').select('id, slug, shared').eq('shared', true);
+      const plans: Record<string, unknown> = {};
+      for (const f of fams || []) plans[f.slug] = (await db.rpc('family_plan_of', { p_family: f.id })).data;
+      const [{ data: subs }, { data: pays }] = await Promise.all([
+        db.from('subscriptions').select('plan, status, amount, quantity').eq('provider', 'razorpay').in('status', ['active', 'cancelling', 'past_due']),
+        db.from('payments').select('kind, amount').eq('status', 'paid')]);
+      const yearly = (subs || []).reduce((n, x) => n + (Number(x.amount) || 0), 0);
+      const once = (k: string) => (pays || []).filter((x) => x.kind === k).reduce((n, x) => n + (Number(x.amount) || 0), 0);
+      return reply({ ...data, hosted: hosted || null, shared: { counts: counts || [], plans,
+        money: { yearly, lifetime: once('lifetime'), support: once('support'), supporters: (pays || []).filter((x) => x.kind === 'support').length } } });
     }
 
     return reply({ error: 'Not found' }, 404);

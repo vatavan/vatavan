@@ -3,7 +3,7 @@
 import { h, download } from './ui.js';
 import { admin } from './api.js';
 import { TRADITIONS } from './landing.js';
-import { COSTS, siteCost } from './costs.js';
+import { PLANS, currentPlan } from './plans.js';
 
 const NAME = Object.fromEntries(TRADITIONS.map(([id, n]) => [id, n]));
 const STEPS = [['signed', 'Signed up'], ['sheet_checked', 'Checked their family sheet'], ['settings_saved', 'Saved their settings'],
@@ -59,91 +59,103 @@ const STATUS = { queued: ['In the queue', 'wait'], provisioning: ['Building', 'b
   awaiting_payment: ['Waiting for payment', 'wait'], paused: ['Paused', 'wait'], cancelled: ['Cancelled', 'off'], deleted: ['Deleted', 'off'] };
 const when = (d) => d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–');
-const BUILD_STEPS = 13;
 const rupees = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
-function familyCard(r, i, { key, refresh, compute, live }) {
+const gb = (bytes) => { const g = bytes / 1024 ** 3; return g >= 10 ? `${Math.round(g)} GB` : g >= 0.1 ? `${g.toFixed(1)} GB` : `${Math.max(0, Math.round(bytes / 1024 ** 2))} MB`; };
+const ago = (d) => { if (!d) return 'nobody yet'; const m = (Date.now() - new Date(d).getTime()) / 60000; return m < 60 ? 'within the hour' : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+const LIVE = ['ready', 'queued', 'provisioning', 'paused'];
+
+/** the plan in plain words, from the backend's payments (shared families) */
+function planLabel(r, p) {
+  if (r.demo) return ['Demo', 'never expires'];
+  if (!r.shared) return ['Older site', r.trial_ends_at ? `trial to ${fmt(r.trial_ends_at)}` : ''];
+  const plan = currentPlan(p);
+  if (plan === 'family' && p?.family) return ['Family', p.family.status === 'cancelling' ? 'won’t renew' : p.family.status === 'past_due' ? 'payment failed' : p.family.paid_until ? `renews ${fmt(p.family.paid_until)}` : 'yearly'];
+  return [PLANS[plan].name, plan === 'lifetime' ? 'paid once' : p?.supported ? 'supporter' : ''];
+}
+
+/** One family as a card: who, plan, how full its photo space is, how many relatives have joined, its share of the bill. */
+function familyCard(r, i, { key, refresh, count, plan, paid }) {
   const [label, tone] = STATUS[r.status] || [r.status, 'wait'];
-  const stuck = r.status === 'failed' || (r.status === 'provisioning' && r.attempts >= 3);
   const say = h('small', { class: 'fsay', role: 'status', 'aria-live': 'polite' });
-  const again = h('button', { class: 'btn ghost small', onclick: async (e) => {
-    e.currentTarget.disabled = true; say.textContent = 'Queuing…';
-    try { await admin.requeue(key, r.slug); say.textContent = 'Queued. Building shortly.'; setTimeout(refresh, 1500); } catch (x) { say.textContent = x.message; }
-  } }, 'Try again');
   const trad = r.community ? h('span', { class: 'chip' }, NAME[r.community] || r.community) : (() => {
     const sel = h('select', { 'aria-label': `Traditions for ${r.family_name}`, class: 'tsel', onchange: async (e) => {
       const v = e.target.value; if (!v) return; sel.disabled = true; say.textContent = 'Saving…';
-      try { await admin.community(key, r.slug, v); say.textContent = `Saved. Rebuilding with ${NAME[v] || v}.`; setTimeout(refresh, 1500); }
+      try { await admin.community(key, r.slug, v); say.textContent = `Saved: ${NAME[v] || v}.`; setTimeout(refresh, 1200); }
       catch (x) { say.textContent = x.message; sel.disabled = false; }
-    } }, h('option', { value: '' }, 'Not chosen · choose'), TRADITIONS.map(([id, n]) => h('option', { value: id }, n)));
+    } }, h('option', { value: '' }, 'Choose'), TRADITIONS.map(([id, n]) => h('option', { value: id }, n)));
     return sel;
   })();
-  const step = r.status === 'provisioning' && r.step != null ? Math.min(BUILD_STEPS, r.step) : null;
+  const [pname, pnote] = planLabel(r, plan);
+  const used = count?.photo_bytes || 0, quota = (count?.quota_gb || 2) * 1024 ** 3, full = Math.min(100, Math.round((used / quota) * 100));
   const site = `${r.slug}.vatavan.com`;
-  return h('article', { class: `fcard rise tone-${tone}`, style: `--i:${Math.min(i, 12)}` },
+  return h('article', { class: `fcard rise tone-${tone} ${paid ? 'paid' : 'free'}`, style: `--i:${Math.min(i, 12)}` },
     h('header', {},
-      h('div', {}, h('h4', {}, r.family_name), r.status === 'ready' ? h('a', { href: `https://${site}`, target: '_blank', rel: 'noopener', class: 'faddr' }, site, ' ↗') : h('span', { class: 'faddr' }, site),
+      h('div', {}, h('h4', {}, r.family_name), h('a', { href: `https://${site}`, target: '_blank', rel: 'noopener', class: 'faddr' }, site, ' ↗'),
         (r.old_slugs || []).length ? h('small', { class: 'muted' }, ` · was ${r.old_slugs.join(', ')}`) : null),
-      h('div', { class: 'fbadges' }, r.demo ? h('span', { class: 'badge demo' }, 'Demo') : null, h('span', { class: `badge ${tone}` }, label))),
-    step != null ? h('div', { class: 'progress mini', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': BUILD_STEPS, 'aria-valuenow': step, 'aria-label': `Step ${step} of ${BUILD_STEPS}` },
-      h('span', { class: 'fill', 'data-w': String(Math.round((step / BUILD_STEPS) * 100)) })) : null,
+      h('div', { class: 'fbadges' }, h('span', { class: `badge plan-${currentPlan(plan)}${r.demo ? ' demo' : ''}` }, pname), tone !== 'ok' ? h('span', { class: `badge ${tone}` }, label) : null)),
     h('dl', {},
       h('div', {}, h('dt', {}, 'Traditions'), h('dd', {}, trad)),
-      h('div', {}, h('dt', {}, 'Asked'), h('dd', {}, when(r.created_at))),
-      h('div', {}, h('dt', {}, r.status === 'queued' ? 'Promised' : 'Ready in'), h('dd', {}, r.status === 'queued' && r.eta_at ? when(r.eta_at) : r.minutes != null ? `${r.minutes} min` : '–')),
-      h('div', {}, h('dt', {}, 'Build compute'), h('dd', {}, (() => { const c = compute?.by_family?.[r.slug]; return c ? `${c.minutes} min · ${c.builds} build${c.builds === 1 ? '' : 's'}` : '–'; })())),
-      h('div', { class: 'wide' }, h('dt', {}, 'Cost to Vatavan (estimate)'), h('dd', {}, (() => {
-        if (['cancelled', 'deleted'].includes(r.status)) return '–';
-        const c = siteCost(r, live);
-        return h('details', { class: 'cost' }, h('summary', {}, `${rupees(c.toDate)} so far · ${rupees(c.month)} a month`),
-          h('ul', {}, c.parts.map(([what, v]) => h('li', {}, h('span', {}, what), h('b', {}, v ? rupees(v) + '/mo' : 'free')))));
-      })())),
-      h('div', {}, h('dt', {}, 'Plan'), h('dd', {}, r.demo ? 'Demo · never expires' : r.subscription === 'active' ? (r.plan || 'Paid') : r.trial_ends_at ? `Trial to ${fmt(r.trial_ends_at)}` : '–'))),
-    h('footer', {}, say, stuck ? again : null));
+      h('div', {}, h('dt', {}, 'Started'), h('dd', {}, fmt(r.created_at))),
+      h('div', {}, h('dt', {}, 'Plan'), h('dd', {}, pname, pnote ? h('small', { class: 'muted' }, ` · ${pnote}`) : null)),
+      h('div', {}, h('dt', {}, 'Relatives joined'), h('dd', {}, count ? `${count.joined} of ${count.living} living` : '–', count ? h('small', { class: 'muted' }, ` · ${count.people} in the tree`) : null)),
+      h('div', { class: 'wide' }, h('dt', {}, 'Storage'), h('dd', {},
+        h('div', { class: 'meter', role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': full, 'aria-label': `Photo space used: ${full}%` }, h('span', { class: 'fill', 'data-w': String(Math.max(full, used ? 2 : 0)) })),
+        h('small', {}, `${gb(used)} of ${count?.quota_gb || 2} GB`))),
+      h('div', {}, h('dt', {}, 'Last sign-in'), h('dd', {}, ago(count?.last_seen)))),
+    h('footer', {}, say));
 }
 
-/** Intake: how many come, ask for a site and get one, how fast, and every family's site with its state. */
-function intake(hs, ctx) {
-  if (!hs?.funnel) return h('p', { class: 'muted' }, 'No hosted families yet.');
-  const f = hs.funnel, t = hs.today || {}, m = hs.minutes_to_ready || {}, tr = hs.trials || {};
-  const steps = [['Opened vatavan.com', f.visits], ['Opened the sign-up page', f.signup_views], ['Signed up', f.signups], ['Asked for a family site', f.requests], ['Site ready', f.ready]];
-  const days = (hs.intake_by_day || []);
-  const all = hs.recent || [];
-  const live = all.filter((r) => ['ready', 'queued', 'provisioning', 'paused'].includes(r.status)).length;
-  const monthly = live ? (COSTS.perSiteUsd * live + COSTS.sharedUsd) * COSTS.usdInr : COSTS.sharedUsd * COSTS.usdInr;
-  const list = h('div', { class: 'fgrid' });
-  const paint = (q = '') => {
-    const want = q.trim().toLowerCase();
-    const rows = all.filter((r) => !want || [r.family_name, r.slug, NAME[r.community], STATUS[r.status]?.[0]].some((x) => String(x || '').toLowerCase().includes(want)));
-    list.replaceChildren(...(rows.length ? rows.map((r, i) => familyCard(r, i, { ...ctx, compute: hs.compute, live })) : [h('p', { class: 'muted' }, all.length ? 'No family matches that.' : 'No family has asked for a site yet.')]));
+/** Families: paid and free shown apart, what comes in, every family as a card; closed ones folded away. */
+function intake(hs, ctx, sh = {}) {
+  const all = (hs?.recent || []);
+  const counts = Object.fromEntries((sh.counts || []).map((c) => [c.slug, c]));
+  const plans = sh.plans || {}, money = sh.money || {};
+  const liveRows = all.filter((r) => LIVE.includes(r.status)), closed = all.filter((r) => !LIVE.includes(r.status));
+  const isPaid = (r) => !r.demo && currentPlan(plans[r.slug]) !== 'free';
+  const paidRows = liveRows.filter(isPaid), freeRows = liveRows.filter((r) => !isPaid(r));
+  const by = { family: paidRows.filter((r) => currentPlan(plans[r.slug]) === 'family').length, lifetime: paidRows.filter((r) => currentPlan(plans[r.slug]) === 'lifetime').length };
+  const totalBytes = (sh.counts || []).reduce((n, c) => n + Number(c.photo_bytes || 0), 0);
+  const joined = (sh.counts || []).reduce((n, c) => n + c.joined, 0);
+  const t = hs?.today || {};
+  const week = liveRows.filter((r) => Date.now() - new Date(r.created_at).getTime() < 7 * 86_400_000).length;
+  const group = (title, note, rows, paid) => {
+    const box = h('div', { class: 'fgrid' });
+    const paint = (q = '') => {
+      const want = q.trim().toLowerCase();
+      const shown = rows.filter((r) => !want || [r.family_name, r.slug, NAME[r.community]].some((x) => String(x || '').toLowerCase().includes(want)));
+      box.replaceChildren(...(shown.length ? shown.map((r, i) => familyCard(r, i, { ...ctx, count: counts[r.slug], plan: plans[r.slug], paid }))
+        : [h('p', { class: 'muted' }, rows.length ? 'No family matches that.' : paid ? 'No paying families yet.' : 'No free families.')]));
+    };
+    paint();
+    return h('div', { class: `card rise fgroup ${paid ? 'paid' : 'free'}`, style: `--i:${paid ? 4 : 5}` },
+      h('div', { class: 'row spread' }, h('h3', {}, title, h('span', { class: 'count' }, String(rows.length))), h('span', { class: 'muted small' }, note),
+        rows.length > 3 ? h('input', { type: 'search', class: 'fsearch', placeholder: 'Find a family, address or tradition', 'aria-label': `Find a ${paid ? 'paying' : 'free'} family`, oninput: (e) => paint(e.target.value) }) : null),
+      box);
   };
-  paint();
   return h('div', { class: 'intake' },
     h('div', { class: 'stats' },
-      tile(t.signups || 0, 'sign-ups today', 0), tile(t.requests || 0, 'site requests today', 1), tile(t.ready || 0, 'sites ready today', 2),
-      tile(m.median == null ? '–' : m.median, 'minutes to ready, typically', 3),
-      tile(m.measured ? pct(m.under60, m.measured) : '–', 'ready within 60 minutes', 4),
-      tile(tr.active || 0, 'free trials running', 5), tile(tr.ending3 || 0, 'trials ending soon', 6), tile(tr.paid || 0, 'paying families', 7)),
-    h('div', { class: 'card rise', style: '--i:3' },
-      h('div', { class: 'row spread' }, h('h3', {}, `Family sites`, h('span', { class: 'count' }, String(all.length))),
-        h('span', { class: 'compute', title: 'Estimate: Supabase databases and plan, domain; Cloudflare, Resend and GitHub builds are free today.' }, `Running cost about ${rupees(monthly)} a month for ${live} site${live === 1 ? '' : 's'}`,
-          hs.compute ? ` · builds ${hs.compute.minutes} min (free)` : ''),
-        all.length > 3 ? h('input', { type: 'search', class: 'fsearch', placeholder: 'Find a family, address or tradition', 'aria-label': 'Find a family', oninput: (e) => paint(e.target.value) }) : null),
-      list),
-    h('div', { class: 'grid2' },
-      h('div', { class: 'card rise', style: '--i:4' }, h('h3', {}, 'From visit to site'), h('p', { class: 'muted' }, 'All time. The share is of everyone who opened vatavan.com.'),
-        h('div', { class: 'hbars' }, steps.map(([label, n]) => h('div', { class: 'hbar' },
-          h('span', { class: 'hl' }, label), h('span', { class: 'track' }, h('span', { class: 'fill', 'data-w': Math.round(((n || 0) / Math.max(1, f.visits)) * 100) })),
-          h('span', { class: 'hn' }, `${n || 0} · ${pct(n || 0, f.visits)}`))))),
-      h('div', { class: 'card rise', style: '--i:5' }, h('h3', {}, 'Site requests per day'), h('p', { class: 'muted' }, 'Last 30 days'),
-        bars(days.map((d) => ({ day: d.day, n: d.requests })), 'requests', '30 days'))));
+      tile(liveRows.length, 'family websites', 0), tile(paidRows.length, 'paying families', 1), tile(freeRows.length, 'on Free (and demo)', 2), tile(week, 'new this week', 3),
+      tile(by.family, 'on Family', 4), tile(by.lifetime, 'on Lifetime', 5), tile(joined, 'relatives signed in', 6), tile(gb(totalBytes), 'photos stored', 7)),
+    h('div', { class: 'card rise money', style: '--i:3' },
+      h('h3', {}, 'Coming in'),
+      h('div', { class: 'mrow' },
+        h('div', {}, h('b', {}, rupees((money.yearly || 0) / 100)), h('span', {}, 'a year, from Family plans and extra storage')),
+        h('div', {}, h('b', {}, rupees((money.lifetime || 0) / 100)), h('span', {}, 'from Lifetime plans, once')),
+        h('div', {}, h('b', {}, rupees((money.support || 0) / 100)), h('span', {}, `from ${money.supporters || 0} supporter${money.supporters === 1 ? '' : 's'} on Free`)))),
+    group('Paying families', 'Family and Lifetime', paidRows, true),
+    group('Free families', 'Free plan and demo sites', freeRows, false),
+    closed.length ? h('details', { class: 'card closed' }, h('summary', {}, `Closed websites (${closed.length})`),
+      h('ul', {}, closed.map((r) => h('li', {}, h('b', {}, r.family_name), ` · ${r.slug}.vatavan.com · ${STATUS[r.status]?.[0] || r.status} · started ${fmt(r.created_at)}`)))) : null,
+    hs?.funnel ? h('div', { class: 'card rise', style: '--i:6' }, h('h3', {}, 'From visit to family website'), h('p', { class: 'muted' }, 'All time. The share is of everyone who opened vatavan.com.'),
+      h('div', { class: 'hbars' }, [['Opened vatavan.com', hs.funnel.visits], ['Opened the sign-up page', hs.funnel.signup_views], ['Signed up', hs.funnel.signups], ['Started a family website', hs.funnel.requests]].map(([label, n]) => h('div', { class: 'hbar' },
+        h('span', { class: 'hl' }, label), h('span', { class: 'track' }, h('span', { class: 'fill', 'data-w': Math.round(((n || 0) / Math.max(1, hs.funnel.visits)) * 100) })),
+        h('span', { class: 'hn' }, `${n || 0} · ${pct(n || 0, hs.funnel.visits)}`))))) : null);
 }
 
 function dashboard(s, signOut, ctx = {}) {
   const viewsToday = s.views_by_day.filter((v) => v.day === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })).reduce((a, v) => a + v.n, 0);
   const viewsByDay = Object.entries(s.views_by_day.reduce((m, v) => ((m[v.day] = (m[v.day] || 0) + v.n), m), {})).map(([day, n]) => ({ day, n }));
-  const funnel = STEPS.map(([k, label]) => [label, k === 'signed' ? s.signups : (s.steps[k] || 0)]);
   const hs = s.hosted || {};
-  const busy = (hs.by_status?.queued || 0) + (hs.by_status?.provisioning || 0);
   const signups = () => h('div', {},
     h('div', { class: 'stats' }, tile(s.signups, 'sign-ups', 0), tile(s.last7, 'in the last 7 days', 1), tile(s.active7, 'active in the last 7 days', 2), tile(viewsToday, 'page views today', 3)),
     h('div', { class: 'grid2' },
@@ -160,23 +172,23 @@ function dashboard(s, signOut, ctx = {}) {
           h('td', {}, fmt(r.created_at)), h('td', {}, r.name), h('td', {}, h('a', { href: `mailto:${r.email}` }, r.email)), h('td', {}, r.family_name || ''),
           h('td', {}, NAME[r.community] || r.community || h('span', { class: 'muted' }, 'Not chosen')), h('td', {}, [r.city, r.country].filter(Boolean).join(', ')), h('td', {}, SIZE[r.family_size] || ''),
           h('td', {}, (STEPS.filter(([k]) => r.steps.includes(k)).pop() || STEPS[0])[1])))))) : h('p', { class: 'muted' }, 'No sign-ups yet.')),
-    h('details', { class: 'card' }, h('summary', {}, 'Old do-it-yourself setup: how far people got'), h('p', { class: 'muted' }, 'Steps of the self-host wizard (only reachable by direct link now).'), hbars(funnel, s.signups || 1)));
+  );
   const panel = h('div', { class: 'apanel', role: 'tabpanel' });
-  const tabs = [['sites', 'Family sites', (hs.recent || []).length], ['people', 'Sign-ups and visits', s.signups]];
+  const tabs = [['sites', 'Families', (hs.recent || []).filter((r) => LIVE.includes(r.status)).length], ['people', 'Sign-ups and visits', s.signups]];
   const ind = h('span', { class: 'tind', 'aria-hidden': 'true' });
   const bar = h('div', { class: 'atabs', role: 'tablist', 'aria-label': 'Admin views' }, ind,
     tabs.map(([id, label, n]) => h('button', { role: 'tab', type: 'button', 'data-tab': id, onclick: () => pick(id) }, label, h('span', { class: 'count' }, String(n || 0)))));
   const pick = (id) => {
     ctx.setTab?.(id); ctx.tab = id;
     bar.querySelectorAll('[role=tab]').forEach((b) => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on) requestAnimationFrame(() => { ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; }); });
-    panel.replaceChildren(id === 'sites' ? intake(hs, ctx) : signups());
+    panel.replaceChildren(id === 'sites' ? intake(hs, ctx, s.shared) : signups());
     countUp(panel);
   };
   bar.addEventListener('keydown', (e) => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const i = tabs.findIndex(([id]) => id === (ctx.tab || 'sites')); const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length][0]; ctx.tab = n; pick(n); bar.querySelector(`[data-tab=${n}]`).focus(); });
   const updated = h('span', { class: 'live' }, h('i', { 'aria-hidden': 'true' }), `Live · updated ${new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`);
   const wrap = h('div', { class: 'adash' },
     h('div', { class: 'ahead rise' },
-      h('div', {}, h('h2', {}, 'Vatavan, at a glance.'), h('p', { class: 'muted' }, updated, busy ? h('span', { class: 'badge busy pulse' }, ` ${busy} building or queued`) : null)),
+      h('div', {}, h('h2', {}, 'Vatavan, at a glance.'), h('p', { class: 'muted' }, updated)),
       h('div', { class: 'row' },
         h('button', { class: 'btn ghost small', onclick: (e) => { e.currentTarget.classList.add('spin'); ctx.refresh(); } }, h('span', { class: 'ricon', 'aria-hidden': 'true' }, '↻'), ' Refresh'),
         h('button', { class: 'btn ghost small', onclick: () => download(`vatavan-signups-${new Date().toISOString().slice(0, 10)}.csv`, csv(s.recent), 'text/csv') }, 'Sign-ups (CSV)'),
