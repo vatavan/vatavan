@@ -75,6 +75,8 @@ ok(`*.${DOMAIN} points at the shared Worker`);
 const domains = (await rs('GET', '/domains'))?.data || [];
 const mailDomain = domains.find((d) => d.name === MAIL);
 if (!mailDomain) throw new Error(`Resend has no ${MAIL}`);
+// a new sending key replaces the old ones (Resend shows a key only once, so the Worker's copy is the only one)
+const oldKeys = ((await rs('GET', '/api-keys'))?.data || []).filter((k) => /^vatavan-families-/.test(k.name));
 const sendKey = mask((await rs('POST', '/api-keys', { name: `vatavan-families-${new Date().toISOString().slice(0, 10)}`, permission: 'sending_access', domain_id: mailDomain.id })).token);
 ok('Email sending key made');
 
@@ -99,7 +101,8 @@ if (!shared.vapidPublicKey) {
 shared.supabasePublishableKey = publishable;
 shared.supabaseRef = REF;
 writeFileSync('shared.config.json', JSON.stringify(shared, null, 2) + '\n');
-const brokerKey = await fetch(`https://api.${DOMAIN}/oauth/broker-key`).then((r) => r.ok ? r.text() : '').catch(() => '');
+const brokerKey = String(await fetch(`https://api.${DOMAIN}/oauth/broker-key`).then((r) => r.ok ? r.json() : {}).then((j) => j?.x || '').catch(() => ''));
+if (!/^[A-Za-z0-9_-]{20,}$/.test(brokerKey)) console.log('::warning::Could not read the shared sign-in key; Google/Microsoft/Yahoo sign-in will wait for the next run.');
 
 // ---- 4 · build the one website, deploy the Worker -------------------------------------------------------------
 execFileSync('npx', ['vitest', 'run'], { cwd: 'web', stdio: 'inherit' });   // the website's own tests, on the example settings
@@ -112,7 +115,7 @@ writeFileSync('site.config.json', JSON.stringify(site, null, 2) + '\n');   // ne
 let toml = readFileSync('reminders/wrangler.shared.toml', 'utf8')
   .replace(/^SUPABASE_URL = ".*"$/m, `SUPABASE_URL = "https://${REF}.supabase.co"`)
   .replace(/^VAPID_PUBLIC = ".*"$/m, `VAPID_PUBLIC = "${shared.vapidPublicKey}"`)
-  .replace(/^BROKER_PUBLIC_KEY = ".*"$/m, `BROKER_PUBLIC_KEY = "${brokerKey.trim()}"`);
+  .replace(/^BROKER_PUBLIC_KEY = ".*"$/m, `BROKER_PUBLIC_KEY = "${/^[A-Za-z0-9_-]+$/.test(brokerKey) ? brokerKey : ''}"`);
 writeFileSync('reminders/wrangler.shared.toml', toml);
 // without R2 yet: deploy from a copy that leaves the photo binding out (the committed file keeps it)
 const deployToml = r2 ? 'wrangler.shared.toml' : 'wrangler.shared.nophotos.toml';
@@ -124,6 +127,7 @@ const secrets = { SUPABASE_SERVICE_KEY: secret, RESEND_API_KEY: sendKey, SEND_EM
 writeFileSync('/tmp/shared-secrets.json', JSON.stringify(secrets));
 execFileSync('npx', ['wrangler', 'secret', 'bulk', '/tmp/shared-secrets.json', '-c', deployToml], { cwd: 'reminders', stdio: 'inherit', env: wenv });
 writeFileSync('/tmp/shared-secrets.json', '{}');
+for (const k of oldKeys) await rs('DELETE', `/api-keys/${k.id}`).catch(() => {});   // the Worker now has the new one
 ok('Website and Worker deployed');
 
 // ---- 5 · 0047: only our Worker may call the data API -----------------------------------------------------------
