@@ -32,7 +32,7 @@ SHARED_EMAIL_FROM = "family@mail.vatavan.com"
 SHARED_PRIVACY_EMAIL = "privacy@vatavan.com"
 SHARED_COMMUNITY = "english"
 AUTH_BROKER = "https://api.vatavan.com"
-BROKER_PUBLIC_KEY = ""
+BROKER_PUBLIC_KEY = "iXZcnYHK2RSLdq3-7t-otVjKmHmkuiu_GAmhP1AD6FY"
 VAPID_PUBLIC = "BE_6qzwh2nJxv7xzlDfoN9FVEsXp8EBVpJDy9UMD_kf7Dk0twUDrkl-MXXvVBmR0x7VKhcmgPT0o7lncGpnYhv8"
 
 [ai]
