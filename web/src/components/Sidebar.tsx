@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { YourFamilies } from './YourFamilies';
 import { hasPages, setPagesOn, usePagesOn } from '../lib/i18n/pages';
 import { MOTIF_NAME } from '../lib/motif';
 import { useStore } from '../lib/store';
@@ -86,6 +87,8 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
         <button type="button" className="navrow" aria-expanded={themeOpen} onClick={() => setThemeOpen(!themeOpen)}>
           {I.theme}<span className="navtext">{t('Theme')}</span>{I.chev}</button>
         {themeOpen && <ThemePicker api={api} />}
+
+        <YourFamilies api={api} />
 
         <p className="navgroup">{t('Help')}</p>
         {link('#/help', route.page === 'help', I.help, 'Help & FAQ')}

@@ -92,6 +92,10 @@ export function supabaseApi(): Api {
       return r.ok ? r.json() : null;
     },
     configured,
+    async myFamilies() {
+      const r = await sb.rpc('my_families');
+      return r.error ? [] : ((r.data as unknown as { slug: string; name: string | null; current: boolean }[]) || []);   // older database: none
+    },
     async currentEmail() {
       await pending;
       const { data } = await sb.auth.getSession();
