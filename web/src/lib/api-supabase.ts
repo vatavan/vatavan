@@ -117,6 +117,18 @@ export function supabaseApi(): Api {
     },
   };
 
+  // A sign-in kept from before this site moved databases (an older family site moved to the shared platform) is refused
+  // by the new one: forget it on this device, so the visitor sees the sign-in page instead of "Ask to join". Checked once.
+  const sessionChecked: Promise<boolean> = (async () => {
+    await pending;
+    const { data } = await sb.auth.getSession();
+    if (!data.session) return true;
+    const { error } = await sb.auth.getUser();
+    const status = (error as { status?: number } | null)?.status;
+    if (error && (status === 401 || status === 403)) { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); return false; }
+    return true;
+  })();
+
   return {
     demo: false,
     async planStanding() {
@@ -134,6 +146,7 @@ export function supabaseApi(): Api {
     async currentEmail() {
       await pending;
       const { data } = await sb.auth.getSession();
+      if (data.session && !(await sessionChecked)) return null;
       return data.session?.user.email ?? null;
     },
     onAuthChange(cb) {
