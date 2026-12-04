@@ -1493,7 +1493,7 @@ export default function OverstoryStudioLanding({
     } else go("#begin")(e)
   }
 
-  // nav: solid once you leave the top, hides while you scroll down, active link follows the section in view
+  // nav: solid once you leave the top, always visible, active link follows the section in view
   React.useEffect(() => {
     const r = root.current
     if (!r) return
@@ -1505,8 +1505,7 @@ export default function OverstoryStudioLanding({
         const y = window.scrollY
         const top = r.getBoundingClientRect().top + y
         r.toggleAttribute("data-solid", y > top + 40)
-        r.toggleAttribute("data-navhide", y > last + 4 && y > top + 400)
-        if (y < last - 4) r.removeAttribute("data-navhide")
+        // the header stays put (hiding it on every small scroll made it jitter on phones and trackpads)
         last = y
       })
     }
@@ -1952,7 +1951,7 @@ export default function OverstoryStudioLanding({
             </div>
             {H.logo ? (
               <div className="ovs-hero-logo">
-                <img src={H.logo} alt={brand} />
+                <span><img src={H.logo} alt={brand} /></span>
               </div>
             ) : null}
             <div className="ovs-copy">
