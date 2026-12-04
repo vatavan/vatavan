@@ -1,5 +1,5 @@
 import type {
-  AuditEntry, Consent, ConsentChoices, DeletionRequest, FamilyInfo, FieldChange, Category, Emoji, Post, Reaction, Thread, Invitation, JoinRequest, LogEntry, Heartbeat, DmConversation, DmMessage, JoinRequestInput, Member, PersonInput, Role, Prefs, RelativeKind, Snapshot, InviteToApprove } from './types';
+  AuditEntry, Consent, ConsentChoices, DeletionRequest, FamilyInfo, FieldChange, Category, Emoji, Post, Reaction, Thread, Invitation, JoinRequest, LogEntry, Heartbeat, DmConversation, DmMessage, JoinRequestInput, Member, PersonInput, Role, Prefs, RelativeKind, Snapshot, InviteToApprove, FamilyEvent, Rsvp, RsvpAnswer } from './types';
 
 /** Everything the website asks of the backend. Supabase in production; an in-memory demo for previews. */
 export type WriteStyle = 'grammar' | 'clearer' | 'shorter' | 'warmer';
@@ -47,8 +47,8 @@ export interface Api {
 
   // shared photos
   /** Returns the new photo's id. */
-  sharePhoto(file: Blob, caption: string, takenYear: number | null, tagIds: string[]): Promise<string>;
-  updatePhoto(id: string, patch: { caption: string | null; taken_year: number | null }): Promise<void>;
+  sharePhoto(file: Blob, caption: string, takenYear: number | null, tagIds: string[], eventId?: string | null): Promise<string>;
+  updatePhoto(id: string, patch: { caption?: string | null; taken_year?: number | null; event_id?: string | null }): Promise<void>;
   deletePhoto(id: string, path: string): Promise<void>;
   addTag(photoId: string, personId: string): Promise<void>;
   decideTag(photoId: string, personId: string, status: 'approved' | 'declined' | 'pending'): Promise<void>;
@@ -75,6 +75,8 @@ export interface Api {
 
 
   // Talk
+  /** 0053: living people who said no to "family books and backups" (shown as Private in prints and GEDCOM files) */
+  exportLeftOut(): Promise<string[]>;
   getThread(id: string): Promise<{ thread: Thread | null; posts: Post[]; reactions: Reaction[] }>;
   createThread(t: { title: string; body: string; category: Category }): Promise<string>;
   updateThread(id: string, patch: Partial<Pick<Thread, 'title' | 'body' | 'category' | 'pinned' | 'locked'>>): Promise<void>;
@@ -138,6 +140,11 @@ export interface Api {
   writeHelp(text: string, style: WriteStyle): Promise<string>;
   /** 0021 speak to write: a short WAV recording → English text, and the language that was spoken */
   speakToText(wav: Blob): Promise<{ text: string; language: string }>;
+  // Events (0051)
+  saveEvent(e: Partial<FamilyEvent> & { title: string; starts_at: string }): Promise<string>;
+  deleteEvent(id: string): Promise<void>;
+  listRsvps(eventId: string): Promise<Rsvp[]>;
+  rsvp(eventId: string, answer: RsvpAnswer, adults: number, kids: number, note: string): Promise<void>;
   /** any member: the history of one person's page, newest first */
   profileLog(personId: string): Promise<LogEntry[]>;
 }

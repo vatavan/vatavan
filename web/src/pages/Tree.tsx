@@ -32,6 +32,7 @@ export function Tree({ focusId }: { focusId?: string }) {
           {tree.hasMe && <button className="pill small" onClick={tree.showMe}>Show me</button>}
           <button className="btn" onClick={tree.expandAll}>Expand all</button>
           <button className="btn" onClick={tree.collapse}>Collapse</button>
+          <a className="btn" href="#/print">Print or save</a>
         </div>
       </div>
       <div className="treecard">{tree.el}</div>

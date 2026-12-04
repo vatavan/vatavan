@@ -6,6 +6,8 @@ import { fullName, lifespan, ago, firstName } from '../lib/format';
 import { upcomingAnniversaries, upcomingFor } from '../lib/traditions';
 import { Avatar, go } from '../components/common';
 import { BranchProgress, InviteNudge } from '../components/BringFamily';
+import { FestivalCardTile } from '../components/GreetingCard';
+import { EventsSoon, QuestionsNudge } from '../components/HomeExtras';
 import { ComingUp, InviteFamily, PrivacyLevels, Roots, Story, WhatYouCanDo } from '../components/FamilySections';
 import { Overview, SectionNav } from '../components/Overview';
 import { PhotoGrid } from './Photos';
@@ -101,6 +103,9 @@ export function Home() {
       )}
       <NotificationsAsk />
       <Overview upcoming={upcoming} q={q} setQ={setQ} />
+      <FestivalCardTile />
+      <QuestionsNudge />
+      <EventsSoon />
       <InviteNudge />
 
       <SectionNav />

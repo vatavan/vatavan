@@ -13,6 +13,8 @@ import { Avatar, Sheet, go } from '../components/common';
 import { focus } from '../lib/updates';
 import { HelpTip } from '../components/Help';
 import { revealIn } from '../lib/scroll';
+import { askBody, QUESTION_IDEAS, questionsFor } from '../lib/stories';
+import { VoiceAnswer } from '../components/VoiceAnswer';
 
 /** Ideas to get people talking: tap one to start a thread with it. */
 export const IDEAS: { title: string; category: Category }[] = [
@@ -48,7 +50,9 @@ export function Talk({ threadId }: { threadId?: string }) {
 
 /* ---------------------------------------------------------------- list */
 function TalkList() {
-  const { snap, amMinor } = useStore();
+  const { snap, amMinor, myId } = useStore();
+  const [asking, setAsking] = useState(false);
+  const forMe = questionsFor(myId, snap.threads, snap.recentPosts, snap.repliedThreads);
   const name = useName();
   const [cat, setCat] = useState<Category | 'all'>('all');
   const [q, setQ] = useState('');
@@ -67,8 +71,20 @@ function TalkList() {
         <h2 className="headline">Talk.<HelpTip sections={['talk']} /></h2>
         <p className="subhead">Ask, share and remember together: traditions, recipes, festivals, the family calendar, family news. Only invited family can see this.</p>
         {amMinor && <p className="note kidnote">You’re under 18, so a parent checks what you write before it appears. <a href="#/child">See what’s waiting</a></p>}
-        <div className="ctas" style={{ justifyContent: 'flex-start' }}><button className="pill" onClick={() => setStart({ title: '', category: cat === 'all' ? 'general' : cat })}>Start a conversation</button></div>
+        <div className="ctas" style={{ justifyContent: 'flex-start' }}><button className="pill" onClick={() => setStart({ title: '', category: cat === 'all' ? 'general' : cat })}>Start a conversation</button>
+          {!amMinor && <button className="pill ghost" onClick={() => setAsking(true)}>🎙️ Ask someone a question</button>}</div>
       </section>
+
+      {forMe.length > 0 && (
+        <section className="section">
+          <h3 className="sec-title">Questions for you.</h3>
+          <ul className="q-list">{forMe.map((t) => (
+            <li key={t.id} className="q-card"><p className="q-text">“{t.title}”</p>
+              <p className="note small">Asked by {name(t.author_person, true)} · {ago(t.created_at)}</p>
+              <div className="q-acts"><button className="btn primary" onClick={() => go('talk/' + t.id)}>Answer</button></div></li>
+          ))}</ul>
+        </section>
+      )}
 
       <div className="catbar" role="tablist" aria-label="Topics">
         <button role="tab" aria-selected={cat === 'all'} className={`chip${cat === 'all' ? ' on' : ''}`} onClick={() => setCat('all')}>All <span>{snap.threads.length || ''}</span></button>
@@ -102,6 +118,7 @@ function TalkList() {
       </section>
 
       {start && <ThreadSheet initial={start} onClose={() => setStart(null)} />}
+      {asking && <AskSheet onClose={() => setAsking(false)} />}
     </div>
   );
 }
@@ -114,6 +131,7 @@ function ThreadSheet({ initial, edit, onClose, onSaved }: { initial: { title: st
   const [body, setBody] = useState(initial.body || '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [speak, setSpeak] = useState(false);
   async function save() {
     if (title.trim().length < 3) { setErr('Give the conversation a title.'); return; }
     if (!body.trim()) { setErr('Write a few words to start it off.'); return; }
@@ -141,8 +159,49 @@ function ThreadSheet({ initial, edit, onClose, onSaved }: { initial: { title: st
       </form>
       <div style={{ marginTop: 14 }}>
         <RichEditor value={body} onChange={setBody} maxLength={10000} rows={9} label="Message" mentions photos autoFocus={!!initial.title && !edit}
-          placeholder={category === 'recipes' ? 'Ingredients, then the steps. Tips from Paati welcome!\n\nRather talk? Use 🎤 below to speak in any language, or ✨ Help me write to polish your words.' : 'Share what you know, or ask the family…\n\nRather talk? Use 🎤 below to speak in any language — Tamil, Malayalam, Hindi or English — and it’s written in English for you. Or write roughly and tap ✨ Help me write to polish it.'} onSubmit={save} />
+          placeholder={category === 'memories' ? 'A memory of the family, in your words or someone else’s. Sitting with a grandparent? Tap 🎤 Speak a memory and let them talk.' : category === 'recipes' ? 'Ingredients, then the steps. Tips from the elders welcome!\n\nRather talk? Use 🎤 below to speak in any language, or ✨ Help me write to polish your words.' : 'Share what you know, or ask the family…\n\nRather talk? Use 🎤 below to speak in any language — Tamil, Malayalam, Hindi or English — and it’s written in English for you. Or write roughly and tap ✨ Help me write to polish it.'} onSubmit={save} />
+        {category === 'memories' && <button type="button" className="pill small ghost" style={{ marginTop: 10 }} onClick={() => setSpeak(true)}>🎤 Speak a memory</button>}
       </div>
+      {speak && <VoiceAnswer title="Speak a memory." onText={(x) => setBody((b) => (b.trim() ? b.trim() + '\n\n' : '') + x)} onClose={() => setSpeak(false)} />}
+    </Sheet>
+  );
+}
+
+/** Ask a relative who has joined a question: a Memories conversation that mentions them, so it reaches them. */
+export function AskSheet({ toPerson, onClose }: { toPerson?: string; onClose: () => void }) {
+  const { api, snap, family, myId, reload, toast } = useStore();
+  const [to, setTo] = useState(toPerson || '');
+  const [q, setQ] = useState('');
+  const [find, setFind] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const people = useMemo(() => snap.joined.filter((id) => id !== myId && family.byId.get(id)?.is_living)
+    .sort((a, b) => (family.byId.get(a)?.birth_year || 9999) - (family.byId.get(b)?.birth_year || 9999)), [snap.joined, myId, family]);
+  const shown = people.filter((id) => fullName(family.byId.get(id)).toLowerCase().includes(find.trim().toLowerCase())).slice(0, 40);
+  async function send() {
+    setBusy(true); setErr('');
+    try {
+      const p = family.byId.get(to);
+      const id = await api.createThread({ title: q.trim().slice(0, 140), body: askBody(firstName(p) || fullName(p), to, q), category: 'memories' });
+      await reload(); toast(`Asked. ${firstName(p)} gets a notification and can answer by speaking.`); onClose(); go('talk/' + id);
+    } catch (e) { setErr(friendly(e)); setBusy(false); }
+  }
+  return (
+    <Sheet title="Ask someone a question." sub="It starts a conversation in Memories that everyone in the family can read. They can answer by speaking. Elders first in the list."
+      onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy || !to || q.trim().length < 3} onClick={send}>{busy ? 'Sending…' : 'Ask'}</button></>}>
+      {!toPerson ? (
+        <div className="ne-pick">
+          <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find someone who has joined" aria-label="Find someone" />
+          <div className="ne-list" role="radiogroup" aria-label="Who to ask">
+            {shown.map((id) => <label key={id} className={to === id ? 'on' : ''}><input type="radio" name="askto" checked={to === id} onChange={() => setTo(id)} />{fullName(family.byId.get(id))}</label>)}
+            {!shown.length && <p className="note small">No one by that name has joined yet.</p>}
+          </div>
+        </div>
+      ) : <p className="note">To <b>{fullName(family.byId.get(toPerson))}</b></p>}
+      <label className="field"><span>Your question</span><textarea rows={3} value={q} maxLength={140} onChange={(e) => setQ(e.target.value)} placeholder="How did you two meet?" /></label>
+      <p className="note small">Ideas:</p>
+      <div className="chips">{QUESTION_IDEAS.map((x) => <button key={x} type="button" className="chip" onClick={() => setQ(x)}>{x}</button>)}</div>
+      {err && <p className="status err">{err}</p>}
     </Sheet>
   );
 }
@@ -189,6 +248,7 @@ function ThreadView({ id }: { id: string }) {
   const [editThread, setEditThread] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [speak, setSpeak] = useState(false);
   const composer = useRef<HTMLDivElement>(null);
   const me = snap.me?.user_id;
 
@@ -304,12 +364,14 @@ function ThreadView({ id }: { id: string }) {
       {t.locked ? <p className="emptyhint closednote">This conversation is closed for replies.</p> : (
         <div className="composer" ref={composer}>
           {replyTo && <div className="replyingto">Replying to <b>{name(replyTo.author_person, true)}</b>: {plain(replyTo.body).slice(0, 60)} <button className="x" aria-label="Cancel reply" onClick={() => setReplyTo(null)}>✕</button></div>}
+          {t.category === 'memories' && !amMinor && <button className="pill small" style={{ marginBottom: 8 }} onClick={() => setSpeak(true)}>🎤 Answer by speaking</button>}
           <RichEditor value={reply} onChange={setReply} maxLength={5000} rows={3} compact mentions photos label="Write a reply" placeholder="Write a reply… Type @ to mention someone." onSubmit={send} />
           <div className="sendrow"><small className="hint">Ctrl/⌘ + Enter to send</small><button className="pill small" disabled={busy || !reply.trim()} onClick={send}>Send</button></div>
         </div>
       )}
 
       {editThread && <ThreadSheet initial={{ title: t.title, category: t.category, body: t.body }} edit={t} onClose={() => setEditThread(false)} onSaved={load} />}
+      {speak && <VoiceAnswer title="Answer by speaking." sub={`“${t.title}” Talk for up to 5 minutes, in any language. The words appear in your reply to check before you send. Your voice isn’t kept.`} onText={(x) => setReply((r) => (r.trim() ? r.trim() + '\n\n' : '') + x)} onClose={() => setSpeak(false)} />}
     </div>
   );
 }

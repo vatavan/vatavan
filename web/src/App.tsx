@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { applyPageLang, usePagesOn } from './lib/i18n/pages';
 import { setFamilyMenuLang, useMenuLang } from './lib/menulang';
 import { setFamilyCommunity } from './lib/community';
@@ -16,32 +16,38 @@ import type { Snapshot } from './lib/types';
 import { PrivacyLink, SearchBox, Toast, go, useRoute } from './components/common';
 import { Sidebar } from './components/Sidebar';
 import { ConsentSheet } from './components/Sheets';
-import { Home } from './pages/Home';
-import { Person } from './pages/Person';
-import { Related } from './pages/Related';
-import { Privacy } from './pages/Privacy';
-import { Admin } from './pages/Admin';
-import { Help } from './pages/Help';
-import { WhatsNew } from './pages/WhatsNew';
-import { Setup } from './pages/Setup';
-import { Photos } from './pages/Photos';
-import { Tree } from './pages/Tree';
-import { Talk } from './pages/Talk';
-import { Calendar } from './pages/Calendar';
 import { TabBar } from './components/TabBar';
 import { Breadcrumbs } from './components/Breadcrumbs';
 import { KolamBackground, PageNames, Thoranam } from './components/Heritage';
 import { Bell } from './components/Bell';
 import { ChatButton, OnlineButton } from './components/Online';
 import { PresenceProvider } from './lib/presence';
-import { Chat } from './pages/Chat';
 import { applyMode, applyTheme, setFamilyTheme } from './lib/theme';
 import { Loading, Login, NotConfigured, NotInvited } from './pages/Gate';
 import { pinShell } from './lib/scroll';
 import { GetTheApp } from './components/GetTheApp';
 import { rememberDeepLink, takeDeepLink } from './lib/returnto';
-import { ChildApprovals } from './pages/ChildApprovals';
 import { SITE_NAME, SiteAvatar, useIsSiteAdmin } from './components/SiteAdmin';
+
+
+// Pages load on demand, so the sign-in screen and the app's frame arrive first (launch checklist: page speed).
+const Home = lazy(() => import('./pages/Home').then((m) => ({ default: m.Home })));
+const Person = lazy(() => import('./pages/Person').then((m) => ({ default: m.Person })));
+const Related = lazy(() => import('./pages/Related').then((m) => ({ default: m.Related })));
+const Privacy = lazy(() => import('./pages/Privacy').then((m) => ({ default: m.Privacy })));
+const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
+const Help = lazy(() => import('./pages/Help').then((m) => ({ default: m.Help })));
+const Setup = lazy(() => import('./pages/Setup').then((m) => ({ default: m.Setup })));
+const WhatsNew = lazy(() => import('./pages/WhatsNew').then((m) => ({ default: m.WhatsNew })));
+const Photos = lazy(() => import('./pages/Photos').then((m) => ({ default: m.Photos })));
+const Tree = lazy(() => import('./pages/Tree').then((m) => ({ default: m.Tree })));
+const Talk = lazy(() => import('./pages/Talk').then((m) => ({ default: m.Talk })));
+const Calendar = lazy(() => import('./pages/Calendar').then((m) => ({ default: m.Calendar })));
+const Chat = lazy(() => import('./pages/Chat').then((m) => ({ default: m.Chat })));
+const ChildApprovals = lazy(() => import('./pages/ChildApprovals').then((m) => ({ default: m.ChildApprovals })));
+const Events = lazy(() => import('./pages/Events').then((m) => ({ default: m.Events })));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const PrintTree = lazy(() => import('./pages/PrintTree').then((m) => ({ default: m.PrintTree })));
 
 const isDemo = import.meta.env.VITE_DEMO === '1';
 
@@ -169,6 +175,7 @@ function Shell({ email }: { email: string }) {
           <PlanBanner />
           {route.page !== 'chat' && <Thoranam />}
           {route.page !== 'chat' && <PageNames route={route} />}
+          <Suspense fallback={<p className="emptyhint" style={{ textAlign: 'center', padding: '60px 0' }}>Loading…</p>}>
           {route.page === 'home' && <Home />}
           {route.page === 'person' && <Person key={route.id} id={route.id} />}
           {route.page === 'related' && <Related initialA={route.a} />}
@@ -181,8 +188,12 @@ function Shell({ email }: { email: string }) {
           {route.page === 'photos' && <Photos openId={route.id} />}
           {route.page === 'calendar' && <Calendar key={route.at || 'now'} at={route.at} />}
           {route.page === 'talk' && <Talk threadId={route.id} />}
+          {route.page === 'events' && <Events key={route.id || ''} openId={route.id} />}
           {route.page === 'chat' && <Chat personId={route.id} />}
           {route.page === 'tree' && <Tree key={route.id || ''} focusId={route.id} />}
+          {route.page === 'notfound' && <NotFound />}
+          {route.page === 'print' && <PrintTree key={route.id || ''} startId={route.id} />}
+          </Suspense>
           {route.page !== 'chat' && route.page !== 'tree' && <p className="pagefoot"><PrivacyLink /></p>}
         </main>
       </div>

@@ -1738,9 +1738,9 @@ html:not([data-mode=light]) .lockline{color:inherit}
 /* white text on the hero: readable on any photo or the plain colour */
 .b-hero h2,.b-hero .b-stats,.b-hero .b-sub,.b-welcome{text-shadow:0 1px 2px rgba(0,0,0,.45),0 2px 18px rgba(0,0,0,.35)}
 .b-stats span{color:rgba(255,255,255,.92)}
-/* dark mode: filled blue buttons a shade deeper so white text passes 4.5:1 */
-@media (prefers-color-scheme:dark){html:not([data-mode=light]) .pill:not(.ghost):not(.gfirst):not(.signout-pill),html:not([data-mode=light]) .chip.on,html:not([data-mode=light]) .calcell.today .cnum{background-color:color-mix(in srgb,var(--blue) 76%,#000)}}
-html[data-mode=dark] .pill:not(.ghost):not(.gfirst):not(.signout-pill),html[data-mode=dark] .chip.on,html[data-mode=dark] .calcell.today .cnum{background-color:color-mix(in srgb,var(--blue) 76%,#000)}
+/* dark mode: filled buttons use --fill-btn (a deeper shade per theme, set at the end of this file) so white text passes 4.5:1 */
+@media (prefers-color-scheme:dark){html:not([data-mode=light]) .pill:not(.ghost):not(.gfirst):not(.signout-pill),html:not([data-mode=light]) .chip.on,html:not([data-mode=light]) .calcell.today .cnum{background-color:var(--fill-btn)}}
+html[data-mode=dark] .pill:not(.ghost):not(.gfirst):not(.signout-pill),html[data-mode=dark] .chip.on,html[data-mode=dark] .calcell.today .cnum{background-color:var(--fill-btn)}
 @media (prefers-color-scheme:dark){html:not([data-mode=light]) .calpage{--c-fest:#ffb340}}
 html[data-mode=dark] .calpage{--c-fest:#ffb340}
 /* horizontal scrollers: fade the edge so people can see there is more */
@@ -2114,10 +2114,10 @@ html[data-mode=dark][data-theme=aurora]{--solid:#141a30}
 .bring-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .branches{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
 .branch-row{width:100%;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(70px,1fr) auto;align-items:center;gap:14px;border:0;background:var(--bg);color:var(--text);border-radius:14px;padding:12px 14px;font:inherit;text-align:left;cursor:pointer}
-.branches li.mine .branch-row{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.branches li.mine .branch-row{box-shadow:inset 0 0 0 1.5px var(--blue)}
 .branch-name{font-size:15px;font-weight:600;display:flex;flex-direction:column;min-width:0}
-.branch-name small{font-weight:500;color:var(--accent);font-size:12px}
-.branch-bar{height:8px;border-radius:8px;background:var(--line,#e5e5ea);overflow:hidden}
+.branch-name small{font-weight:500;color:var(--blue);font-size:12px}
+.branch-bar{height:8px;border-radius:8px;background:var(--fill2);overflow:hidden}
 .branch-bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#3E7D3A,#F28705)}
 .branch-n{font-size:14px;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .branch-missing{padding:10px 4px 6px}
@@ -2205,3 +2205,147 @@ html[data-mode=dark][data-theme=vatavan] body{background:radial-gradient(1200px 
 .tour-actions{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .tour-actions span{display:flex;gap:8px}
 @media (prefers-reduced-motion:no-preference){.tour-hole{transition:all .25s ease}.tour-card{transition:top .25s ease,bottom .25s ease,left .25s ease}}
+
+/* ================= life stories, events, greeting cards (0058) ================= */
+.stories-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 6px}
+.field{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.field > span{font-size:13px;font-weight:600;color:var(--text2)}
+.field input,.field textarea,.field select{font:inherit;font-size:16px;padding:11px 13px;border-radius:12px;border:1px solid var(--sep2);background:var(--surface);color:var(--text);width:100%;box-sizing:border-box}
+.field textarea{resize:vertical;line-height:1.5}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.share-pick{border:0;margin:4px 0 12px;padding:0;display:grid;gap:8px}
+.share-pick legend{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:6px}
+.share-pick label{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--fill);font-size:16px;cursor:pointer;min-height:24px}
+.share-pick label.on{background:var(--tint);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.share-pick small{color:var(--text3)}
+.q-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.q-card{background:var(--surface);border-radius:var(--r);padding:20px 22px;box-shadow:var(--shadow)}
+.q-text{font-size:21px;font-weight:600;line-height:1.35;margin:0 0 4px}
+.q-acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+.q-acts .btn.primary{min-height:52px;font-size:17px;padding:0 22px}
+.q-asked{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.q-asked li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--surface);flex-wrap:wrap}
+.q-asked small,.q-status{color:var(--text2);font-size:14px}
+.teller{margin:0 0 22px}
+.teller-head{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;margin-bottom:10px}
+.teller-head b{font-size:18px}.teller-head small{color:var(--text2)}
+.story-card{background:var(--surface);border-radius:var(--r);padding:18px 20px;margin:0 0 10px;box-shadow:var(--shadow)}
+.story-card.open{box-shadow:inset 0 0 0 2px var(--blue),var(--shadow)}
+.story-top h3{margin:0;font-size:19px}
+.story-top .note{margin:2px 0 10px}
+.story-play{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:980px;background:var(--blue);color:#fff;font:inherit;font-size:17px;font-weight:600;padding:0 22px;min-height:52px;cursor:pointer;margin:0 12px 8px 0}
+.story-play span{font-size:15px}
+.story-words{margin-top:10px;padding:14px 16px;border-radius:14px;background:var(--fill);font-size:17px;line-height:1.6}
+.story-words p{margin:0 0 10px}.story-words p:last-child{margin:0}
+.story-own{display:flex;gap:16px;margin-top:10px}
+.rec-stage{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 0 4px;gap:8px}
+.rec-big{width:120px;height:120px;border-radius:50%;border:0;background:var(--blue);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.rec-big.on{background:#d70015;animation:recpulse 1.6s ease-in-out infinite}
+.rec-big:focus-visible{outline:4px solid var(--tint);outline-offset:4px}
+.rec-square{width:38px;height:38px;border-radius:8px;background:#fff}
+@keyframes recpulse{0%,100%{box-shadow:0 0 0 0 rgba(215,0,21,.35)}50%{box-shadow:0 0 0 18px rgba(215,0,21,0)}}
+@media (prefers-reduced-motion:reduce){.rec-big.on{animation:none}}
+.rec-time{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0 0}
+.rec-time small{font-size:15px;font-weight:500;color:var(--text2)}
+.rec-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#d70015;vertical-align:middle}
+.rec-audio{width:100%;max-width:440px;margin:6px 0}
+.rec-acts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.rec-acts .btn{min-height:52px;font-size:17px}
+.rec-review .rec-audio{margin:0 0 14px}
+.ev-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ev-row a{display:flex;gap:16px;align-items:center;padding:14px 16px;border-radius:var(--r);background:var(--surface);color:var(--text);text-decoration:none;box-shadow:var(--shadow)}
+.ev-row.cancelled a{opacity:.6}.ev-row.cancelled b{text-decoration:line-through}
+.ev-list.past .ev-row a{background:var(--surface2)}
+.ev-date{flex:0 0 58px;height:62px;border-radius:14px;background:var(--tint);color:var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.ev-date b{font-size:26px}.ev-date small{font-size:13px;font-weight:600;text-transform:uppercase;margin-top:2px}
+.ev-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ev-main b{font-size:17px}.ev-main small{color:var(--text2);font-size:14px}
+.ev-place{font-size:17px;margin:6px 0}
+.eyebrowless{color:var(--text2);font-size:15px;margin:0 0 4px}
+.rsvp .seg{margin:6px 0 14px}
+.rsvp-seg button{min-height:48px;font-size:16px;flex:1}
+.rsvp-seg button[aria-checked=true]{background:var(--blue);color:#fff}
+.steppers{display:flex;flex-wrap:wrap;gap:12px 24px;margin:0 0 14px}
+.stepper{display:flex;align-items:center;gap:10px;font-size:16px}
+.stepper span{min-width:72px;color:var(--text2)}
+.stepper button{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill2);color:var(--text);font-size:22px;cursor:pointer}
+.stepper button:disabled{opacity:.4}
+.stepper b{min-width:24px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+.ev-count{font-size:17px}
+.ev-who h4{margin:14px 0 6px;font-size:15px;color:var(--text2)}
+.ev-who ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.ev-who li{background:var(--surface);border-radius:980px;padding:7px 14px;font-size:15px}
+.ev-who li a{color:var(--text);text-decoration:none}.ev-who small{color:var(--text2)}
+.ev-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:0 0 12px}
+.ev-photos img,.ev-photos .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;background:var(--fill2)}
+.cev.k-event,.agi.k-event b{color:var(--blue)}
+.greet-tile{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:0;border-radius:var(--r);padding:18px 20px;background:linear-gradient(120deg,#fff3dc,#ffe7e0);color:#4a1414;font:inherit;cursor:pointer;text-decoration:none;box-shadow:var(--shadow)}
+.greet-tile b{display:block;font-size:18px}.greet-tile small{display:block;font-size:14px;color:#6b4a3e;margin-top:2px}
+.greet-icon{font-size:40px;line-height:1}
+.greet-canvas{display:block;width:100%;max-width:360px;margin:0 auto 14px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.15);aspect-ratio:4/5;height:auto}
+@media (prefers-color-scheme:dark){html:not([data-mode=light]) .greet-tile{background:linear-gradient(120deg,#3a2a14,#3a1d1d);color:#ffe9d6}html:not([data-mode=light]) .greet-tile small{color:#e8c9b5}}
+html[data-mode=dark] .greet-tile{background:linear-gradient(120deg,#3a2a14,#3a1d1d);color:#ffe9d6}html[data-mode=dark] .greet-tile small{color:#e8c9b5}
+@media (max-width:560px){.field-row{grid-template-columns:1fr}}
+
+/* Filled buttons (Dec 2026 contrast check, WCAG AA 4.5:1 for white text).
+   --fill-btn is a deeper shade of the theme accent, used only behind white text; links and outlines keep --blue.
+   Measured with axe across every theme, light and dark (see CLAUDE.md, launch checklist). */
+:root{--fill-btn:var(--blue)}
+[data-theme=turmeric]{--fill-btn:#a16700}
+[data-theme=playful]{--fill-btn:#bb5610}
+@media (prefers-color-scheme:dark){html:not([data-mode=light]):not([data-theme]){--fill-btn:#0972db}html:not([data-mode=light])[data-theme=blue]{--fill-btn:#0972db}html:not([data-mode=light])[data-theme=kumkum]{--fill-btn:#cf3e4c}html:not([data-mode=light])[data-theme=turmeric]{--fill-btn:#986a00}html:not([data-mode=light])[data-theme=peacock]{--fill-btn:#1e7f87}html:not([data-mode=light])[data-theme=tulsi]{--fill-btn:#3d8140}html:not([data-mode=light])[data-theme=lotus]{--fill-btn:#bf477a}html:not([data-mode=light])[data-theme=instagram]{--fill-btn:#d13272}html:not([data-mode=light])[data-theme=glass]{--fill-btn:#6a6ac2}html:not([data-mode=light])[data-theme=aurora]{--fill-btn:#7a65b6}html:not([data-mode=light])[data-theme=spotlight]{--fill-btn:#8356e7}html:not([data-mode=light])[data-theme=playful]{--fill-btn:#a86228}}
+html[data-mode=dark]:not([data-theme]){--fill-btn:#0972db}html[data-mode=dark][data-theme=blue]{--fill-btn:#0972db}html[data-mode=dark][data-theme=kumkum]{--fill-btn:#cf3e4c}html[data-mode=dark][data-theme=turmeric]{--fill-btn:#986a00}html[data-mode=dark][data-theme=peacock]{--fill-btn:#1e7f87}html[data-mode=dark][data-theme=tulsi]{--fill-btn:#3d8140}html[data-mode=dark][data-theme=lotus]{--fill-btn:#bf477a}html[data-mode=dark][data-theme=instagram]{--fill-btn:#d13272}html[data-mode=dark][data-theme=glass]{--fill-btn:#6a6ac2}html[data-mode=dark][data-theme=aurora]{--fill-btn:#7a65b6}html[data-mode=dark][data-theme=spotlight]{--fill-btn:#8356e7}html[data-mode=dark][data-theme=playful]{--fill-btn:#a86228}
+html:not([data-theme=clean]) :is(.pill:not(.ghost):not(.prov),.btn.primary){background:var(--fill-btn);color:#fff}
+html:not([data-theme=clean]) :is(.pill:not(.ghost):not(.prov),.btn.primary):hover{background:var(--fill-btn);filter:brightness(1.1)}
+html:not([data-theme=clean]) .pill.ghost:not(.prov):hover{background:var(--fill-btn);color:#fff;box-shadow:none}
+.stepword{color:var(--link)}
+/* small grey details on the highlighted "You" row of the tree, and Spotlight's dark grey */
+.roomy :is(.trow.mine,.trow.on) .tmeta{color:var(--text2)}
+@media (prefers-color-scheme:dark){html:not([data-mode=light])[data-theme=spotlight]{--text3:#8e8e8e}}
+html[data-mode=dark][data-theme=spotlight]{--text3:#8e8e8e}
+/* Playful's selected chips have dark text: they keep the bright accent */
+@media (prefers-color-scheme:dark){html:not([data-mode=light])[data-theme=playful] .chip.on{background-color:var(--blue)}}
+html[data-mode=dark][data-theme=playful] .chip.on{background-color:var(--blue)}
+
+/* Print or save the tree (#/print) */
+.printopts h3{margin:0 0 12px;font-size:19px}
+.printopts{margin:18px 0;display:flex;flex-direction:column;gap:12px;background:var(--surface);border-radius:var(--r);padding:20px 22px;box-shadow:inset 0 0 0 1px var(--sep)}
+.printopts p{margin:0;color:var(--text2);font-size:15px;line-height:1.5}
+.printrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.plabel{min-width:96px;font-weight:600;font-size:14px}
+.psearch{flex:1 1 220px;max-width:320px}
+.printpreview{background:#fff;color:#1d1d1f;border:1px solid var(--fill2);border-radius:12px;overflow:auto;max-height:62vh;padding:8px}
+.printpreview .printlist{color:#1d1d1f}
+.printactions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.printlist{list-style:none;margin:0;padding:4px 8px;font-size:14px;line-height:1.55}
+.printlist li{break-inside:avoid;margin:0;padding:1px 0;line-height:1.45}
+.printlist .pgen{display:inline-block;min-width:18px;color:#8e8e93;font-size:11px;font-variant-numeric:tabular-nums}
+.printlist .quiet{color:#6e6e73}
+.print-only{display:none}
+@media print{
+  body>*:not(.print-only){display:none!important}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  .print-only{display:block!important;color:#1d1d1f;font-family:-apple-system,'Segoe UI',Roboto,sans-serif}
+  .print-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;font-size:11pt;margin:0 0 3mm;padding-bottom:1.5mm;border-bottom:.3mm solid #d2d2d7}
+  .print-chart .print-head{height:9mm;flex-wrap:nowrap;white-space:nowrap;box-sizing:border-box;overflow:hidden}
+  .print-canvas{overflow:hidden;break-inside:avoid}
+  .print-head span{font-size:8.5pt;color:#6e6e73}
+  .print-list .printlist{font-size:10.5pt;padding:0}
+  .print-list .printlist li{line-height:1.4}
+}
+
+/* Vatavan's own look keeps its deeper saffron behind white text */
+[data-theme=vatavan]{--fill-btn:#b2401c}
+@media (prefers-color-scheme:dark){html:not([data-mode=light])[data-theme=vatavan]{--fill-btn:#b84a1d}}
+html[data-mode=dark][data-theme=vatavan]{--fill-btn:#b84a1d}
+
+/* "Made with vatavan" (menu foot and sign-in page) */
+.madewith{display:inline-flex;align-items:center;gap:6px;color:var(--text3);font-size:12px;text-decoration:none;opacity:.85}
+.madewith:hover{opacity:1;color:var(--text2)}
+.madewith img{height:22px;width:auto;display:block}
+.nav-madewith{margin:14px 12px 4px;align-self:flex-start}
+.gate-madewith{display:flex;justify-content:center;margin:10px auto 0;width:max-content}
+.madewith .mw-dark{display:none}
+@media (prefers-color-scheme:dark){html:not([data-mode=light]) .madewith .mw-light{display:none}html:not([data-mode=light]) .madewith .mw-dark{display:block}}
+html[data-mode=dark] .madewith .mw-light{display:none}
+html[data-mode=dark] .madewith .mw-dark{display:block}

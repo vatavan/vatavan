@@ -1,5 +1,5 @@
 import type { Api } from './api';
-import type { Consent, DmMessage, Invitation, LogEntry, Member, Post, ProfileField, Reaction, Snapshot, Theme } from './types';
+import type { Consent, DmMessage, Invitation, LogEntry, Member, Post, ProfileField, Reaction, Snapshot, Theme, Rsvp, FamilyEvent } from './types';
 import { mentionIds } from './richtext';
 
 /**
@@ -23,6 +23,7 @@ export function demoApi(): Api {
   const dms: Record<string, { id: string; person: string; msgs: DmMessage[]; read: string; otherRead: string }> = {};
   const others = (s: Snapshot) => s.joined.filter((p) => p !== s.me?.person_id);
   const DEMO_USER = 'demo-user';
+  const demoRsvps: Rsvp[] = [];
 
   async function data(): Promise<Snapshot> {
     if (snap) return snap;
@@ -35,7 +36,7 @@ export function demoApi(): Api {
       policy: { version: 1, effective_from: new Date().toISOString(), body: d.policy || 'Demo consent text.' },
       info: d.info || { about: null, banner_path: null, roots_person_id: d.persons[0]?.id || null, gothram: null, sutram: null, vedam: null, kuladeivam: null },
       photos: d.photos || [], tags: d.tags || [], joins: d.joins || (me.person_id ? [{ person_id: me.person_id, joined_at: new Date().toISOString() }] : []),
-      prefs: { theme: '' as Theme, updates_seen_at: null }, threads: d.threads || [], recentPosts: d.recentPosts || [], childDrafts: d.childDrafts || [] };
+      prefs: { theme: '' as Theme, updates_seen_at: null }, threads: d.threads || [], recentPosts: d.recentPosts || [], childDrafts: d.childDrafts || [], events: d.events || [] };
     return snap;
   }
 
@@ -55,7 +56,7 @@ export function demoApi(): Api {
     },
     async twoStepVerify(_f, code) { if (code.replace(/\D/g, '') !== '123456') throw new Error('That code didn’t match. (In the preview, use 123456.)'); demo2step = true; },
     async signOutEverywhere() { signedIn = false; listeners.forEach((l) => l(null)); },
-    async load() { const s = await data(); return { ...s, persons: [...s.persons], links: [...s.links], partners: [...s.partners], fields: [...s.fields], consents: [...s.consents], invited: [...s.invited], photos: [...s.photos], tags: [...s.tags], info: s.info && { ...s.info }, prefs: { ...s.prefs }, threads: [...s.threads], recentPosts: [...s.recentPosts], announcements: [...(s.announcements || [])], childDrafts: [...(s.childDrafts || [])] }; },
+    async load() { const s = await data(); return { ...s, persons: [...s.persons], links: [...s.links], partners: [...s.partners], fields: [...s.fields], consents: [...s.consents], invited: [...s.invited], photos: [...s.photos], tags: [...s.tags], info: s.info && { ...s.info }, prefs: { ...s.prefs }, threads: [...s.threads], recentPosts: [...s.recentPosts], announcements: [...(s.announcements || [])], childDrafts: [...(s.childDrafts || [])], events: [...(s.events || [])] }; },
     async saveFields(personId, changes) {
       const s = await data();
       for (const c of changes) {
@@ -85,10 +86,10 @@ export function demoApi(): Api {
     async pushDevices() { return []; },
     async pushTest() { /* demo */ },
     async savePrefs(patch) { const s = await data(); s.prefs = { ...s.prefs, ...patch }; },
-    async sharePhoto(file, caption, takenYear, tagIds) {
+    async sharePhoto(file, caption, takenYear, tagIds, eventId) {
       const s = await data(); const id = crypto.randomUUID(); const path = `album/${id}.jpg`;
       blobs[path] = URL.createObjectURL(file);
-      s.photos.push({ id, path, caption: caption || null, taken_year: takenYear, uploaded_by: DEMO_USER, created_at: new Date().toISOString() });
+      s.photos.push({ id, path, caption: caption || null, taken_year: takenYear, uploaded_by: DEMO_USER, created_at: new Date().toISOString(), event_id: eventId || null });
       for (const person_id of tagIds) s.tags.push({ photo_id: id, person_id, status: 'approved', tagged_by: DEMO_USER, created_at: new Date().toISOString(), decided_at: null });
       return id;
     },
@@ -109,6 +110,7 @@ export function demoApi(): Api {
       const s = await data();
       s.partners = s.partners.map((p) => ((p.person_a === a && p.person_b === b) || (p.person_a === b && p.person_b === a) ? { ...p, kind: status, start_date: date, place } : p));
     },
+    async exportLeftOut() { return []; },
     async getThread(id) {
       const s = await data();
       return { thread: s.threads.find((t) => t.id === id) || null, posts: demoPosts.filter((p) => p.thread_id === id), reactions: demoReactions.filter((r) => r.thread_id === id) };
@@ -217,6 +219,21 @@ export function demoApi(): Api {
     async speakToText() {
       await new Promise((r) => setTimeout(r, 1200));
       return { text: 'Wishing you a very happy birthday, Akka! Have a wonderful year ahead.', language: 'Tamil' };
+    },
+    async saveEvent(e) {
+      const s = await data(); s.events ||= [];
+      if (e.id) { s.events = s.events.map((x) => (x.id === e.id ? { ...x, ...e } as FamilyEvent : x)); return e.id; }
+      const id = crypto.randomUUID();
+      s.events.push({ kind: 'function', ends_at: null, all_day: false, place: null, map_url: null, details: '', to_persons: null, rsvp_by: null, cancelled_at: null, edited_at: null,
+        ...e, id, created_by: DEMO_USER, created_person: s.me?.person_id || null, created_at: new Date().toISOString() } as FamilyEvent);
+      return id;
+    },
+    async deleteEvent(id) { const s = await data(); s.events = (s.events || []).filter((x) => x.id !== id); },
+    async listRsvps(eventId) { return demoRsvps.filter((r) => r.event_id === eventId); },
+    async rsvp(eventId, answer, adults, kids, note) {
+      const s = await data(); const i = demoRsvps.findIndex((r) => r.event_id === eventId && r.user_id === DEMO_USER);
+      const r: Rsvp = { event_id: eventId, user_id: DEMO_USER, person_id: s.me?.person_id || null, answer, adults: answer === 'no' ? 0 : adults, kids: answer === 'no' ? 0 : kids, note, updated_at: new Date().toISOString() };
+      if (i >= 0) demoRsvps[i] = r; else demoRsvps.push(r);
     },
     async declineJoin() {},
     async listDeletionRequests() { return []; },

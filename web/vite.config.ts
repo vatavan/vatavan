@@ -34,7 +34,7 @@ const VALUES: Record<string, string> = {
   '%CONFIG_DATE%': new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
 };
 const fill = (t: string) => Object.entries(VALUES).reduce((s, [k, v]) => s.split(k).join(v), t);
-const TEMPLATED = ['privacy.html', 'manifest.webmanifest', '_headers', '.well-known/security.txt'];
+const TEMPLATED = ['privacy.html', 'terms.html', 'manifest.webmanifest', '_headers', '.well-known/security.txt'];
 
 // The app icon: South Indian traditions keep the gopuram; every other family gets the banyan (icons/banyan/,
 // drawn by npm run icon-art). Keep this list in step with lib/motif.ts (iconArt.test.tsx checks it).

@@ -1,7 +1,7 @@
 import { API_URL, FAMILY, PUBLISHABLE_KEY } from './site';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { makeClient, type SlimClient } from './sbclient';
 import type { Api } from './api';
-import type { Announcement, ChildDraft, Consent, FamilyInfo, Join, LogEntry, Heartbeat, DmConversation, DmMessage, Member, Photo, PhotoTag, Post, PostStub, Prefs, Reaction, Theme, Snapshot, Thread, Invitation, InviteToApprove } from './types';
+import type { Announcement, ChildDraft, Consent, FamilyInfo, Join, LogEntry, Heartbeat, DmConversation, DmMessage, Member, Photo, PhotoTag, Post, PostStub, Prefs, Reaction, Theme, Snapshot, Thread, Invitation, InviteToApprove, FamilyEvent, Rsvp } from './types';
 
 /**
  * Indian internet providers block *.supabase.co, so the live site talks only to our API address (site.config.json → apiUrl), a plain
@@ -46,7 +46,7 @@ function must<T>(r: { data: T | null; error: { message: string } | null }): T {
 }
 
 /** Supabase returns at most 1000 rows per request; families grow, so page through. */
-async function all<T>(sb: SupabaseClient, table: string, columns = '*'): Promise<T[]> {
+async function all<T>(sb: SlimClient, table: string, columns = '*'): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
     const rows = must(await sb.from(table).select(columns).range(from, from + 999)) as T[];
@@ -58,9 +58,8 @@ async function all<T>(sb: SupabaseClient, table: string, columns = '*'): Promise
 export function supabaseApi(): Api {
   if (typeof localStorage !== 'undefined') moveOldSession(localStorage);
   const configured = !!(url && key);
-  const sb = createClient(url || 'https://not-configured.invalid', key || 'missing', {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey },
-  });
+  const sb = makeClient(url || 'https://not-configured.invalid', key || 'missing',
+    { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey });
   // a sign-in email link: verify its token here, then tidy the address bar
   const link = typeof location !== 'undefined' ? emailLinkToken(location.hash) : null;
   const pending = link
@@ -150,7 +149,7 @@ export function supabaseApi(): Api {
           info: null, photos: [], tags: [], joins: [], prefs: { theme: '' as Theme, updates_seen_at: null }, threads: [], recentPosts: [] };
       }
       const since = new Date(Date.now() - 60 * 86400000).toISOString();
-      const [persons, links, partners, fields, consents, joined, policies, info, photos, tags, joins, prefs, invited, threads, recentPosts, announcements, childDrafts, signedIn] = await Promise.all([
+      const [persons, links, partners, fields, consents, joined, policies, info, photos, tags, joins, prefs, invited, threads, recentPosts, announcements, childDrafts, signedIn, replied, events] = await Promise.all([
         all(sb, 'persons'), all(sb, 'parent_links'), all(sb, 'partnerships'), all(sb, 'profile_fields'),
         all<Consent>(sb, 'consents'),
         sb.rpc('joined_people').then((r) => (must(r) as unknown as string[]) || []),
@@ -168,13 +167,17 @@ export function supabaseApi(): Api {
         sb.from('child_drafts').select('id,child_user,child_person,kind,payload,created_at').is('decided_at', null).order('created_at').limit(100)
           .then((r) => (r.error ? [] : (r.data as ChildDraft[]) || [])),
         sb.rpc('signed_in_people').then((r) => (r.error ? undefined : (r.data as unknown as string[]) || [])),   // older database: no dots, nothing breaks
+        uid ? sb.from('thread_posts').select('thread_id').eq('author', uid).limit(5000)
+          .then((r) => (r.error ? [] : [...new Set(((r.data as { thread_id: string }[]) || []).map((x) => x.thread_id))])) : Promise.resolve([] as string[]),
+        sb.from('events').select('*').gt('starts_at', new Date(Date.now() - 30 * 86400000).toISOString()).order('starts_at').limit(200)
+          .then((r) => (r.error ? [] : (r.data as FamilyEvent[]) || [])),
       ]);
       return {
         persons: persons as Snapshot['persons'], links: links as Snapshot['links'], partners: partners as Snapshot['partners'],
         fields: fields as Snapshot['fields'], joined, signedIn, invited, me, consents, policy: (policies as Snapshot['policy'][])[0] || null,
         info: (info as FamilyInfo | null) || null, photos, tags, joins,
         prefs: (prefs as Prefs | null) || { theme: '' as Theme, updates_seen_at: null },
-        threads, recentPosts, announcements, childDrafts,
+        threads, recentPosts, announcements, childDrafts, events, repliedThreads: replied,
       };
     },
 
@@ -237,10 +240,10 @@ export function supabaseApi(): Api {
       must(await sb.from('member_prefs').upsert({ user_id: u.user!.id, ...patch }, { onConflict: 'user_id' }));
     },
 
-    async sharePhoto(file, caption, takenYear, tagIds) {
+    async sharePhoto(file, caption, takenYear, tagIds, eventId) {
       const path = `album/${crypto.randomUUID()}.jpg`;
       must(await sb.storage.from('photos').upload(path, file, { contentType: 'image/jpeg', upsert: false }));
-      const row = must(await sb.from('photos').insert({ path, caption: caption.trim() || null, taken_year: takenYear }).select('id').single()) as { id: string };
+      const row = must(await sb.from('photos').insert({ path, caption: caption.trim() || null, taken_year: takenYear, ...(eventId ? { event_id: eventId } : {}) }).select('id').single()) as { id: string };
       if (tagIds.length) must(await sb.from('photo_tags').insert(tagIds.map((person_id) => ({ photo_id: row.id, person_id }))));
       return row.id;
     },
@@ -266,6 +269,7 @@ export function supabaseApi(): Api {
 
     async setWedding(a, b, date, place) { must(await sb.rpc('set_wedding', { a, b, wedding_date: date, wedding_place: place })); },
     async setCouple(a, b, status, date, place) { must(await sb.rpc('set_couple', { a, b, status, on_date: date, at_place: place })); },
+    async exportLeftOut() { return (must(await sb.rpc('export_left_out')) as unknown as string[]) || []; },
     async getThread(id) {
       const [t, posts, reactions] = await Promise.all([
         sb.from('threads').select('*').eq('id', id).maybeSingle().then(must),
@@ -336,6 +340,22 @@ export function supabaseApi(): Api {
     },
     async speakToText(wav) {
       return await aiCall('/ai/voice', wav, 'audio/wav') as { text: string; language: string };
+    },
+
+    // ---- Events (0051)
+    async saveEvent(e) {
+      const { id, title, kind, starts_at, ends_at, all_day, place, map_url, details, to_persons, rsvp_by, cancelled_at } = e;
+      const row = { title: title.trim(), kind, starts_at, ends_at: ends_at || null, all_day: !!all_day, place: place?.trim() || null,
+        map_url: map_url?.trim() || null, details: (details || '').trim(), to_persons: to_persons?.length ? to_persons : null, rsvp_by: rsvp_by || null,
+        ...(cancelled_at !== undefined ? { cancelled_at } : {}) };
+      if (id) { must(await sb.from('events').update(row).eq('id', id)); return id; }
+      return (must(await sb.from('events').insert(row).select('id').single()) as { id: string }).id;
+    },
+    async deleteEvent(id) { must(await sb.from('events').delete().eq('id', id)); },
+    async listRsvps(eventId) { return (must(await sb.from('event_rsvps').select('*').eq('event_id', eventId)) as Rsvp[]) || []; },
+    async rsvp(eventId, answer, adults, kids, note) {
+      const { data: u } = await sb.auth.getUser();
+      must(await sb.from('event_rsvps').upsert({ event_id: eventId, user_id: u.user!.id, answer, adults, kids, note: note.trim() }, { onConflict: 'event_id,user_id' }));
     },
     async approveJoinReplacing(id, personId) { must(await sb.rpc('approve_join_replacing', { req: id, person: personId })); },
     async declineJoin(id, note) { must(await sb.rpc('decline_join', { req: id, note: note || null })); },

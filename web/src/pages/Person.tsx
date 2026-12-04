@@ -16,6 +16,7 @@ import { PrivacyLevels } from '../components/FamilySections';
 import { SignOutIcon, signOut } from '../components/Sidebar';
 import { HelpTip, SuggestCorrection } from '../components/Help';
 import { ProfileLog } from '../components/ProfileLog';
+import { PersonMemories } from '../components/PersonMemories';
 
 export function Person({ id }: { id: string }) {
   const s = useStore();
@@ -229,6 +230,8 @@ export function Person({ id }: { id: string }) {
           </section>
         );
       })()}
+
+      <PersonMemories id={id} />
 
       {groups.length > 0 && (
         <section className="section">

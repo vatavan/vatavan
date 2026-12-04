@@ -142,7 +142,13 @@ export interface FamilyInfo {
   community?: string | null; menu_lang?: string | null; theme?: string | null;
   updated_at?: string;
 }
-export interface Photo { id: string; path: string; caption: string | null; taken_year: number | null; uploaded_by: string; created_at: string }
+export interface Photo { id: string; path: string; caption: string | null; taken_year: number | null; uploaded_by: string; created_at: string; event_id?: string | null }
+
+/** Family events with RSVP (0051). */
+export type EventKind = 'wedding' | 'engagement' | 'birthday' | 'function' | 'pooja' | 'reunion' | 'other';
+export interface FamilyEvent { id: string; title: string; kind: EventKind; starts_at: string; ends_at: string | null; all_day: boolean; place: string | null; map_url: string | null; details: string; to_persons: string[] | null; rsvp_by: string | null; created_by: string; created_person: string | null; created_at: string; edited_at: string | null; cancelled_at: string | null }
+export type RsvpAnswer = 'yes' | 'maybe' | 'no';
+export interface Rsvp { event_id: string; user_id: string; person_id: string | null; answer: RsvpAnswer; adults: number; kids: number; note: string; updated_at: string }
 export interface PhotoTag { photo_id: string; person_id: string; status: 'pending' | 'approved' | 'declined'; tagged_by: string; created_at: string; decided_at: string | null }
 /** Colours change only the accent; styles also change the background and surfaces (0026). */
 export const COLOURS = ['blue', 'kumkum', 'turmeric', 'peacock', 'tulsi', 'lotus'] as const;
@@ -169,12 +175,12 @@ export interface Prefs { theme: Theme; /** Light / Dark / Automatic (follows the
 export interface Join { person_id: string; joined_at: string }
 
 /** Talk: conversation threads */
-export const CATEGORIES = ['traditions', 'recipes', 'festivals', 'calendar', 'news', 'general'] as const;
+export const CATEGORIES = ['memories', 'traditions', 'recipes', 'festivals', 'calendar', 'news', 'general'] as const;
 export type Category = (typeof CATEGORIES)[number];
 export const CATEGORY_LABEL: Record<Category, string> = {
-  traditions: 'Traditions & rituals', recipes: 'Recipes', festivals: 'Festivals', calendar: 'Tamil calendar', news: 'Family news', general: 'General',
+  memories: 'Memories', traditions: 'Traditions & rituals', recipes: 'Recipes', festivals: 'Festivals', calendar: 'Tamil calendar', news: 'Family news', general: 'General',
 };
-export const CATEGORY_ICON: Record<Category, string> = { traditions: '🪔', recipes: '🍛', festivals: '🎉', calendar: '🗓️', news: '📣', general: '💬' };
+export const CATEGORY_ICON: Record<Category, string> = { memories: '🎙️', traditions: '🪔', recipes: '🍛', festivals: '🎉', calendar: '🗓️', news: '📣', general: '💬' };
 export interface Thread {
   id: string; title: string; body: string; category: Category; author: string; author_person: string | null;
   pinned: boolean; locked: boolean; reply_count: number; created_at: string; edited_at: string | null; last_activity_at: string;
@@ -213,6 +219,10 @@ export interface Snapshot {
   announcements?: Announcement[];
   /** drafts from under-18s waiting for a parent (the child's own, or a parent's children's) */
   childDrafts?: ChildDraft[];
+  /** conversations I have ever replied to (so an answered question never comes back, 0052) */
+  repliedThreads?: string[];
+  /** events I can see from 30 days ago on (0051) */
+  events?: FamilyEvent[];
 }
 
 export interface ChildDraft { id: string; child_user: string; child_person: string; kind: 'detail' | 'thread' | 'reply' | 'photo'; payload: Record<string, string>; created_at: string }

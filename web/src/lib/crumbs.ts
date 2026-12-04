@@ -38,6 +38,7 @@ export function crumbsFor(route: Route, ctx: CrumbContext): Crumb[] {
       ? trail({ label: 'Family tree', href: '#/tree' }, { label: short(ctx.personName(route.id) || 'Person') })
       : trail({ label: 'Family tree' });
     case 'related': return trail({ label: 'How are we related?' });
+    case 'events': return route.id ? trail({ label: 'Events', href: '#/events' }, { label: route.id === 'new' ? 'Plan an event' : 'Event' }) : trail({ label: 'Events' });
     case 'privacy': return trail({ label: 'My privacy' });
     case 'photos': return route.id
       ? trail({ label: 'Photos', href: '#/photos' }, { label: short(ctx.photoCaption(route.id) || 'Photo') })
@@ -67,6 +68,8 @@ export function crumbsFor(route: Route, ctx: CrumbContext): Crumb[] {
     case 'whatsnew': return trail({ label: 'What’s New!' });
     case 'child': return trail({ label: 'Waiting for a parent' });
     case 'setup': return trail({ label: 'Set up your family' });
+    case 'notfound': return trail({ label: 'Page not found' });
+    case 'print': return trail({ label: 'Family tree', href: '#/tree' }, { label: 'Print or save' });
   }
 }
 

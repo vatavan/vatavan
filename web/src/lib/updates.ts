@@ -4,7 +4,7 @@ import { FIELD_LABEL, type Snapshot } from './types';
 export interface Update {
   key: string;
   at: string;              // ISO time
-  kind: 'join' | 'added' | 'details' | 'photo' | 'tag-request' | 'thread' | 'reply' | 'mention' | 'reply-to-you' | 'news' | 'child';
+  kind: 'join' | 'added' | 'details' | 'photo' | 'tag-request' | 'thread' | 'reply' | 'mention' | 'reply-to-you' | 'news' | 'child' | 'event';
   /** where a notice opens (#/…) */
   url?: string;
   threadId?: string;
@@ -49,6 +49,12 @@ export function updatesFor(snap: Snapshot, f: Family, canManage: (id: string) =>
     if (a.created_at < since) continue;
     out.push({ key: 'n' + a.id, at: a.created_at, kind: 'news', personId: a.created_person || undefined, personal: true, url: a.url,
       text: `📣 ${a.title}${a.body ? ` · ${a.body}` : ''}` });
+  }
+  // family events (0051) planned by someone else
+  for (const e of snap.events || []) {
+    if (e.created_at < since || e.created_by === myUid) continue;
+    out.push({ key: 'e' + e.id + (e.cancelled_at ? 'x' : ''), at: e.cancelled_at || e.created_at, kind: 'event', personId: e.created_person || undefined, url: `#/events/${e.id}`,
+      text: e.cancelled_at ? `Cancelled: ${e.title}.` : `${e.created_person ? name(e.created_person) : 'Someone'} invited you: ${e.title}. Say if you’re coming.` });
   }
   for (const j of snap.joins) {
     if (j.person_id === myId || j.joined_at < since || !f.byId.has(j.person_id)) continue;

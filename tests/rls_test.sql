@@ -1509,4 +1509,59 @@ update family_info set community = null, theme = null;
 reset role;
 select t.as_user('00000000-0000-0000-0000-00000000000d');
 
+-- 0058: memories live in Talk; events with RSVP
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+delete from events;
+select t.ok(to_regclass('public.stories') is null and to_regclass('public.story_questions') is null, 'no separate story tables: memories live in Talk');
+select t.ok(not exists (select 1 from storage.buckets where id = 'stories' and allowed_mime_types <> array['application/x-none']), 'no place to keep voice recordings');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000d');
+insert into threads(title, body, category) values ('How did you and Chitra meet?', '@[Asha](person:A), how did you and Chitra meet?', 'memories');
+select t.ok((select 'A' = any(mentions) from threads where title = 'How did you and Chitra meet?'), 'asking a question mentions the person asked');
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select t.eq((select count(*) from threads where category = 'memories'), 1, 'memories are visible to every member, like all of Talk');
+reset role;
+set role anon;
+select t.refused($$select * from threads$$, 'signed-out visitors see no memories');
+reset role;
+
+-- events
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000d');
+insert into events(title, kind, starts_at, place) values ('Dev''s wedding', 'wedding', now() + interval '30 days', 'Chennai');
+insert into events(title, starts_at, to_persons) values ('Small pooja', now() + interval '10 days', array['X']);
+select t.refused($$insert into events(title, starts_at) values ('Too late', now() - interval '3 days')$$, 'an event cannot start in the past');
+select t.eq((select count(*) from events where to_persons @> array['D']), 1, 'the planner is always on their own invitation list');
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select t.eq((select count(*) from events), 1, 'members see events for everyone, not ones for other people');
+insert into event_rsvps(event_id, answer, adults, kids) select id, 'yes', 2, 1 from events where title = 'Dev''s wedding';
+select t.refused($$insert into event_rsvps(event_id, answer) select id, 'yes' from events where title = 'Small pooja'$$, 'you cannot answer an event you are not invited to');
+select t.refused($$update events set title = 'Hijacked'$$, 'only the planner or an admin changes an event');
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select t.eq((select count(*) from event_rsvps where answer = 'yes'), 1, 'invitees see who is coming');
+select t.refused($$update event_rsvps set answer = 'no'$$, 'you cannot change someone else''s answer');
+select t.as_user('00000000-0000-0000-0000-00000000000d');
+update events set cancelled_at = now() where title = 'Dev''s wedding';
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select t.refused($$update event_rsvps set answer = 'maybe'$$, 'nobody answers a cancelled event');
+reset role;
+set role anon;
+select t.refused($$select * from events$$, 'signed-out visitors see no events');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
+-- 0058: printable tree and GEDCOM file honour "Include … in family books and backups"
+update consents set withdrawn_at = now() where person_id = 'Y' and withdrawn_at is null;
+insert into consents(person_id, given_by, relation, policy_version, include_in_exports)
+  select 'Y', '00000000-0000-0000-0000-00000000000b', 'steward', max(version), false from policy_versions;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select t.ok((select array_agg(x) from export_left_out() x) = array['Y'], 'members learn only who asked to be left out of family books');
+reset role;
+set role anon;
+select t.refused($$select * from export_left_out()$$, 'signed-out visitors cannot ask who is left out');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 \echo ALL PRIVACY TESTS PASSED

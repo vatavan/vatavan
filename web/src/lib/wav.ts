@@ -47,3 +47,31 @@ export async function toWav(recording: Blob): Promise<Blob> {
   const mono = await off.startRendering();
   return new Blob([encodeWav(normalise(mono.getChannelData(0))) as BlobPart], { type: 'audio/wav' });
 }
+
+/**
+ * A life story (0051) can be up to 5 minutes, but the speech model takes a minute at a time:
+ * cut the recording into ≤55-second WAV pieces to transcribe one after another.
+ */
+export async function toWavChunks(recording: Blob, chunk = 55, max = 300): Promise<Blob[]> {
+  const buf = await recording.arrayBuffer();
+  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const ctx = new Ctx();
+  let decoded: AudioBuffer;
+  try { decoded = await ctx.decodeAudioData(buf); } finally { ctx.close().catch(() => {}); }
+  const seconds = Math.min(decoded.duration, max);
+  const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(seconds * RATE)), RATE);
+  const src = off.createBufferSource();
+  src.buffer = decoded; src.connect(off.destination); src.start();
+  const mono = normalise((await off.startRendering()).getChannelData(0));
+  return splitSamples(mono, chunk * RATE).map((s) => new Blob([encodeWav(s) as BlobPart], { type: 'audio/wav' }));
+}
+/** Pieces of at most `size` samples; a last scrap under a second joins the piece before it. */
+export function splitSamples(s: Float32Array, size: number): Float32Array[] {
+  const out: Float32Array[] = [];
+  for (let i = 0; i < s.length; i += size) out.push(s.subarray(i, Math.min(s.length, i + size)));
+  if (out.length > 1 && out[out.length - 1].length < RATE) {
+    const last = out.pop()!, prev = out.pop()!;
+    const j = new Float32Array(prev.length + last.length); j.set(prev); j.set(last, prev.length); out.push(j);
+  }
+  return out;
+}

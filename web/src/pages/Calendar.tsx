@@ -6,6 +6,10 @@ import { LUNAR, dayKey, monthDays, shownFor, starName, type CalDay, type CalEven
 import { useFestivals, usePack } from '../lib/community';
 import { REGIONAL_NAME, regionalCell, regionalDate, regionalSpan, tithiText } from '../lib/community/dates';
 import { familyDays } from '../lib/familyDays';
+import { istDate, KIND_ICON, timeOf } from '../lib/events';
+import { greetingsOn, type Greeting } from '../lib/greetings';
+import { GreetingSheet } from '../components/GreetingCard';
+import { TAMIL_MONTHS } from '../lib/panchang';
 import { firstName, fullName, todayIST, toInputDate, fromInputDate } from '../lib/format';
 import { Avatar, Sheet, go } from '../components/common';
 import { HelpTip } from '../components/Help';
@@ -39,7 +43,18 @@ export function Calendar({ at }: { at?: string }) {
   const fam = useMemo(() => familyDays(y, family, fieldsOf, snap.partners, (id) => !!activeConsent(id) || canManage(id)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [y, family, snap.fields, snap.partners]);
-  const eventsOf = (d: CalDay) => [...(fam.get(d.key) || []).sort((a, b) => FAMILY_ORDER.indexOf(a.kind) - FAMILY_ORDER.indexOf(b.kind)), ...d.events.filter(visible)]
+  // family events (0058), on the day they start in India
+  const planned = useMemo(() => {
+    const m = new Map<string, CalEvent[]>();
+    for (const e of snap.events || []) {
+      if (e.cancelled_at) continue;
+      const k = istDate(e.starts_at);
+      m.set(k, [...(m.get(k) || []), { kind: 'event', title: e.title, icon: KIND_ICON[e.kind], sub: e.all_day ? e.place || undefined : `${timeOf(e.starts_at)}${e.place ? ` · ${e.place}` : ''}`, href: `#/events/${e.id}` }]);
+    }
+    return m;
+  }, [snap.events]);
+  const [card, setCard] = useState<Greeting | null>(null);
+  const eventsOf = (d: CalDay) => [...(planned.get(d.key) || []), ...(fam.get(d.key) || []).sort((a, b) => FAMILY_ORDER.indexOf(a.kind) - FAMILY_ORDER.indexOf(b.kind)), ...d.events.filter(visible)]
     .filter((e) => layers.has(layerOf(e)));
   const selDay = days.find((d) => d.key === sel) || days[0];
 
@@ -125,18 +140,23 @@ export function Calendar({ at }: { at?: string }) {
               <div><small>Tithi</small><b>{tithiText(selDay.tithi)}</b>{selDay.tithis.length > 1 && <span>then {selDay.tithis.slice(1).map(tithiText).join(', ')}</span>}</div>
             </div>
             {(() => {
-              const es = [...(fam.get(selDay.key) || []), ...selDay.events.filter(visible)];
+              const es = [...(planned.get(selDay.key) || []), ...(fam.get(selDay.key) || []), ...selDay.events.filter(visible)];
               if (!es.length) return <p className="emptyhint">Nothing special on this day.</p>;
               return (
                 <ul className="caldaylist">{es.map((e, i) => (
                   <li key={i} className={`k-${e.kind}`}>
                     <span className="cdi" aria-hidden="true">{e.icon}</span>
-                    <span className="cdt"><b>{e.title}</b>{e.sub && <small>{e.sub}</small>}</span>
+                    <span className="cdt">{e.href ? <a href={e.href}><b>{e.title}</b></a> : <b>{e.title}</b>}{e.sub && <small>{e.sub}</small>}</span>
                     {e.ids && <span className="cdp">{e.ids.map((id) => <button key={id} onClick={() => go('p/' + id)} aria-label={fullName(family.byId.get(id))}><Avatar id={id} size={26} /></button>)}</span>}
                   </li>
                 ))}</ul>
               );
             })()}
+            {greetingsOn(selDay.key, groups).map((g) => (
+              <div key={g.festival} className="nudge small"><p>{g.icon} Send the family a {g.festival} card.</p>
+                <button className="pill small" onClick={() => setCard(g)}>Greeting card</button></div>
+            ))}
+            {card && <GreetingSheet g={card} onClose={() => setCard(null)} />}
             {myMarriage && (
               <div className="nudge small"><p>Add your wedding date and your anniversary will show here for the family.</p>
                 <button className="pill small" onClick={() => setWedding({ a: myMarriage.person_a, b: myMarriage.person_b })}>Add wedding date</button></div>

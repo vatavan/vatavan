@@ -27,6 +27,7 @@ const NAMES: Partial<Record<Route['page'], PageName>> = {
   privacy: { ml: 'എന്റെ സ്വകാര്യത', ta: 'என் தனியுரிமை' },
   help: { ml: 'സഹായം', ta: 'உதவி' },
   whatsnew: { ml: 'പുതിയത്', ta: 'புதியவை' },
+  events: { ml: 'ചടങ്ങുകൾ', ta: 'நிகழ்வுகள்' },
 };
 const MY_PROFILE: PageName = { ml: 'എന്റെ വിവരങ്ങൾ', ta: 'என் சுயவிவரம்' };
 export function pageName(route: Route, myId: string | null): PageName | null {

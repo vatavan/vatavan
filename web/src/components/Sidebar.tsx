@@ -3,7 +3,7 @@ import { hasPages, setPagesOn, usePagesOn } from '../lib/i18n/pages';
 import { MOTIF_NAME } from '../lib/motif';
 import { useStore } from '../lib/store';
 import { usePresence } from '../lib/presence';
-import { go, type Route } from './common';
+import { MadeWith, go, type Route } from './common';
 import { InstallApp } from './InstallApp';
 import { applyMode, applyTextSize, applyTheme, savedTextSize, savedTheme, TEXT_SIZES, type TextSize } from '../lib/theme';
 import { COLOURS, MODES, MODE_LABEL, STYLES, STYLE_HINT, THEME_LABEL, type Mode, type Prefs, type Theme } from '../lib/types';
@@ -12,6 +12,7 @@ import { setHeritagePrefs, useHeritage } from './Heritage';
 import { SCRIPTS, TEXTILE, borderChoices, borderName, type Border, type Scripts } from '../lib/heritage';
 import { setMenuLang, useMenuLang, useT } from '../lib/menulang';
 import { familyCommunity, FESTIVAL_GROUPS, PACK_LIST, PACKS, setCommunity, setFestivals, useCommunityId, useFestivals, usePack, type CommunityId, type FestivalGroup } from '../lib/community';
+import { questionsFor } from '../lib/stories';
 
 /** Sign out and go back to the start, so the next person on a shared phone sees the sign-in page. */
 export function signOut(api: { signOut: () => Promise<void> }) {
@@ -37,6 +38,7 @@ const I = {
   tree: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2.5" width="6" height="5" rx="1.5" /><rect x="2.5" y="16.5" width="6" height="5" rx="1.5" /><rect x="15.5" y="16.5" width="6" height="5" rx="1.5" /><path d="M12 7.5v4.5M5.5 16.5V12h13v4.5" /></svg>,
   related: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="6.5" cy="6.5" r="3" /><circle cx="17.5" cy="17.5" r="3" /><path d="M6.5 9.5v2.5a3 3 0 0 0 3 3h5" /></svg>,
   calendar: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /><circle cx="12" cy="15" r="1.3" fill="currentColor" stroke="none" /></svg>,
+  events: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4" /></svg>,
   photos: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="M21 16l-5-5-8 8.5" /></svg>,
   browse: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M8 12h12M12 18h8" /><circle cx="4.5" cy="12" r=".6" fill="currentColor" /><circle cx="8.5" cy="18" r=".6" fill="currentColor" /></svg>,
   talk: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.3A7.5 7.5 0 1 1 20 12z" /><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" /></svg>,
@@ -53,6 +55,7 @@ const recall = (k: string) => { try { return localStorage.getItem(k) === '1'; } 
 
 export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () => void }) {
   const { isAdmin, isSteward, api, myId, amMinor, snap, family } = useStore();
+  const questionsWaiting = questionsFor(myId, snap.threads, snap.recentPosts, snap.repliedThreads).length;
   const waitingForMe = (snap.childDrafts || []).filter((d) => d.child_person !== myId).length;
   const [themeOpen, setThemeOpen] = useState(false);
   const t = useT();
@@ -69,10 +72,11 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
         {link('#/tree', route.page === 'tree', I.tree, 'Family tree')}
         {link('#/related', route.page === 'related', I.related, 'How are we related?')}
         {link('#/calendar', route.page === 'calendar', I.calendar, 'Calendar')}
+        {link('#/events', route.page === 'events', I.events, 'Events')}
         {link('#/photos', route.page === 'photos', I.photos, 'Photos')}
 
         <p className="navgroup">{t('Conversations')}</p>
-        {link('#/talk', route.page === 'talk', I.talk, 'Talk', 'With the whole family')}
+        {link('#/talk', route.page === 'talk', I.talk, 'Talk', questionsWaiting ? `${questionsWaiting} ${questionsWaiting === 1 ? 'question' : 'questions'} for you` : 'With the whole family')}
         <MessagesLink on={route.page === 'chat'} onNavigate={onNavigate} />
 
         <p className="navgroup">{t('You')}</p>
@@ -96,6 +100,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
 
         <button type="button" className="nav-signout" onClick={() => { onNavigate(); signOut(api); }}>
           <SignOutIcon />{t('Sign out')}</button>
+        <MadeWith className="nav-madewith" />
       </nav>
     </aside>
   );

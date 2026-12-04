@@ -7,7 +7,7 @@ import { inline } from '../lib/richtext';
 import { friendly, PROVIDER_LABEL, SIGNIN_PROVIDERS } from '../lib/api';
 import { authLinkError, inviteCode, isGmail, joinEmail } from '../lib/invite';
 import { GateBackdrop } from '../components/GateBackdrop';
-import { PrivacyLink } from '../components/common';
+import { MadeWith, PrivacyLink } from '../components/common';
 import { GOOGLE_CLIENT_ID, chromeIntent, gsiAllowed, inAppBrowser, isAndroid, loadGsi, makeNonce } from '../lib/google';
 import { isDark } from '../lib/theme';
 import { sentToConversation } from '../lib/returnto';
@@ -76,6 +76,7 @@ export function Login({ api }: { api: Api }) {
         </details>
         <p className="fine">No passwords. Nothing here is public or searchable. New here? Sign in and you can ask to join.</p>
         <p className="gate-foot"><PrivacyLink /></p>
+        <MadeWith className="gate-madewith" />
       </div>
     </div>
   );
@@ -179,6 +180,7 @@ export function NotInvited({ api, email }: { api: Api; email: string }) {
       <p className="subhead" style={{ fontSize: 19 }}>You signed in as {email}. The first person in is the one who set the website up, with the email they used when they asked for it. If that’s you, sign out and sign in with that email. If you’re a relative, the admin will invite you soon.</p>
       <div className="ctas"><button className="pill" onClick={() => api.signOut()}>Sign out and try another email</button><button className="tlink" onClick={() => location.reload()}>Check again</button></div>
       <p className="gate-foot"><PrivacyLink /></p>
+        <MadeWith className="gate-madewith" />
     </div></div>
   );
   if (last?.status === 'pending') return (
@@ -188,6 +190,7 @@ export function NotInvited({ api, email }: { api: Api; email: string }) {
       <p className="subhead" style={{ fontSize: 19 }}>Your request is with the family stewards. Once someone confirms who you are, you’ll get an email and can sign in with {email}. This usually takes a day or two.</p>
       <div className="ctas"><button className="pill" onClick={() => location.reload()}>Check again</button>{signOut}</div>
       <p className="gate-foot"><PrivacyLink /></p>
+        <MadeWith className="gate-madewith" />
     </div></div>
   );
   if (last?.status === 'approved') return (
@@ -197,6 +200,7 @@ export function NotInvited({ api, email }: { api: Api; email: string }) {
       <p className="subhead" style={{ fontSize: 19 }}>Your request was approved. Reload to open the family website.</p>
       <div className="ctas"><button className="pill" onClick={() => location.reload()}>Open the website</button>{signOut}</div>
       <p className="gate-foot"><PrivacyLink /></p>
+        <MadeWith className="gate-madewith" />
     </div></div>
   );
   if (last?.status === 'declined' && !again) return (
@@ -206,6 +210,7 @@ export function NotInvited({ api, email }: { api: Api; email: string }) {
       <p className="subhead" style={{ fontSize: 19 }}>{last.decline_note || 'The family stewards couldn’t place you in the family tree from your request.'} If you think this is a mistake, please contact the family admin, or send a new request with more detail.</p>
       <div className="ctas"><button className="pill" onClick={() => setAgain(true)}>Send a new request</button>{signOut}</div>
       <p className="gate-foot"><PrivacyLink /></p>
+        <MadeWith className="gate-madewith" />
     </div></div>
   );
   return <JoinForm api={api} email={email} onSent={load} signOut={signOut} />;
@@ -241,6 +246,7 @@ function JoinForm({ api, email, onSent, signOut }: { api: Api; email: string; on
         {err && <p className="status err full">{err}</p>}
       </form>
       <p className="gate-foot"><PrivacyLink /></p>
+        <MadeWith className="gate-madewith" />
     </div></div>
   );
 }
@@ -252,6 +258,7 @@ export function NotConfigured() {
       <h1 className="headline" style={{ fontSize: 40 }}>Connect the database.</h1>
       <p className="subhead" style={{ fontSize: 17 }}>Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see README.md), then rebuild. To preview without a database, run <code>npm run demo</code>.</p>
       <p className="gate-foot"><PrivacyLink /></p>
+        <MadeWith className="gate-madewith" />
     </div></div>
   );
 }

@@ -12,8 +12,8 @@ const SUNRISE = [6, 15] as const, APARAHNA = [14, 30] as const, SUNSET = [18, 15
 /** Lunar (amanta) months, named by the solar month at the new moon that begins them. */
 export const LUNAR = ['Chaitra', 'Vaishakha', 'Jyeshtha', 'Ashadha', 'Shravana', 'Bhadrapada', 'Ashvin', 'Kartika', 'Margashira', 'Pausha', 'Magha', 'Phalguna'] as const;
 
-export type EventKind = 'festival' | 'observance' | 'month' | 'birthday' | 'tamil-birthday' | 'remembrance' | 'shraddham' | 'anniversary';
-export interface CalEvent { kind: EventKind; title: string; sub?: string; ids?: string[]; icon?: string; major?: boolean;
+export type EventKind = 'festival' | 'observance' | 'month' | 'birthday' | 'tamil-birthday' | 'remembrance' | 'shraddham' | 'anniversary' | 'event';
+export interface CalEvent { kind: EventKind; title: string; sub?: string; ids?: string[]; icon?: string; major?: boolean; /** family events (0058) open their page */ href?: string;
   /** festival groups that keep this day (lib/community FestivalGroup); none = everyone */
   groups?: string[] }
 

@@ -5,23 +5,28 @@ import { fullName, initials, lifespan } from '../lib/format';
 import { revealIn } from '../lib/scroll';
 
 /* ---------- routing (hash based, so any static host works) ---------- */
-export type Route = { page: 'home' } | { page: 'person'; id: string } | { page: 'related'; a?: string } | { page: 'privacy' } | { page: 'admin'; tab?: string } | { page: 'photos'; id?: string } | { page: 'tree'; id?: string } | { page: 'talk'; id?: string } | { page: 'chat'; id?: string } | { page: 'calendar'; at?: string } | { page: 'help'; section?: string } | { page: 'whatsnew' } | { page: 'child' } | { page: 'setup' };
+export type Route = { page: 'home' } | { page: 'person'; id: string } | { page: 'related'; a?: string } | { page: 'privacy' } | { page: 'admin'; tab?: string } | { page: 'photos'; id?: string } | { page: 'tree'; id?: string } | { page: 'talk'; id?: string } | { page: 'chat'; id?: string } | { page: 'calendar'; at?: string } | { page: 'help'; section?: string } | { page: 'whatsnew' } | { page: 'child' } | { page: 'setup' } | { page: 'events'; id?: string } | { page: 'notfound' } | { page: 'print'; id?: string };
 export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#\/?/, '');
   let m = h.match(/^p\/([A-Za-z0-9]+)$/); if (m) return { page: 'person', id: m[1] };
   m = h.match(/^related(?:\/([A-Za-z0-9]+))?$/); if (m) return { page: 'related', a: m[1] };
   m = h.match(/^photos(?:\/([a-f0-9-]{36}))?$/); if (m) return { page: 'photos', id: m[1] };
   m = h.match(/^tree(?:\/([A-Za-z0-9]+))?$/); if (m) return { page: 'tree', id: m[1] };
+  m = h.match(/^print(?:\/([A-Za-z0-9]+))?$/); if (m) return { page: 'print', id: m[1] };
   m = h.match(/^talk(?:\/([a-f0-9-]{36}))?$/); if (m) return { page: 'talk', id: m[1] };
   m = h.match(/^chat(?:\/([A-Za-z0-9]{1,20}))?$/); if (m) return { page: 'chat', id: m[1] };
   m = h.match(/^calendar(?:\/(\d{4}-\d{2}(?:-\d{2})?))?$/); if (m) return { page: 'calendar', at: m[1] };
+  if (/^stories(\/.*)?$/.test(h)) return { page: 'talk' };   // life stories now live in Talk (0052)
+  m = h.match(/^events(?:\/([a-f0-9-]{36}|new))?$/); if (m) return { page: 'events', id: m[1] };
   if (h === 'privacy') return { page: 'privacy' };
   m = h.match(/^help(?:\/([a-z]+))?$/); if (m) return { page: 'help', section: m[1] };
   if (h === 'whats-new') return { page: 'whatsnew' };
   if (h === 'child') return { page: 'child' };
   if (h === 'setup') return { page: 'setup' };
   m = h.match(/^admin(?:\/([a-z]+))?$/); if (m) return { page: 'admin', tab: m[1] };
-  return { page: 'home' };
+  // Home, and sign-in/invitation links that the sign-in page has already used.
+  if (h === '' || h === 'home' || /^(auth|join|invite)([/?].*)?$/.test(h)) return { page: 'home' };
+  return { page: 'notfound' };
 }
 export const go = (path: string) => { location.hash = '#/' + path.replace(/^\//, ''); };
 export function useRoute(): Route {
@@ -122,8 +127,20 @@ export function Toast({ msg }: { msg: string | null }) {
   return <div className={`toast${msg ? ' on' : ''}`} role="status" aria-live="polite">{msg}</div>;
 }
 
-/** The public privacy notice (web/public/privacy.html), linked at the foot of every page and the sign-in screens. */
+/** The public privacy notice (web/public/privacy.html) and the family rules (web/public/terms.html), linked at the foot of every page and the sign-in screens. */
 export const PRIVACY_URL = '/privacy.html';
+export const TERMS_URL = '/terms.html';
+/** "Made with vatavan": the small logo that links to the project (menu foot and sign-in page). */
+export function MadeWith({ className = '' }: { className?: string }) {
+  return (
+    <a className={`madewith ${className}`} href="https://vatavan.com/" target="_blank" rel="noopener noreferrer" title="Vatavan builds and hosts private family websites">
+      <span>Made with</span>
+      <img className="mw-light" src="/brand/vatavan.webp" alt="vatavan" width={58} height={30} loading="lazy" decoding="async" />
+      <img className="mw-dark" src="/brand/vatavan-white.webp" alt="" aria-hidden="true" width={58} height={30} loading="lazy" decoding="async" />
+    </a>
+  );
+}
+
 export function PrivacyLink({ className = 'privacy-link' }: { className?: string }) {
-  return <a className={className} href={PRIVACY_URL} target="_blank" rel="noopener">Read our Privacy Policy</a>;
+  return <><a className={className} href={PRIVACY_URL} target="_blank" rel="noopener">Read our Privacy Policy</a> · <a className={className} href={TERMS_URL} target="_blank" rel="noopener">Family rules</a></>;
 }

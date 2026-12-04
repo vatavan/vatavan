@@ -9,6 +9,19 @@ export interface Release { date: string; title: string; notes: Note[] }
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-04',
+    title: 'Events, memories, greeting cards and a printable tree.',
+    notes: [
+      { icon: '📅', text: 'Events: plan a wedding, function or get-together, invite everyone or chosen people, and see who’s coming. Events show on the calendar too.', link: '#/events' },
+      { icon: '🎙️', text: 'Memories in Talk: tap Ask someone a question to ask an elder about the old days. They can answer by speaking and the website writes it down. Only the words are kept, never the recording.', link: '#/talk' },
+      { icon: '🪔', text: 'Greeting cards: on festival days, a card with your own border is ready to share on WhatsApp in one tap.' },
+      { icon: '🖨️', text: 'Family tree → Print or save: a chart of the whole family (or one branch) on one sheet, or a list over A4 pages. Save it as a PDF from the print window.', link: '#/print' },
+      { icon: '💾', text: 'Download the tree as a GEDCOM file, which MyHeritage, FamilySearch and other family-tree programs open. Living relatives show only their names unless you choose otherwise.' },
+      { icon: '⚡', text: 'The website opens faster on phones: each page now loads only when you open it.' },
+      { icon: '🤝', text: 'Family rules: a short page on keeping the website warm, safe and private, at the foot of every page.' },
+    ],
+  },
+  {
     date: '2026-12-03',
     title: 'Set up your family, from the website',
     notes: [
