@@ -449,3 +449,9 @@
 .ovs-brandlogo{height:38px}
 .ovs-root[data-scheme="dark"] .ovs-brand{background:rgba(25,21,16,.85)}
 @media (max-width:640px){.ovs-brandlogo{height:32px}.ovs-brand{padding:6px 12px}}
+/* Vatavan: what the name means, one quiet line under the headline */
+.ovs-meaning{margin:clamp(14px,1.8vw,22px) auto 0;max-width:46em;font-size:clamp(13.5px,1.05vw,15.5px);line-height:1.55;font-weight:400;letter-spacing:-.003em;opacity:.88;text-wrap:balance}
+.ovs-meaning b{font-weight:600}
+.ovs-meaning i{font-style:italic;opacity:.9}
+.ovs-meaning [lang=hi]{font-family:"Noto Sans Devanagari","Kohinoor Devanagari","Mangal",system-ui,sans-serif;font-weight:500}
+@media (max-width:640px){.ovs-meaning{font-size:13px;padding:0 6px}}

@@ -98,6 +98,8 @@ export interface OverstoryStudioLandingProps {
     /** What follows the changing word. */
     tail?: string
     trusted?: string
+    /** One quiet line under the headline (Vatavan: what the name means). */
+    meaning?: React.ReactNode
     cue?: string
   }
   logos?: OvsLogo[]
@@ -1576,7 +1578,7 @@ export default function OverstoryStudioLanding({
           .fromTo(q(".ovs-nav-in"), { y: -28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2 }, 0.2)
           .fromTo(q("[data-hero] .ovs-status"), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1 }, 0.25)
           .fromTo(q("[data-hero] .ovs-line > span"), { yPercent: 115, rotate: 2.5 }, { yPercent: 0, rotate: 0, duration: 1.5, stagger: 0.12 }, 0.3)
-          .fromTo(q("[data-hero] .ovs-trusted"), { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1 }, 0.9)
+          .fromTo(q("[data-hero] .ovs-trusted, [data-hero] .ovs-meaning"), { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1 }, 0.9)
           .fromTo(q("[data-hero] .ovs-logos .ovs-logo"), { y: 22, autoAlpha: 0, filter: "blur(8px)" }, { y: 0, autoAlpha: 1, filter: "blur(0px)", duration: 1.1, stagger: 0.07, clearProps: "filter" }, 1.0)
           .fromTo(q("[data-hero] .ovs-cue"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, 1.6)
         gsap.set(heroLayers, { autoAlpha: 0 })
@@ -1955,6 +1957,7 @@ export default function OverstoryStudioLanding({
                   </span>
                 </span>
               </h1>
+              {H.meaning ? <p className="ovs-meaning">{H.meaning}</p> : null}
               {logos && logos.length ? (
                 <>
                   <p className="ovs-trusted">{H.trusted}</p>

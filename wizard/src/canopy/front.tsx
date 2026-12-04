@@ -90,7 +90,8 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
       onBook={(from) => { const m = /^plan:(.+)$/.exec(from); const z = m && ORDER.find((k) => SIZES[k as keyof typeof SIZES].name === m[1]); if (z && member) choose(z); else start(); }}
       status="14-day free trial · nothing to install"
       links={[{ label: 'What you get', href: '#services' }, { label: 'How it works', href: '#process' }, { label: 'Pricing', href: '#pricing' }, { label: 'Questions', href: '#faq' }]}
-      hero={{ lead: 'One banyan for', words: ['every generation.', 'every tradition.', 'every language.', 'every cousin.'], tail: '', cue: 'Scroll to rise above the banyan' }}
+      hero={{ lead: 'One banyan for', words: ['every generation.', 'every tradition.', 'every language.', 'every cousin.'], tail: '', cue: 'Scroll to rise above the banyan',
+        meaning: <><b>Vatavan</b> (<span lang="hi">वटवन</span>): <span lang="hi">वट</span> (<i>vaṭa</i>), the banyan, also <span lang="hi">वटवृक्ष</span> (<i>vaṭavṛkṣa</i>) or <span lang="hi">न्यग्रोध</span> (<i>nyagrodha</i>), and <span lang="hi">वन</span> (<i>van</i>), a forest. A forest of banyans, one for every family.</> }}
       logos={[]}
       manifesto={{ kicker: 'Why Vatavan', text: 'Every family is a banyan: roots in one village, branches across cities and countries. Vatavan gives yours one private place [team] for the tree, the stories and the festivals, in the words your elders use, seen only by your family.' }}
       stats={[
