@@ -202,6 +202,7 @@ Each family runs its own copy: its own Supabase project, Cloudflare account and 
 
 ## Conventions
 - New tables: enable RLS, `revoke all ... from anon`, add policies, add an audit trigger, add tests.
+- Shared database (0059, branch `shared-db`, docs/SHARED-DB.md): every family table also needs `family_id uuid not null default current_family()` (in its keys; links to other family tables composite on `(family_id, …)`), the restrictive `family_wall` policy and a `family_owner_all` policy; every new security-definer function: `alter function … owner to family_owner`. `tests/shared/two_family.sql` (run by `tests/run_rls_tests.sh`) fails otherwise. Only the listed cross-family functions stay owned by postgres; trusted code working outside a family's request names it with `set_config('fam.family', id, true)`.
 - Changing the consent wording = a new row in `policy_versions` via a new migration (everyone re-consents).
 - Dates in the tree are `YYYYMMDD` strings with `00` for unknown parts (Family Echo convention).
 - UI tone: Apple-like (system font, large headlines ending in a full stop) in the family's chosen colours; the default look is Vatavan (warm cream, one saffron accent). Shared code and examples never use one community's words (Talk ideas, placeholders and help stay neutral).

@@ -9,12 +9,11 @@
  * said is stored or logged here: the text/audio goes to the model and the answer goes back.
  * The member always reviews the result before anything is sent.
  */
-import { PACK } from './tradition.ts';
+import { pack } from './tradition.ts';
 import { REVIEW_ROWS } from '../../web/src/lib/community/review';
-import { SITES as SIGNIN_SITES } from './oauth';
-import { PROXY_HEADER, proxyToken } from './keys';
+import { sites } from './oauth';
+import { PROXY_HEADER, proxyToken, familyHeader } from './keys';
 
-const SITES = SIGNIN_SITES;
 
 interface AiEnv { SUPABASE_URL: string; SUPABASE_SERVICE_KEY: string; AI?: Ai }
 
@@ -50,14 +49,14 @@ export function restore(text: string, tokens: string[]): string {
 
 /** Family words in the family's language, so the model keeps them as written (from the site's community pack). */
 function kinWords(): string {
-  const words = REVIEW_ROWS.map((r) => PACK.term(r.role)?.word).filter((w): w is string => !!w).map((w) => w.split(/[ /(]/)[0]);
+  const words = REVIEW_ROWS.map((r) => pack().term(r.role)?.word).filter((w): w is string => !!w).map((w) => w.split(/[ /(]/)[0]);
   return [...new Set(words)].slice(0, 14).join(', ');
 }
 
 export function rewritePrompt(style: Style): string {
-  const kin = PACK.id === 'english' ? '' : kinWords();
+  const kin = pack().id === 'english' ? '' : kinWords();
   return [
-    `You help members of a large ${PACK.id === 'english' ? 'Indian' : PACK.name} family write messages to each other on their private family website.`,
+    `You help members of a large ${pack().id === 'english' ? 'Indian' : pack().name} family write messages to each other on their private family website.`,
     STYLES[style],
     'Reply in the same language the message is written in.',
     `Keep names, family words${kin ? ` (${kin}…)` : ' (what relatives call each other)'}, dates, numbers, emoji and links exactly as they are.`,
@@ -92,7 +91,7 @@ const LANGS: Record<string, string> = { ta: 'Tamil', ml: 'Malayalam', hi: 'Hindi
 export const languageName = (l?: string) => (l ? LANGS[l.toLowerCase()] || l.charAt(0).toUpperCase() + l.slice(1) : '');
 
 function cors(origin: string | null): Record<string, string> {
-  const ok = origin && SITES.includes(origin) ? origin : SITES[0];
+  const ok = origin && sites().includes(origin) ? origin : sites()[0];
   return { 'Access-Control-Allow-Origin': ok, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 }
 
@@ -108,7 +107,7 @@ async function allow(req: Request, env: AiEnv, what: 'rewrite' | 'voice'): Promi
   // the database checks the token too (signature and expiry); this is an early, cheap refusal of an expired one
   if (tokenExpired(auth)) return 'Please sign in again.';
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/ai_allow`, {
-    method: 'POST', headers: { Authorization: auth, apikey, 'Content-Type': 'application/json', [PROXY_HEADER]: await proxyToken(env.SUPABASE_SERVICE_KEY) }, body: JSON.stringify({ what }),
+    method: 'POST', headers: { Authorization: auth, apikey, 'Content-Type': 'application/json', [PROXY_HEADER]: await proxyToken(env.SUPABASE_SERVICE_KEY), ...familyHeader() }, body: JSON.stringify({ what }),
   });
   if (r.ok) return null;
   const e = await r.json().catch(() => ({})) as { message?: string };
@@ -138,7 +137,7 @@ export async function ai(req: Request, env: AiEnv): Promise<Response> {
   const origin = req.headers.get('origin');
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== 'POST') return json({ error: 'Not found' }, 404, origin);
-  if (origin && !SITES.includes(origin)) return json({ error: 'Not allowed' }, 403, origin);
+  if (origin && !sites().includes(origin)) return json({ error: 'Not allowed' }, 403, origin);
   if (!env.AI) return json({ error: 'Writing help isn’t switched on yet.' }, 503, origin);
   const path = new URL(req.url).pathname;
   try {

@@ -1,4 +1,4 @@
--- The whole family website database: privacy rules, tables and functions (58 steps).
+-- The whole family website database: privacy rules, tables and functions (65 steps).
 -- Paste all of this into Supabase → SQL Editor → New query, and press Run. Run it once, on a new project.
 -- Made by: npm run sql (from supabase/migrations/). Don't edit this file; edit the migrations.
 
@@ -4790,4 +4790,741 @@ language sql stable security definer set search_path = public, pg_temp as $$
 $$;
 revoke all on function public.export_left_out() from public, anon;
 grant execute on function public.export_left_out() to authenticated, service_role;
+commit;
+
+-- ===================================================== 0059_shared_database.sql
+begin;
+-- 0059 · One shared database for every family (docs/SHARED-DB.md).
+-- Every family table gets family_id (in its keys, and every link between family tables is family-scoped), one
+-- restrictive "family wall" policy ANDed with today's rules, and every security-definer function moves to the role
+-- family_owner, which does not bypass row-level security, so definer code only ever sees the current family.
+-- The current family comes from the x-fam-family request header, which only our Worker can set (0047's proxy proof
+-- blocks direct database calls). No header and more than one family: every family table reads empty.
+-- Existing data becomes the first family.
+
+-- 1 · families and the current family ------------------------------------------------------------------------
+create table if not exists public.families (
+  id         uuid primary key default gen_random_uuid(),
+  slug       text unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'),
+  name       text check (length(name) <= 120),
+  created_at timestamptz not null default now()
+);
+alter table public.families enable row level security;
+revoke all on public.families from anon, authenticated;
+insert into public.families (slug, name) select 'family', null where not exists (select 1 from public.families);
+
+create or replace function public.current_family() returns uuid
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare h text := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json ->> 'x-fam-family'; f uuid;
+        own text := nullif(current_setting('fam.family', true), '');
+begin
+  -- a trusted function working on one family's rows outside that family's request (accept_invitation, run by the
+  -- sign-in server) names it for the length of its transaction; nothing a visitor sends can set this
+  if own is not null then return own::uuid; end if;
+  if h ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    select id into f from families where id = h::uuid;
+    return f;                                              -- unknown id: null, so nothing is visible
+  end if;
+  if h is not null and h <> '' then return null; end if;   -- malformed header: nothing
+  -- no header: a one-family site (self-host, or a test) uses its only family; more than one, none
+  if (select count(*) from families) = 1 then select id into f from families; end if;
+  return f;
+end $$;
+revoke all on function public.current_family() from public;
+grant execute on function public.current_family() to anon, authenticated, service_role;
+
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'family_owner') then create role family_owner nologin noinherit; end if;
+end $$;
+alter role family_owner nobypassrls;
+-- on Supabase the migrating role isn't a superuser: it must be able to act as family_owner to hand functions over
+grant family_owner to current_user;
+grant usage, create on schema public to family_owner;
+grant usage, create on schema private to family_owner;
+grant usage on schema auth to family_owner;
+grant select, update, delete on auth.users to family_owner;
+grant select on auth.mfa_factors to family_owner;
+grant usage on schema storage to family_owner;
+grant select, insert, update, delete on storage.objects to family_owner;
+grant select on public.families to family_owner;
+grant execute on function public.current_family() to family_owner;
+
+-- 2 · drop the links and keys that change ------------------------------------------------------------------
+do $$ declare r record; begin
+  for r in select conrelid::regclass as t, conname from pg_constraint
+           where connamespace = 'public'::regnamespace and contype = 'f'
+             and confrelid in (select oid from pg_class where relnamespace = 'public'::regnamespace and relname = any (array['announcements', 'dm_conversations', 'events', 'persons', 'photos', 'thread_posts', 'threads'])) loop
+    execute format('alter table %s drop constraint %I', r.t, r.conname);
+  end loop;
+end $$;
+drop index if exists public.partnerships_pair, public.invitations_open_email, public.join_requests_one_open;
+
+-- 3 · family_id on every family table ----------------------------------------------------------------------
+alter table public.persons add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.parent_links add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.partnerships add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.profile_fields add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.members add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.invitations add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.consents add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.managers add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.deletion_requests add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.audit_log add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.family_info add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.photos add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.photo_tags add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.member_prefs add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.threads add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.thread_posts add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.reactions add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.welcome_emails add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.join_requests add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.mention_emails add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.member_presence add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.dm_conversations add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.dm_messages add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.ai_usage add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.push_subscriptions add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.push_queue add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.announcements add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.child_drafts add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.news_emails add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.weekly_emails add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.events add column if not exists family_id uuid references public.families(id) on delete cascade;
+alter table public.event_rsvps add column if not exists family_id uuid references public.families(id) on delete cascade;
+do $$ declare t text; f uuid := (select id from public.families order by created_at limit 1); begin
+  foreach t in array array['persons', 'parent_links', 'partnerships', 'profile_fields', 'members', 'invitations', 'consents', 'managers', 'deletion_requests', 'audit_log', 'family_info', 'photos', 'photo_tags', 'member_prefs', 'threads', 'thread_posts', 'reactions', 'welcome_emails', 'join_requests', 'mention_emails', 'member_presence', 'dm_conversations', 'dm_messages', 'ai_usage', 'push_subscriptions', 'push_queue', 'announcements', 'child_drafts', 'news_emails', 'weekly_emails', 'events', 'event_rsvps'] loop
+    execute format('alter table public.%I disable trigger user', t);
+    execute format('update public.%I set family_id = $1 where family_id is null', t) using f;
+    execute format('alter table public.%I enable trigger user', t);
+  end loop;
+end $$;
+alter table public.persons alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.parent_links alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.partnerships alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.profile_fields alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.members alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.invitations alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.consents alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.managers alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.deletion_requests alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.audit_log alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.family_info alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.photos alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.photo_tags alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.member_prefs alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.threads alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.thread_posts alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.reactions alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.welcome_emails alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.join_requests alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.mention_emails alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.member_presence alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.dm_conversations alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.dm_messages alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.ai_usage alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.push_subscriptions alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.push_queue alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.announcements alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.child_drafts alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.news_emails alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.weekly_emails alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.events alter column family_id set default public.current_family(), alter column family_id set not null;
+alter table public.event_rsvps alter column family_id set default public.current_family(), alter column family_id set not null;
+
+-- 4 · keys ---------------------------------------------------------------------------------------------------
+do $$ declare r record; begin
+  -- primary keys that gain family_id, and the old unique constraints replaced below
+  for r in select conrelid::regclass as t, conname from pg_constraint
+           where connamespace = 'public'::regnamespace and ((contype = 'p' and conrelid::regclass::text = any (array['persons', 'parent_links', 'profile_fields', 'members', 'managers', 'family_info', 'photo_tags', 'member_prefs', 'reactions', 'welcome_emails', 'member_presence', 'ai_usage', 'weekly_emails', 'event_rsvps']))
+              or (contype = 'u' and conrelid::regclass::text = any (array['members', 'mention_emails', 'dm_conversations', 'push_subscriptions', 'news_emails']))) loop
+    execute format('alter table %s drop constraint %I', r.t, r.conname);
+  end loop;
+end $$;
+alter table public.persons add primary key (family_id, id);
+alter table public.parent_links add primary key (family_id, child_id, parent_id);
+alter table public.profile_fields add primary key (family_id, person_id, field);
+alter table public.members add primary key (family_id, user_id);
+alter table public.managers add primary key (family_id, manager_person_id, person_id);
+alter table public.family_info add primary key (family_id);
+alter table public.photo_tags add primary key (family_id, photo_id, person_id);
+alter table public.member_prefs add primary key (family_id, user_id);
+alter table public.reactions add primary key (family_id, target_id, user_id, emoji);
+alter table public.welcome_emails add primary key (family_id, user_id);
+alter table public.member_presence add primary key (family_id, user_id);
+alter table public.ai_usage add primary key (family_id, user_id, day, kind);
+alter table public.weekly_emails add primary key (family_id, week);
+alter table public.event_rsvps add primary key (family_id, event_id, user_id);
+alter table public.threads add constraint threads_family_id_key unique (family_id, id);
+alter table public.thread_posts add constraint thread_posts_family_id_key unique (family_id, id);
+alter table public.photos add constraint photos_family_id_key unique (family_id, id);
+alter table public.events add constraint events_family_id_key unique (family_id, id);
+alter table public.dm_conversations add constraint dm_conversations_family_id_key unique (family_id, id);
+alter table public.announcements add constraint announcements_family_id_key unique (family_id, id);
+alter table public.members add constraint members_family_unique unique (family_id, person_id);
+alter table public.mention_emails add constraint mention_emails_family_unique unique (family_id, user_id, thread_id, post_id);
+alter table public.dm_conversations add constraint dm_conversations_family_unique unique (family_id, user_a, user_b);
+alter table public.push_subscriptions add constraint push_subscriptions_family_unique unique (family_id, endpoint);
+alter table public.news_emails add constraint news_emails_family_unique unique (family_id, user_id, announcement_id);
+create unique index partnerships_pair on public.partnerships (family_id, least(person_a, person_b), greatest(person_a, person_b));
+create unique index invitations_open_email on public.invitations (family_id, email) where accepted_at is null;
+create unique index join_requests_one_open on public.join_requests (family_id, user_id) where status = 'pending';
+
+-- 5 · links between family tables, now family-scoped -------------------------------------------------------
+alter table public.parent_links add constraint parent_links_parent_id_fkey foreign key (family_id, parent_id) references public.persons (family_id, id) on delete cascade;
+alter table public.parent_links add constraint parent_links_child_id_fkey foreign key (family_id, child_id) references public.persons (family_id, id) on delete cascade;
+alter table public.partnerships add constraint partnerships_person_a_fkey foreign key (family_id, person_a) references public.persons (family_id, id) on delete cascade;
+alter table public.partnerships add constraint partnerships_person_b_fkey foreign key (family_id, person_b) references public.persons (family_id, id) on delete cascade;
+alter table public.profile_fields add constraint profile_fields_person_id_fkey foreign key (family_id, person_id) references public.persons (family_id, id) on delete cascade;
+alter table public.members add constraint members_person_id_fkey foreign key (family_id, person_id) references public.persons (family_id, id) on delete set null (person_id);
+alter table public.invitations add constraint invitations_person_id_fkey foreign key (family_id, person_id) references public.persons (family_id, id) on delete cascade;
+alter table public.consents add constraint consents_person_id_fkey foreign key (family_id, person_id) references public.persons (family_id, id) on delete cascade;
+alter table public.managers add constraint managers_person_id_fkey foreign key (family_id, person_id) references public.persons (family_id, id) on delete cascade;
+alter table public.managers add constraint managers_manager_person_id_fkey foreign key (family_id, manager_person_id) references public.persons (family_id, id) on delete cascade;
+alter table public.deletion_requests add constraint deletion_requests_person_id_fkey foreign key (family_id, person_id) references public.persons (family_id, id) on delete cascade;
+alter table public.family_info add constraint family_info_welcome_dm_from_fkey foreign key (family_id, welcome_dm_from) references public.persons (family_id, id) on delete set null (welcome_dm_from);
+alter table public.family_info add constraint family_info_roots_person_id_fkey foreign key (family_id, roots_person_id) references public.persons (family_id, id) on delete set null (roots_person_id);
+alter table public.photos add constraint photos_event_id_fkey foreign key (family_id, event_id) references public.events (family_id, id) on delete set null (event_id);
+alter table public.photo_tags add constraint photo_tags_person_id_fkey foreign key (family_id, person_id) references public.persons (family_id, id) on delete cascade;
+alter table public.photo_tags add constraint photo_tags_photo_id_fkey foreign key (family_id, photo_id) references public.photos (family_id, id) on delete cascade;
+alter table public.threads add constraint threads_author_person_fkey foreign key (family_id, author_person) references public.persons (family_id, id) on delete set null (author_person);
+alter table public.thread_posts add constraint thread_posts_author_person_fkey foreign key (family_id, author_person) references public.persons (family_id, id) on delete set null (author_person);
+alter table public.thread_posts add constraint thread_posts_thread_id_fkey foreign key (family_id, thread_id) references public.threads (family_id, id) on delete cascade;
+alter table public.thread_posts add constraint thread_posts_reply_to_fkey foreign key (family_id, reply_to) references public.thread_posts (family_id, id) on delete set null (reply_to);
+alter table public.reactions add constraint reactions_thread_id_fkey foreign key (family_id, thread_id) references public.threads (family_id, id) on delete cascade;
+alter table public.reactions add constraint reactions_person_id_fkey foreign key (family_id, person_id) references public.persons (family_id, id) on delete set null (person_id);
+alter table public.join_requests add constraint join_requests_person_id_fkey foreign key (family_id, person_id) references public.persons (family_id, id) on delete set null (person_id);
+alter table public.join_requests add constraint join_requests_decided_by_person_fkey foreign key (family_id, decided_by_person) references public.persons (family_id, id) on delete set null (decided_by_person);
+alter table public.mention_emails add constraint mention_emails_thread_id_fkey foreign key (family_id, thread_id) references public.threads (family_id, id) on delete cascade;
+alter table public.mention_emails add constraint mention_emails_post_id_fkey foreign key (family_id, post_id) references public.thread_posts (family_id, id) on delete cascade;
+alter table public.dm_messages add constraint dm_messages_conversation_id_fkey foreign key (family_id, conversation_id) references public.dm_conversations (family_id, id) on delete cascade;
+alter table public.announcements add constraint announcements_created_person_fkey foreign key (family_id, created_person) references public.persons (family_id, id) on delete set null (created_person);
+alter table public.child_drafts add constraint child_drafts_child_person_fkey foreign key (family_id, child_person) references public.persons (family_id, id) on delete cascade;
+alter table public.news_emails add constraint news_emails_announcement_id_fkey foreign key (family_id, announcement_id) references public.announcements (family_id, id) on delete cascade;
+alter table public.events add constraint events_created_person_fkey foreign key (family_id, created_person) references public.persons (family_id, id) on delete set null (created_person);
+alter table public.event_rsvps add constraint event_rsvps_event_id_fkey foreign key (family_id, event_id) references public.events (family_id, id) on delete cascade;
+alter table public.event_rsvps add constraint event_rsvps_person_id_fkey foreign key (family_id, person_id) references public.persons (family_id, id) on delete set null (person_id);
+
+-- 6 · the family wall ------------------------------------------------------------------------------------
+create policy family_wall on public.persons as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.persons for all to family_owner using (true) with check (true);
+create policy family_wall on public.parent_links as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.parent_links for all to family_owner using (true) with check (true);
+create policy family_wall on public.partnerships as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.partnerships for all to family_owner using (true) with check (true);
+create policy family_wall on public.profile_fields as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.profile_fields for all to family_owner using (true) with check (true);
+create policy family_wall on public.members as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.members for all to family_owner using (true) with check (true);
+create policy family_wall on public.invitations as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.invitations for all to family_owner using (true) with check (true);
+create policy family_wall on public.consents as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.consents for all to family_owner using (true) with check (true);
+create policy family_wall on public.managers as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.managers for all to family_owner using (true) with check (true);
+create policy family_wall on public.deletion_requests as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.deletion_requests for all to family_owner using (true) with check (true);
+create policy family_wall on public.audit_log as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.audit_log for all to family_owner using (true) with check (true);
+create policy family_wall on public.family_info as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.family_info for all to family_owner using (true) with check (true);
+create policy family_wall on public.photos as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.photos for all to family_owner using (true) with check (true);
+create policy family_wall on public.photo_tags as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.photo_tags for all to family_owner using (true) with check (true);
+create policy family_wall on public.member_prefs as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.member_prefs for all to family_owner using (true) with check (true);
+create policy family_wall on public.threads as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.threads for all to family_owner using (true) with check (true);
+create policy family_wall on public.thread_posts as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.thread_posts for all to family_owner using (true) with check (true);
+create policy family_wall on public.reactions as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.reactions for all to family_owner using (true) with check (true);
+create policy family_wall on public.welcome_emails as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.welcome_emails for all to family_owner using (true) with check (true);
+create policy family_wall on public.join_requests as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.join_requests for all to family_owner using (true) with check (true);
+create policy family_wall on public.mention_emails as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.mention_emails for all to family_owner using (true) with check (true);
+create policy family_wall on public.member_presence as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.member_presence for all to family_owner using (true) with check (true);
+create policy family_wall on public.dm_conversations as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.dm_conversations for all to family_owner using (true) with check (true);
+create policy family_wall on public.dm_messages as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.dm_messages for all to family_owner using (true) with check (true);
+create policy family_wall on public.ai_usage as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.ai_usage for all to family_owner using (true) with check (true);
+create policy family_wall on public.push_subscriptions as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.push_subscriptions for all to family_owner using (true) with check (true);
+create policy family_wall on public.push_queue as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.push_queue for all to family_owner using (true) with check (true);
+create policy family_wall on public.announcements as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.announcements for all to family_owner using (true) with check (true);
+create policy family_wall on public.child_drafts as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.child_drafts for all to family_owner using (true) with check (true);
+create policy family_wall on public.news_emails as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.news_emails for all to family_owner using (true) with check (true);
+create policy family_wall on public.weekly_emails as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.weekly_emails for all to family_owner using (true) with check (true);
+create policy family_wall on public.events as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.events for all to family_owner using (true) with check (true);
+create policy family_wall on public.event_rsvps as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.event_rsvps for all to family_owner using (true) with check (true);
+grant select, insert, update, delete on all tables in schema public to family_owner;
+grant usage, select, update on all sequences in schema public to family_owner;
+
+-- 7 · functions --------------------------------------------------------------------------------------------
+-- upserts name the new keys
+do $$ declare r record; d text; n text; begin
+  for r in select p.oid from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prokind = 'f'
+             and pg_get_functiondef(p.oid) ~* 'on conflict \((user_id|week|user_id, day, kind|person_id, field|id)\)' loop
+    d := pg_get_functiondef(r.oid);
+    n := regexp_replace(d, 'on conflict \(user_id\)', 'on conflict (family_id, user_id)', 'gi');
+    n := regexp_replace(n, 'on conflict \(week\)', 'on conflict (family_id, week)', 'gi');
+    n := regexp_replace(n, 'on conflict \(user_id, day, kind\)', 'on conflict (family_id, user_id, day, kind)', 'gi');
+    n := regexp_replace(n, 'on conflict \(person_id, field\)', 'on conflict (family_id, person_id, field)', 'gi');
+    n := regexp_replace(n, 'on conflict \(id\)', 'on conflict (family_id, id)', 'gi');
+    if n <> d then execute n; end if;
+  end loop;
+end $$;
+
+-- a new login (made by the sign-in server, outside any family's request) joins every family that approved an invitation for it
+create or replace function public.accept_invitation(uid uuid, addr text) returns void
+language plpgsql security definer set search_path = public as $$
+declare inv invitations%rowtype;
+begin
+  for inv in select * from invitations where email = lower(addr) and accepted_at is null and approved_at is not null loop
+    perform set_config('fam.family', inv.family_id::text, true);   -- the welcome, audit and notice triggers belong to that family
+    insert into members(family_id, user_id, person_id, role, invited_by)
+    values (inv.family_id, uid, inv.person_id, inv.role, inv.invited_by)
+    on conflict (family_id, user_id) do update set person_id = coalesce(members.person_id, excluded.person_id),
+                                         role = case when members.role = 'admin' or excluded.role = 'admin'
+                                                     then 'admin'::member_role else 'member'::member_role end;
+    update invitations set accepted_at = now() where id = inv.id;
+  end loop;
+  perform set_config('fam.family', '', true);
+end $$;
+revoke all on function public.accept_invitation(uuid, text) from public, anon, authenticated;
+
+-- a login is deleted only when it belongs to no family any more (a login can belong to several)
+create or replace function private.drop_login_if_unused(uid uuid) returns void
+language plpgsql security definer set search_path = public, auth, pg_temp as $$
+begin
+  if not exists (select 1 from public.members where user_id = uid) then delete from auth.users where id = uid; end if;
+end $$;
+revoke all on function private.drop_login_if_unused(uuid) from public, anon, authenticated;
+
+do $$ declare d text; begin
+  d := pg_get_functiondef('public.approve_join_replacing(uuid, text)'::regprocedure);
+  d := replace(d, 'delete from auth.users where id = old.user_id;', 'perform private.drop_login_if_unused(old.user_id);');
+  d := replace(d, '-- remove the old login entirely (member row and everything tied to it cascade)', '-- remove the old login from this family (and the login itself if no other family has it)');
+  execute d;
+end $$;
+
+-- "Your families": the sites this login belongs to (address and name only), for the family switcher
+create or replace function public.my_families() returns table (slug text, name text, current boolean)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select f.slug, f.name, f.id = current_family() from families f
+   where exists (select 1 from members m where m.family_id = f.id and m.user_id = auth.uid() and m.status = 'active')
+   order by f.name nulls last, f.slug
+$$;
+revoke all on function public.my_families() from public, anon;
+grant execute on function public.my_families() to authenticated;
+
+-- every security-definer function runs as family_owner (behind the wall), except the few that must work across
+-- families or outside a family's request: the sign-in server's triggers, the request check itself, machine status
+-- and the nightly retention, which only ever delete by age and report counts.
+do $$ declare r record; begin
+  for r in select p.oid::regprocedure as f, p.proname from pg_proc p
+           where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef and p.prokind = 'f'
+             and p.proname <> all (array['current_family', 'accept_invitation', 'on_auth_user_created', 'note_first_signin',
+               'auth_user_guard', 'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set',
+               'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families']) loop
+    execute format('alter function %s owner to family_owner', r.f);
+  end loop;
+end $$;
+grant execute on all functions in schema public to family_owner;
+grant execute on all functions in schema private to family_owner;
+commit;
+
+-- ===================================================== 0060_family_settings_and_jobs.sql
+begin;
+-- 0060 · Shared database, part two: each family's plan and status, the look a signed-out visitor may see, and
+-- nightly jobs that run once per family.
+
+-- 1 · plan and status per family (Vatavan's backend keeps billing; this is what the site needs to know)
+alter table public.families
+  add column if not exists plan text not null default 'free' check (plan in ('free', 'family', 'lifetime')),
+  add column if not exists status text not null default 'active' check (status in ('active', 'paused', 'closing')),
+  add column if not exists photo_quota_gb int not null default 2 check (photo_quota_gb between 0 and 10000),
+  add column if not exists old_slugs text[] not null default '{}';
+update public.families set plan = 'family', photo_quota_gb = 10 where plan = 'free' and slug = 'family';   -- an existing site keeps every feature
+
+-- definer code (behind the wall) may read its own family's row, and only that one
+create policy families_own on public.families for select to family_owner using (id = (select public.current_family()));
+
+-- what this family's plan allows (members only; used by the site to show or hide paid features)
+create or replace function public.family_plan() returns table (plan text, status text, photo_quota_gb int)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select f.plan, f.status, f.photo_quota_gb from families f where f.id = current_family() and is_member()
+$$;
+revoke all on function public.family_plan() from public, anon;
+grant execute on function public.family_plan() to authenticated;
+
+-- the look of this family's sign-in page: its name, traditions, theme and menu language. Nothing about anyone in it.
+create or replace function public.family_public() returns table (slug text, name text, community text, theme text, menu_lang text)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select f.slug, f.name, i.community, i.theme, i.menu_lang
+    from families f left join family_info i on i.family_id = f.id
+   where f.id = current_family() and f.status <> 'closing'
+$$;
+revoke all on function public.family_public() from public;
+grant execute on function public.family_public() to anon, authenticated;
+
+-- 2 · nightly jobs, once per family: the old function becomes the per-family step (behind the wall), and the
+-- server's single call loops over the families, naming each in turn
+alter function public.retention_run() rename to retention_run_one;
+alter function public.retention_run_one() owner to family_owner;
+revoke all on function public.retention_run_one() from public, anon, authenticated, service_role;
+create or replace function public.retention_run() returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare f record; out jsonb := '{}';
+begin
+  for f in select id, slug from families loop
+    perform set_config('fam.family', f.id::text, true);
+    out := out || jsonb_build_object(coalesce(f.slug, f.id::text), retention_run_one());
+  end loop;
+  perform set_config('fam.family', '', true);
+  return out;
+end $$;
+revoke all on function public.retention_run() from public, anon, authenticated;
+grant execute on function public.retention_run() to service_role;
+
+alter function public.admin_mfa_run() rename to admin_mfa_run_one;
+revoke all on function public.admin_mfa_run_one() from public, anon, authenticated, service_role;
+create or replace function public.admin_mfa_run() returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare f record; out jsonb := '{}';
+begin
+  for f in select id, slug from families where status = 'active' loop
+    perform set_config('fam.family', f.id::text, true);
+    out := out || jsonb_build_object(coalesce(f.slug, f.id::text), admin_mfa_run_one());
+  end loop;
+  perform set_config('fam.family', '', true);
+  return out;
+end $$;
+revoke all on function public.admin_mfa_run() from public, anon, authenticated;
+grant execute on function public.admin_mfa_run() to service_role;
+
+-- every new security-definer function runs behind the family wall (the guard test checks)
+alter function public.family_plan() owner to family_owner;
+alter function public.family_public() owner to family_owner;
+commit;
+
+-- ===================================================== 0061_shared_worker.sql
+begin;
+-- 0061 · What the shared Worker (one for every family) needs from the database. All server-key only.
+
+-- every family the Worker serves: address, name, state and traditions (no people, no emails)
+create or replace function public.families_for_worker()
+returns table (id uuid, slug text, name text, status text, plan text, community text, old_slugs text[])
+language sql stable security definer set search_path = public, pg_temp as $$
+  select f.id, f.slug, f.name, f.status, f.plan, i.community, f.old_slugs
+    from families f left join family_info i on i.family_id = f.id
+   order by f.created_at
+$$;
+revoke all on function public.families_for_worker() from public, anon, authenticated;
+grant execute on function public.families_for_worker() to service_role;
+
+-- which families have something waiting, so the Worker only visits those (counts only)
+create or replace function public.families_with_work()
+returns table (family_id uuid, push int, emails int)
+language sql stable security definer set search_path = public, pg_temp as $$
+  with w as (
+    select family_id, 1 as push, 0 as emails from push_queue where sent_at is null
+    union all select family_id, 0, 1 from welcome_emails where sent_at is null
+    union all select family_id, 0, 1 from mention_emails where sent_at is null and queued_at > now() - interval '3 days'
+    union all select family_id, 0, 1 from news_emails where queued_at > now() - interval '3 days'
+    union all select family_id, 0, 1 from join_requests where status = 'pending' and notified_at is null and created_at > now() - interval '30 days'
+    union all select family_id, 0, 1 from invitations where approved_at is null and accepted_at is null and notified_at is null and created_at > now() - interval '30 days'
+  )
+  select w.family_id, sum(w.push)::int, sum(w.emails)::int from w join families f on f.id = w.family_id and f.status = 'active'
+   group by w.family_id
+$$;
+revoke all on function public.families_with_work() from public, anon, authenticated;
+grant execute on function public.families_with_work() to service_role;
+
+-- the family's admins, for its daily reminder email (one family at a time, behind the wall)
+create or replace function public.family_admin_emails() returns setof text
+language sql stable security definer set search_path = public, pg_temp as $$
+  select distinct lower(u.email::text) from members m join auth.users u on u.id = m.user_id
+   where m.role = 'admin' and m.status = 'active' and u.email is not null
+$$;
+alter function public.family_admin_emails() owner to family_owner;
+revoke all on function public.family_admin_emails() from public, anon, authenticated;
+grant execute on function public.family_admin_emails() to service_role;
+commit;
+
+-- ===================================================== 0062_photo_files.sql
+begin;
+-- 0062 · Photos for the shared database: the files move from Supabase Storage to Cloudflare R2 (no download fees),
+-- stored under <family_id>/<path>. The Worker stores and serves them; the database still decides who may do what,
+-- with the same rules as the storage policies they replace (0002, 0007, 0034):
+--   <person>/…   profile photos: read if you can manage that person or the photo is their visible profile photo; write/delete if you can manage them
+--   family/…     the family page banner and slideshow: read for members, write/delete for admins
+--   album/…      shared photos: read when the photo itself is visible to you (or it's a child's waiting photo you may see);
+--                write for members; delete by whoever uploaded it, or an admin
+-- Each family has a photo allowance (families.photo_quota_gb, by plan).
+
+create table if not exists public.photo_files (
+  family_id  uuid not null default public.current_family() references public.families(id) on delete cascade,
+  path       text not null check (path ~ '^[A-Za-z0-9_-]+/[A-Za-z0-9._-]+$' and path !~ '\.\.'),
+  owner      uuid not null default auth.uid(),
+  bytes      bigint not null check (bytes between 1 and 26214400),   -- up to 25 MB a file
+  created_at timestamptz not null default now(),
+  primary key (family_id, path)
+);
+alter table public.photo_files enable row level security;
+revoke all on public.photo_files from anon, authenticated;
+create policy family_wall on public.photo_files as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.photo_files for all to family_owner using (true) with check (true);
+grant select, insert, update, delete on public.photo_files to family_owner;
+
+-- files the database removed (a declined or withdrawn child's photo): the Worker deletes them from R2
+create table if not exists public.photo_purge (
+  family_id uuid not null default public.current_family() references public.families(id) on delete cascade,
+  id        bigserial primary key,
+  path      text not null,
+  queued_at timestamptz not null default now()
+);
+alter table public.photo_purge enable row level security;
+revoke all on public.photo_purge from anon, authenticated;
+create policy family_wall on public.photo_purge as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.photo_purge for all to family_owner using (true) with check (true);
+grant select, insert, update, delete on public.photo_purge to family_owner;
+grant usage, select on sequence public.photo_purge_id_seq to family_owner;
+
+-- who uploaded a file (members can't read photo_files directly)
+create or replace function public.photo_files_owner(p text) returns setof uuid
+language sql stable security definer set search_path = public, pg_temp as $$
+  select owner from photo_files where path = p and is_member()
+$$;
+alter function public.photo_files_owner(text) owner to family_owner;
+revoke all on function public.photo_files_owner(text) from public, anon;
+grant execute on function public.photo_files_owner(text) to authenticated;
+
+-- which of these paths may the signed-in member read / write / delete? Runs as the caller (security invoker), so
+-- the photos and profile rules apply exactly as they do on the site; the family wall applies too.
+create or replace function public.photo_access(paths text[], action text) returns setof text
+language sql stable security invoker set search_path = public, pg_temp as $$
+  select p from unnest(paths) p
+   where p ~ '^[A-Za-z0-9_-]+/[A-Za-z0-9._-]+$' and p !~ '\.\.' and is_member()
+     and case split_part(p, '/', 1)
+       when 'family' then case action when 'read' then true else is_admin() end
+       when 'album' then case action
+         when 'read' then exists (select 1 from photos ph where ph.path = p)
+                       or exists (select 1 from child_drafts d where d.decided_at is null and d.kind = 'photo' and d.payload->>'path' = p)
+         when 'write' then not exists (select 1 from photo_files_owner(p))   -- never over someone else's file
+         when 'delete' then exists (select 1 from photo_files_owner(p) o where o = auth.uid()) or is_admin()
+         else false end
+       else case action
+         when 'read' then can_manage(split_part(p, '/', 1))
+                       or exists (select 1 from profile_fields f where f.person_id = split_part(p, '/', 1) and f.field = 'photo' and f.value = p)
+         when 'write' then can_manage(split_part(p, '/', 1))
+         when 'delete' then can_manage(split_part(p, '/', 1))
+         else false end
+     end
+$$;
+revoke all on function public.photo_access(text[], text) from public, anon;
+grant execute on function public.photo_access(text[], text) to authenticated, family_owner;
+
+-- the Worker records a file it stored for the signed-in member (as them), within the family's allowance
+create or replace function public.photo_file_put(p text, size bigint) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare used bigint; quota int;
+begin
+  if not exists (select 1 from photo_access(array[p], 'write')) then raise exception 'You can’t add that photo.' using errcode = '42501'; end if;
+  select coalesce(sum(bytes), 0) into used from photo_files;
+  select photo_quota_gb into quota from families where id = current_family();
+  if used + size > coalesce(quota, 0)::bigint * 1073741824 then
+    raise exception 'Your family’s photo space is full. An admin can add more space, or remove some photos.' using errcode = '54000';
+  end if;
+  insert into photo_files(path, owner, bytes) values (p, auth.uid(), size)
+  on conflict (family_id, path) do nothing;
+end $$;
+alter function public.photo_file_put(text, bigint) owner to family_owner;
+revoke all on function public.photo_file_put(text, bigint) from public, anon;
+grant execute on function public.photo_file_put(text, bigint) to authenticated;
+
+-- …and forgets files it removed for them (only those they may delete)
+create or replace function public.photo_file_drop(paths text[]) returns setof text
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  return query
+    with ok as (select a from photo_access(paths, 'delete') a)
+    delete from photo_files f using ok where f.path = ok.a returning f.path;
+end $$;
+alter function public.photo_file_drop(text[]) owner to family_owner;
+revoke all on function public.photo_file_drop(text[]) from public, anon;
+grant execute on function public.photo_file_drop(text[]) to authenticated;
+
+-- how much of the allowance is used (members: for the Photos page)
+create or replace function public.photo_space() returns table (used_bytes bigint, quota_gb int)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce((select sum(bytes) from photo_files), 0)::bigint, f.photo_quota_gb from families f where f.id = current_family() and is_member()
+$$;
+alter function public.photo_space() owner to family_owner;
+revoke all on function public.photo_space() from public, anon;
+grant execute on function public.photo_space() to authenticated;
+
+-- the Worker's purge queue (server key, one family at a time)
+create or replace function public.photo_purge_due() returns table (id bigint, path text)
+language sql stable security definer set search_path = public, pg_temp as $$ select id, path from photo_purge order by id limit 200 $$;
+alter function public.photo_purge_due() owner to family_owner;
+revoke all on function public.photo_purge_due() from public, anon, authenticated;
+grant execute on function public.photo_purge_due() to service_role;
+create or replace function public.photo_purge_done(ids bigint[]) returns void
+language sql security definer set search_path = public, pg_temp as $$
+  delete from photo_files f using photo_purge q where q.id = any (ids) and f.path = q.path;
+  delete from photo_purge where id = any (ids);
+$$;
+alter function public.photo_purge_done(bigint[]) owner to family_owner;
+revoke all on function public.photo_purge_done(bigint[]) from public, anon, authenticated;
+grant execute on function public.photo_purge_done(bigint[]) to service_role;
+
+-- a declined or withdrawn child's photo is queued for removal from R2 as well as from Storage
+do $$ declare fn text; d text; begin
+  foreach fn in array array['public.child_decide(uuid, boolean)', 'public.child_withdraw(uuid)'] loop
+    d := pg_get_functiondef(fn::regprocedure);
+    d := replace(d, 'delete from storage.objects where bucket_id = ''photos'' and name = d.payload->>''path'';',
+                    'insert into photo_purge(path) values (d.payload->>''path''); delete from storage.objects where bucket_id = ''photos'' and name = d.payload->>''path'';');
+    execute d;
+  end loop;
+end $$;
+
+-- the Worker also visits families with files to purge
+create or replace function public.families_with_work()
+returns table (family_id uuid, push int, emails int)
+language sql stable security definer set search_path = public, pg_temp as $$
+  with w as (
+    select family_id, 1 as push, 0 as emails from push_queue where sent_at is null
+    union all select family_id, 0, 1 from welcome_emails where sent_at is null
+    union all select family_id, 0, 1 from mention_emails where sent_at is null and queued_at > now() - interval '3 days'
+    union all select family_id, 0, 1 from news_emails where queued_at > now() - interval '3 days'
+    union all select family_id, 0, 1 from join_requests where status = 'pending' and notified_at is null and created_at > now() - interval '30 days'
+    union all select family_id, 0, 1 from invitations where approved_at is null and accepted_at is null and notified_at is null and created_at > now() - interval '30 days'
+    union all select family_id, 0, 1 from photo_purge
+  )
+  select w.family_id, sum(w.push)::int, sum(w.emails)::int from w join families f on f.id = w.family_id and f.status = 'active'
+   group by w.family_id
+$$;
+commit;
+
+-- ===================================================== 0063_family_lifecycle.sql
+begin;
+-- 0063 · A family is born and closed in seconds on the shared database (Vatavan's backend calls these with the
+-- server key). Closing deletes every row of that family (everything cascades from families) and queues its photo
+-- folder for the Worker to empty in R2. Logins that no longer belong to any family are deleted too.
+
+create table if not exists public.closed_families (
+  id        uuid primary key,          -- the family's id (its R2 folder)
+  slug      text not null,
+  closed_at timestamptz not null default now(),
+  purged_at timestamptz
+);
+alter table public.closed_families enable row level security;
+revoke all on public.closed_families from anon, authenticated;
+
+-- closing a whole family is the one time its last admin may go (fam.closing is set only inside close_family)
+create or replace function public.keep_one_admin() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if current_setting('fam.closing', true) = 'on' then return case when tg_op = 'DELETE' then old else new end; end if;
+  if old.role = 'admin' and old.status = 'active'
+     and (tg_op = 'DELETE' or new.role <> 'admin' or new.status <> 'active')
+     and not exists (select 1 from members m where m.user_id <> old.user_id and m.role = 'admin' and m.status = 'active')
+  then
+    raise exception 'The family needs at least one admin. Make someone else an admin first.';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end $$;
+alter function public.keep_one_admin() owner to family_owner;
+
+create or replace function public.create_family(p_slug text, p_name text, p_community text, p_admin_email text,
+  p_plan text default 'free', p_quota_gb int default 2) returns uuid
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare fid uuid; e text := lower(trim(p_admin_email));
+begin
+  if p_slug !~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$' then raise exception 'That web address isn''t allowed.'; end if;
+  if exists (select 1 from families where slug = p_slug or p_slug = any (old_slugs)) then raise exception 'That web address is taken.'; end if;
+  if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or blocked_email(e) then raise exception 'Please use your usual email address.'; end if;
+  insert into families (slug, name, plan, photo_quota_gb) values (p_slug, nullif(trim(p_name), ''), p_plan, p_quota_gb) returning id into fid;
+  perform set_config('fam.family', fid::text, true);   -- everything below (and every trigger) belongs to this family
+  insert into family_info (family_id, community) values (fid, nullif(p_community, ''));
+  -- the first admin, approved at once (0051); a login that already exists (one account, many families) joins now
+  insert into invitations (family_id, email, role) values (fid, e, 'admin');
+  perform set_config('fam.family', '', true);
+  return fid;
+end $$;
+revoke all on function public.create_family(text, text, text, text, text, int) from public, anon, authenticated;
+grant execute on function public.create_family(text, text, text, text, text, int) to service_role;
+
+create or replace function public.close_family(p_slug text) returns jsonb
+language plpgsql security definer set search_path = public, auth, pg_temp as $$
+declare f families; users uuid[]; gone int := 0;
+begin
+  select * into f from families where slug = p_slug;
+  if not found then return jsonb_build_object('closed', false); end if;
+  select array_agg(distinct user_id) into users from members where family_id = f.id;
+  perform set_config('fam.retention', 'on', true);   -- no audit copy of what is removed (0023)
+  perform set_config('fam.closing', 'on', true);
+  perform set_config('fam.family', f.id::text, true);
+  delete from families where id = f.id;               -- every family table cascades
+  perform set_config('fam.closing', 'off', true);
+  perform set_config('fam.family', '', true);
+  perform set_config('fam.retention', 'off', true);
+  insert into closed_families (id, slug) values (f.id, f.slug) on conflict (id) do nothing;
+  -- logins that belonged only to this family go too (no copy kept)
+  delete from auth.users u where u.id = any (coalesce(users, '{}')) and not exists (select 1 from members m where m.user_id = u.id);
+  get diagnostics gone = row_count;
+  return jsonb_build_object('closed', true, 'id', f.id, 'logins_deleted', gone);
+end $$;
+revoke all on function public.close_family(text) from public, anon, authenticated;
+grant execute on function public.close_family(text) to service_role;
+
+-- the Worker empties closed families' photo folders
+create or replace function public.closed_photo_folders() returns setof uuid
+language sql stable security definer set search_path = public, pg_temp as $$ select id from closed_families where purged_at is null limit 20 $$;
+revoke all on function public.closed_photo_folders() from public, anon, authenticated;
+grant execute on function public.closed_photo_folders() to service_role;
+create or replace function public.closed_photo_folder_done(fid uuid) returns void
+language sql security definer set search_path = public, pg_temp as $$ update closed_families set purged_at = now() where id = fid $$;
+revoke all on function public.closed_photo_folder_done(uuid) from public, anon, authenticated;
+grant execute on function public.closed_photo_folder_done(uuid) to service_role;
+
+-- plan changes from Vatavan's billing (server key)
+create or replace function public.family_set_plan(p_slug text, p_plan text, p_quota_gb int, p_status text default 'active') returns void
+language sql security definer set search_path = public, pg_temp as $$
+  update families set plan = p_plan, photo_quota_gb = p_quota_gb, status = p_status where slug = p_slug
+$$;
+revoke all on function public.family_set_plan(text, text, int, text) from public, anon, authenticated;
+grant execute on function public.family_set_plan(text, text, int, text) to service_role;
+commit;
+
+-- ===================================================== 0064_family_owner_auth.sql
+begin;
+-- 0064 · On Supabase the auth schema belongs to supabase_admin, and the migrating role can't pass on its USAGE
+-- (0059's grant does nothing there). family_owner needs it for auth.uid() and auth.jwt() in every function it owns,
+-- so it inherits it from anon, which has exactly that and almost nothing else (anon's policies only ever refuse).
+-- (family_owner was made noinherit in 0059, so this membership names inherit explicitly.)
+grant anon to family_owner with inherit true;
+commit;
+
+-- ===================================================== 0065_family_photos_bucket.sql
+begin;
+-- 0065 · Shared platform: a private bucket for every family's photo files, <family_id>/<path>. No policies: only the
+-- Worker reaches it, with the server key, after the database has said yes (photo_access, 0062). R2 can replace it.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('family-photos', 'family-photos', false, 26214400, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
 commit;

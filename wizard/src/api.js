@@ -58,6 +58,14 @@ export function signedIn(token, name) {
   write({ ...s, token, name: name || s.name || '', at: Date.now(), pending: undefined });
 }
 
+/** Sign up or sign in with just an email: we email a 6-digit code, and the right code gives this browser the sign-up. */
+export const emailCode = (email, consent) => post('/signup/email', { email, consent: !!consent });
+export async function emailConfirm(email, code) {
+  const r = await post('/signup/email/confirm', { email, code });
+  write({ token: r.token, name: r.name || '', email, family_name: r.family_name || '', community: r.community || '', at: Date.now() });
+  return r;
+}
+
 /** Email this sign-up a 6-digit code, then confirm it: needed once before a family website is built. */
 export const sendCode = () => post('/signup/code', { token: read()?.token });
 export const confirmCode = (code) => post('/signup/confirm', { token: read()?.token, code });
@@ -145,8 +153,11 @@ export async function familyStatus() {
 
 // ---- payments after the free trial (Razorpay; card, UPI and bank details go only to Razorpay) ----
 export const billing = {
-  /** { ready:false, message } until payments are switched on; else what Razorpay Checkout needs */
-  subscribe: (plan) => post('/billing/subscribe', { token: read()?.token, plan }, { timeout: 20000 }),
-  confirm: (r) => post('/billing/confirm', { token: read()?.token, razorpay_payment_id: r.razorpay_payment_id, razorpay_subscription_id: r.razorpay_subscription_id, razorpay_signature: r.razorpay_signature }),
-  cancel: () => post('/billing/cancel', { token: read()?.token }, { timeout: 20000 }),
+  /** { ready:false, message } until payments are switched on; else what Razorpay Checkout needs. `slug` picks the family. */
+  voucher: (code, plan) => post('/billing/voucher', { code, plan }),
+  subscribe: (plan, o = {}) => post('/billing/subscribe', { token: read()?.token, plan, ...o }, { timeout: 20000 }),
+  order: (kind, o = {}) => post('/billing/order', { token: read()?.token, kind, ...o }, { timeout: 20000 }),
+  confirm: (r, slug) => post('/billing/confirm', { token: read()?.token, slug, razorpay_payment_id: r.razorpay_payment_id, razorpay_subscription_id: r.razorpay_subscription_id,
+    razorpay_order_id: r.razorpay_order_id, razorpay_signature: r.razorpay_signature }),
+  cancel: (which, slug) => post('/billing/cancel', { token: read()?.token, which, slug }, { timeout: 20000 }),
 };

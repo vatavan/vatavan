@@ -6,7 +6,7 @@ interface Limiter { limit(o: { key: string }): Promise<{ success: boolean }> }
 // Cloudflare rate limits (wrangler.toml [[ratelimits]]), per visitor address and kept across all of Cloudflare's machines:
 // FORM_LIMIT for sign-ups, addresses, "build our website", sign-in starts and admin; READ_LIMIT for everything else.
 interface Env extends OAuthEnv { FUNCTION_URL?: string; FORM_LIMIT?: Limiter; READ_LIMIT?: Limiter }
-const FORMS = new Set(['/signup', '/signup/code', '/signup/confirm', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/admin/community', '/closing/upload-urls', '/family/delete/code', '/family/delete', '/address', '/family/start', '/billing/subscribe', '/billing/cancel']);
+const FORMS = new Set(['/signup', '/signup/code', '/signup/confirm', '/signup/email', '/signup/email/confirm', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/admin/community', '/closing/upload-urls', '/family/delete/code', '/family/delete', '/address', '/family/start', '/billing/subscribe', '/billing/order', '/billing/voucher', '/billing/cancel']);
 async function tooMany(env: Env, req: Request, path: string): Promise<boolean> {
   const ip = req.headers.get('cf-connecting-ip') || 'unknown';
   const form = FORMS.has(path) || path.endsWith('/start');
@@ -25,7 +25,7 @@ async function helperKey(signupKey: string) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vatavan-helper:' + signupKey));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
-const PATHS = new Set(['/view', '/signup', '/signup/code', '/signup/confirm', '/step', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/admin/community', '/closing/upload-urls', '/address', '/family/start', '/family/status', '/family/standing', '/billing/subscribe', '/billing/confirm', '/billing/cancel']);   // Razorpay's webhook goes to the function directly; /provision/next and /progress are not public: the build job calls the function directly
+const PATHS = new Set(['/view', '/signup', '/signup/code', '/signup/confirm', '/signup/email', '/signup/email/confirm', '/step', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/admin/community', '/closing/upload-urls', '/address', '/family/start', '/family/status', '/family/standing', '/billing/subscribe', '/billing/order', '/billing/voucher', '/billing/confirm', '/billing/cancel']);   // Razorpay's webhook goes to the function directly; /provision/next and /progress are not public: the build job calls the function directly
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {

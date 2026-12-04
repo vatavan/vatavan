@@ -17,4 +17,4 @@ trap '"${AS[@]}" "$BIN/pg_ctl" -D "$DIR/db" stop -m fast >/dev/null; rm -rf "$DI
 PSQL=(psql -h "$DIR" -p "$PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q -o /dev/null)
 "${PSQL[@]}" -f tests/supabase_stubs.sql
 for f in supabase/migrations/*.sql; do "${PSQL[@]}" -f "$f"; done
-"${PSQL[@]}" -f tests/rls_test.sql 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE|ERROR):  /  /"
+"${PSQL[@]}" -f tests/rls_test.sql -f tests/shared/two_family.sql 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE|ERROR):  /  /"

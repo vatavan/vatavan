@@ -346,7 +346,10 @@ main:has(> .admin) { max-width: 1240px; }
 .billing .plans.four { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; } .billing .plans.four .plancard { padding: 18px; } .billing .plans.four .planprice b { font-size: 28px; }
 .billing .seg { max-width: 420px; } .billing .seg button { text-align: center; }
 .founding { background: var(--t-saffron); border-radius: 12px; padding: 10px 14px; font-weight: 500; }
-.plancard.current { max-width: 460px; }
+.plancard.current { border: 2px solid var(--saffron); }
+.billing .voucher { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 18px; } .billing .voucher input { max-width: 180px; }
+.billing .card.soft { margin: 14px 0; display: grid; gap: 10px; } .billing .card.soft h3 { margin: 0; } .billing .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.billing label.inline input { width: 110px; }
 .plancard h3 { margin: 0; font-size: 20px; }
 .planprice { margin: 0; font-size: 15px; color: var(--ink2); } .planprice b { font-size: 32px; color: var(--ink); }
 .planbadge { position: absolute; top: -12px; left: 18px; background: var(--saffron); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }

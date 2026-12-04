@@ -1,0 +1,319 @@
+-- Two families in one database (0059). Runs after tests/rls_test.sql, whose fixture is the first family.
+\set ON_ERROR_STOP on
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('request.headers', '{}', false);
+
+-- ---------------------------------------------------------------- guard: nothing can slip past the wall
+select t.ok(not exists (
+  select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+    and c.relname not in ('families', 'closed_families', 'policy_versions', 'ops_runs', 'ops_alerts', 'proxy_tokens', 'dev_docs')
+    and (not exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'family_id' and a.attnotnull)
+         or not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'family_wall' and not p.polpermissive))
+), 'every family table has family_id and the family wall');
+select t.ok(not exists (
+  select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef
+    and pg_get_userbyid(p.proowner) <> 'family_owner'
+    and p.proname not in ('current_family', 'accept_invitation', 'on_auth_user_created', 'note_first_signin', 'auth_user_guard',
+      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run', 'families_for_worker', 'families_with_work', 'create_family', 'close_family', 'closed_photo_folders', 'closed_photo_folder_done', 'family_set_plan')
+), 'every security-definer function runs behind the wall (apart from the listed cross-family ones)');
+select t.ok(not (select rolbypassrls from pg_roles where rolname = 'family_owner'), 'the function owner does not bypass the wall');
+
+-- ---------------------------------------------------------------- the second family
+insert into families (id, slug, name) values ('f2000000-0000-0000-0000-000000000002', 'second', 'Second');
+select id as f1 from families where slug = 'family' \gset
+\set f2 'f2000000-0000-0000-0000-000000000002'
+-- maintenance on one family names it, so audit and notice triggers file their rows there too
+select set_config('request.headers', '{"x-fam-family":"f2000000-0000-0000-0000-000000000002"}', false);
+-- the same person ids as family one, on purpose
+insert into persons(family_id, id, given_name, birth_year, is_living) values
+ (:'f2', 'A', 'Anita', 1981, true), (:'f2', 'B', 'Bhanu', 1979, true), (:'f2', 'Zp', 'Second admin', 1960, true);
+insert into parent_links(family_id, child_id, parent_id) values (:'f2', 'A', 'Zp');
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000000f2', 'second.admin@x.in'), ('00000000-0000-0000-0000-0000000000b2', 'bhanu@x.in');
+-- a@x.in belongs to both families (as A in each); the second family has its own admin
+insert into members(family_id, user_id, person_id, role) values
+ (:'f2', '00000000-0000-0000-0000-00000000000a', 'A', 'member'),
+ (:'f2', '00000000-0000-0000-0000-0000000000f2', 'Zp', 'admin'),
+ (:'f2', '00000000-0000-0000-0000-0000000000b2', 'B', 'member');
+insert into consents(family_id, person_id, given_by, relation, policy_version) select :'f2', 'A', '00000000-0000-0000-0000-00000000000a', 'self', max(version) from policy_versions;
+insert into consents(family_id, person_id, given_by, relation, policy_version) select :'f2', 'B', '00000000-0000-0000-0000-0000000000b2', 'self', max(version) from policy_versions;
+insert into profile_fields(family_id, person_id, field, value, visibility) values
+ (:'f2', 'A', 'city', 'Second-city', 'family'), (:'f2', 'B', 'phone', '+91 90000 22222', 'family');
+insert into family_info(family_id, about) values (:'f2', 'The second family''s story');
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+insert into threads(family_id, title, body, category) values (:'f2', 'Second family talk', 'hello', 'general');
+select t.as_user('');
+
+\set h1 '{"x-fam-family":"' :f1 '"}'
+\set h2 '{"x-fam-family":"f2000000-0000-0000-0000-000000000002"}'
+
+-- ---------------------------------------------------------------- no family named: nothing
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select set_config('request.headers', '{}', false);
+select t.eq((select count(*) from persons), 0, 'with two families and no family named, a member sees nobody');
+select set_config('request.headers', '{"x-fam-family":"not-a-uuid"}', false);
+select t.eq((select count(*) from persons), 0, 'a malformed family header shows nothing');
+select set_config('request.headers', '{"x-fam-family":"99999999-9999-9999-9999-999999999999"}', false);
+select t.eq((select count(*) from persons), 0, 'an unknown family shows nothing');
+
+-- ---------------------------------------------------------------- one login, two families
+select set_config('request.headers', :'h1', false);
+select t.ok((select given_name from persons where id = 'A') = 'Asha', 'in family one, A is family one''s Asha');
+select t.eq((select count(*) from profile_fields where value = 'Second-city'), 0, 'family one never shows family two''s details');
+select t.eq((select count(*) from threads where title = 'Second family talk'), 0, 'family one''s Talk has none of family two''s conversations');
+select set_config('request.headers', :'h2', false);
+select t.ok((select given_name from persons where id = 'A') = 'Anita', 'in family two, the same login is family two''s Anita');
+select t.eq((select count(*) from persons), 3, 'family two shows only its own three people');
+select t.ok((select value from profile_fields where person_id = 'A' and field = 'city') = 'Second-city', 'family two shows its own details');
+select t.eq((select count(*) from threads where title = 'Second family talk'), 1, 'and its own conversations');
+select t.ok((select about from family_info) = 'The second family''s story', 'each family has its own family page');
+select t.ok(is_member() and not is_admin(), 'the same login is a member in family two, not an admin there');
+
+-- ---------------------------------------------------------------- an admin of one family is nobody in the other
+select t.as_user('00000000-0000-0000-0000-0000000000ff');
+select set_config('request.headers', :'h2', false);
+select t.ok(not is_member(), 'family one''s admin is not a member of family two');
+select t.eq((select count(*) from persons), 0, 'and sees none of family two');
+select t.refused($$insert into persons(id, given_name) values ('HACK', 'Sneaky')$$, 'and cannot add people to family two');
+select t.refused($$select * from profile_log('A')$$, 'and cannot read family two''s change logs');
+select set_config('request.headers', :'h1', false);
+select t.ok(is_member(), 'family one''s admin is a member of family one');
+select t.refused(format($$insert into persons(family_id, id, given_name) values (%L, 'HACK', 'Sneaky')$$, :'f2'), 'from family one, no row can be written into family two');
+select t.refused(format($$update persons set given_name = 'hacked' where family_id = %L$$, :'f2'), 'from family one, family two''s rows cannot be changed');
+select t.refused(format($$delete from profile_fields where family_id = %L$$, :'f2'), 'from family one, family two''s details cannot be deleted');
+
+-- ---------------------------------------------------------------- links can't cross families
+reset role;
+select set_config('request.headers', :'h1', false);
+select t.refused($$insert into parent_links(child_id, parent_id) values ('A', 'Second admin')$$, 'a link to someone who is only in the other family is impossible');
+select t.refused(format($$insert into parent_links(family_id, child_id, parent_id) values (%L, 'K', 'Zp')$$, :'f2'), 'a family-two link to a family-one-only person is impossible');
+
+-- ---------------------------------------------------------------- definer functions see only the family named
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select set_config('request.headers', :'h2', false);
+select t.eq((select count(*) from profile_log('A') where new_value = 'Pune' or old_value = 'Pune'), 0, 'change logs in family two show nothing of family one');
+select t.ok(not exists (select 1 from signed_in_people() s where s not in (select id from persons)), 'signed-in people come only from the family named');
+select set_config('request.headers', :'h1', false);
+select t.eq((select count(*) from profile_log('A') where new_value = 'Second-city'), 0, 'change logs in family one show nothing of family two');
+reset role;
+
+-- ---------------------------------------------------------------- server jobs only pair a family's data with that family
+set role service_role;
+select set_config('request.headers', :'h1', false);
+select t.eq((select count(*) from welcome_due() w where w.email = 'bhanu@x.in'), 0, 'family one''s welcome emails never include family two''s people');
+select set_config('request.headers', :'h2', false);
+select t.ok((select count(*) from welcome_due() w where w.email = 'bhanu@x.in') = 1, 'family two''s welcome email is queued in family two');
+reset role;
+select set_config('request.headers', '{}', false);
+select set_config('request.jwt.claim.sub', '', false);
+
+-- ---------------------------------------------------------------- a new login from the sign-in server joins the right family
+select set_config('request.headers', :'h2', false);
+insert into persons(family_id, id, given_name, birth_year, is_living) values (:'f2', 'N2', 'Newbie', 1995, true);
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+insert into invitations(email, person_id, role) values ('newbie@x.in', 'N2', 'member');
+reset role;
+select t.as_user('');
+select t.ok((select approved_at is not null and family_id = :'f2' from invitations where email = 'newbie@x.in'), 'an admin''s invitation is filed in their own family');
+select set_config('request.headers', '{}', false);      -- the sign-in server sends no family
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000000e2', 'newbie@x.in');
+select t.ok((select family_id from members where user_id = '00000000-0000-0000-0000-0000000000e2') = :'f2',
+  'a new login joins the family whose invitation it accepted, even though the sign-in server names no family');
+select t.ok((select count(*) from welcome_emails where user_id = '00000000-0000-0000-0000-0000000000e2' and family_id = :'f2') = 1,
+  'and its welcome email is queued in that family');
+select t.eq((select count(*) from members where user_id = '00000000-0000-0000-0000-0000000000e2' and family_id <> :'f2'), 0,
+  'and it joins no other family');
+
+-- ---------------------------------------------------------------- one account, many family trees
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select set_config('request.headers', :'h2', false);
+select t.ok((select array_agg(slug order by slug) from my_families()) = array['family', 'second'], 'a login in two families sees both in its family switcher');
+select t.ok((select slug from my_families() where current) = 'second', 'and knows which one it is in');
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select t.ok((select array_agg(slug) from my_families()) = array['second'], 'someone in one family sees only that one');
+reset role;
+set role anon;
+select t.refused($$select * from my_families()$$, 'signed-out visitors cannot list families');
+reset role;
+select t.as_user('');
+
+-- ---------------------------------------------------------------- replacing a login in one family keeps it in the other
+select t.ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000a'), 'the shared login exists');
+select set_config('request.headers', :'h2', false);
+delete from members where family_id = :'f2' and user_id = '00000000-0000-0000-0000-00000000000a';
+select private.drop_login_if_unused('00000000-0000-0000-0000-00000000000a');
+select t.ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000a'), 'leaving one family never deletes a login another family still has');
+select set_config('request.headers', '{}', false);
+
+-- ---------------------------------------------------------------- the sign-in page's look, and each family's plan
+set role anon;
+select set_config('request.headers', :'h2', false);
+select t.ok((select name from family_public()) = 'Second', 'a signed-out visitor sees only the family''s name and look');
+select t.refused($$select * from persons$$, 'and still nobody in it');
+select t.refused($$select * from family_plan()$$, 'signed-out visitors cannot see the plan');
+reset role;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select t.ok((select plan from family_plan()) = 'free', 'a new family starts on the free plan');
+select set_config('request.headers', :'h1', false);
+select t.eq((select count(*) from family_plan()), 0, 'someone outside a family cannot see its plan');
+select t.as_user('00000000-0000-0000-0000-0000000000ff');
+select t.ok((select plan from family_plan()) = 'family', 'an existing site keeps every feature');
+reset role;
+select t.as_user('');
+
+-- ---------------------------------------------------------------- messages stay inside a family
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select set_config('request.headers', :'h2', false);
+select dm_open('B') as conv2 \gset
+insert into dm_messages(conversation_id, body) values (:'conv2', 'Second family secret');
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select set_config('request.headers', :'h1', false);
+select t.eq((select count(*) from dm_messages where body = 'Second family secret'), 0, 'family one''s Bala never sees family two''s messages to Bhanu');
+select t.refused(format($$insert into dm_messages(conversation_id, body) values (%L, 'sneak')$$, :'conv2'), 'and cannot post into a family-two conversation');
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select set_config('request.headers', :'h2', false);
+select t.eq((select count(*) from dm_messages where body = 'Second family secret'), 1, 'family two''s Bhanu reads it');
+select set_config('request.headers', :'h1', false);
+select t.refused($$select dm_open('A')$$, 'someone in family two only cannot open chats in family one');
+
+-- ---------------------------------------------------------------- join requests are per family
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select set_config('request.headers', :'h1', false);
+insert into join_requests(full_name, note) values ('Bhanu', 'I am family two''s Bhanu, asking to join family one');
+select set_config('request.headers', :'h2', false);
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select t.eq((select count(*) from join_requests where full_name = 'Bhanu'), 0, 'family two''s admin never sees a request made to family one');
+select t.as_user('00000000-0000-0000-0000-0000000000ff');
+select set_config('request.jwt.claim.aal', 'aal2', false);   -- family one's admin set up 2-step earlier
+select set_config('request.headers', :'h1', false);
+reset role;   -- (the privacy tests demoted family one's admin in the 2-step checks; make them admin again)
+update members set role = 'admin', admin_since = now() where user_id = '00000000-0000-0000-0000-0000000000ff' and family_id = :'f1';
+set role authenticated;
+select t.eq((select count(*) from join_requests where full_name = 'Bhanu'), 1, 'family one''s admin sees it');
+select set_config('request.jwt.claim.aal', '', false);
+
+-- ---------------------------------------------------------------- photos, tags, events and notices
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select set_config('request.headers', :'h2', false);
+insert into photos(id, path, caption) values ('22222222-2222-2222-2222-222222222222', 'album/f2-p1.jpg', 'Second family picnic');
+insert into events(title, kind, starts_at, place) values ('Second family reunion', 'reunion', now() + interval '20 days', 'Kochi');
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select set_config('request.headers', :'h1', false);
+select t.eq((select count(*) from photos where caption = 'Second family picnic'), 0, 'family one never sees family two''s photos');
+select t.eq((select count(*) from events where title = 'Second family reunion'), 0, 'or its events');
+select t.refused($$insert into photo_tags(photo_id, person_id) values ('22222222-2222-2222-2222-222222222222', 'A')$$, 'nobody can tag into another family''s photo');
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select set_config('request.headers', :'h2', false);
+select t.eq((select count(*) from photos where caption = 'Second family picnic'), 1, 'family two''s members see them');
+select t.eq((select count(*) from events where title = 'Second family reunion'), 1, 'and its events');
+-- notices to everyone, and change logs, stay in their family
+select t.as_user('00000000-0000-0000-0000-0000000000ff');
+select set_config('request.jwt.claim.aal', 'aal2', false);
+select set_config('request.headers', :'h1', false);
+select announce('Family one news', 'only for family one', '#/');
+select set_config('request.jwt.claim.aal', '', false);
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select set_config('request.headers', :'h2', false);
+select t.eq((select count(*) from announcements where title = 'Family one news'), 0, 'a notice to everyone in family one never reaches family two');
+select t.ok(not exists (select 1 from recent_joins() r where r.person_id not in (select id from persons)), 'the bell''s new-joins list comes only from this family');
+select t.ok(not exists (select 1 from export_left_out() x where x not in (select id from persons)), 'family books leave out only this family''s people');
+reset role;
+select t.as_user('');
+
+-- ---------------------------------------------------------------- nightly jobs run once per family
+set role service_role;
+select set_config('request.headers', '{}', false);
+select retention_run() as ret \gset
+reset role;
+select t.ok((:'ret'::jsonb) ? 'family' and (:'ret'::jsonb) ? 'second', 'the nightly clean-up runs once for each family');
+select t.ok(jsonb_typeof((:'ret'::jsonb)->'second') = 'object', 'and reports each family separately');
+set role service_role;
+select admin_mfa_run() as mfa \gset
+reset role;
+select t.ok((:'mfa'::jsonb) ? 'family' and (:'mfa'::jsonb) ? 'second', 'the 2-step reminder job runs once for each family');
+select t.ok(not exists (select 1 from dm_messages m join dm_conversations c on c.id = m.conversation_id where m.family_id <> c.family_id), 'every message sits in its own conversation''s family');
+select t.ok(not exists (select 1 from push_queue q where not exists (select 1 from members m where m.user_id = q.user_id and m.family_id = q.family_id)), 'every phone notice goes only to a member of the family it is about');
+select set_config('request.headers', '{}', false);
+
+-- ---------------------------------------------------------------- the shared Worker's view
+set role service_role;
+select set_config('request.headers', '{}', false);
+select t.ok((select count(*) from families_for_worker()) = 2, 'the Worker lists every family');
+select t.ok(exists (select 1 from families_with_work() where family_id = :'f2' and emails > 0), 'and knows which families have emails waiting');
+select set_config('request.headers', :'h2', false);
+select t.ok((select array_agg(e) from family_admin_emails() e) = array['second.admin@x.in'], 'a family''s admin emails come only from that family');
+reset role;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select t.refused($$select * from families_for_worker()$$, 'members cannot list families');
+select t.refused($$select * from family_admin_emails()$$, 'or read admin emails');
+reset role;
+select t.as_user('');
+select set_config('request.headers', '{}', false);
+
+-- ---------------------------------------------------------------- photo files (R2) follow the same rules as Storage did
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select set_config('request.headers', :'h2', false);
+select set_config('request.jwt.claim.aal', '', false);
+select t.ok((select array_agg(x) from photo_access(array['album/f2-p1.jpg', 'family/banner.jpg', 'Zp/me.jpg'], 'read') x) = array['album/f2-p1.jpg', 'family/banner.jpg', 'Zp/me.jpg'],
+  'family two''s admin may read its album photo, its banner and their own profile photo');
+select photo_file_put('album/f2-new.jpg', 1000);
+select t.ok((select count(*) from photo_access(array['album/f2-new.jpg'], 'write')) = 0, 'nobody can write over a file that is already there');
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select t.eq((select count(*) from photo_access(array['album/f2-new.jpg'], 'delete')), 0, 'only the uploader or an admin may delete a shared photo');
+select t.eq((select count(*) from photo_access(array['family/x.jpg'], 'write')), 0, 'only admins change the family page pictures');
+select t.eq((select count(*) from photo_access(array['Zp/me.jpg'], 'write')), 0, 'nobody changes someone else''s profile photo');
+select t.eq((select count(*) from photo_access(array['../etc/passwd', 'album/../x.jpg'], 'read')), 0, 'paths that try to climb out are refused');
+select t.refused($$select * from photo_files$$, 'members cannot list the file records');
+select set_config('request.headers', :'h1', false);
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select t.eq((select count(*) from photo_access(array['album/f2-p1.jpg', 'album/f2-new.jpg'], 'read')), 0, 'family one can read none of family two''s photos');
+select t.eq((select count(*) from photo_access(array['album/f2-new.jpg'], 'delete')), 0, 'or delete them');
+reset role;
+update families set photo_quota_gb = 0 where id = :'f2';
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select set_config('request.headers', :'h2', false);
+select t.refused($$select photo_file_put('album/f2-big.jpg', 5000)$$, 'a family''s photo allowance is enforced');
+reset role;
+select t.as_user('');
+select set_config('request.headers', '{}', false);
+
+-- ---------------------------------------------------------------- a family is born and closed in seconds
+set role service_role;
+select set_config('request.headers', '{}', false);
+select create_family('third', 'Third', 'tamil', 'second.admin@x.in', 'free', 2) as f3 \gset
+reset role;
+select t.ok((select family_id = :'f3' and role = 'admin' from members where user_id = '00000000-0000-0000-0000-0000000000f2' and family_id = :'f3'),
+  'a new family''s first admin who already has a login (one account, many families) is its admin at once');
+select t.ok((select community from family_info where family_id = :'f3') = 'tamil', 'with its traditions');
+set role service_role;
+select t.refused($$select create_family('third', 'Again', '', 'x@y.in')$$, 'an address can only be used once');
+select t.refused($$select create_family('Bad Slug!', 'X', '', 'x@y.in')$$, 'and must be a proper address');
+reset role;
+-- closing one family removes all of it, and nothing of the others
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000000f3', 'only.third@x.in');
+select set_config('request.headers', '{"x-fam-family":"' || :'f3' || '"}', false);
+insert into persons(family_id, id, given_name, birth_year, is_living) values (:'f3', 'T1', 'Third person', 1990, true);
+insert into members(family_id, user_id, person_id, role) values (:'f3', '00000000-0000-0000-0000-0000000000f3', 'T1', 'member');
+select set_config('request.headers', '{}', false);
+set role service_role;
+select close_family('third') as closed \gset
+reset role;
+select t.ok((:'closed'::jsonb)->>'closed' = 'true', 'closing a family reports it closed');
+select t.eq((select count(*) from persons where family_id = :'f3'), 0, 'every person of the closed family is gone');
+select t.eq((select count(*) from members where family_id = :'f3'), 0, 'and every membership');
+select t.ok(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000f3'), 'a login that belonged only to it is deleted');
+select t.ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000f2'), 'a login that belongs to another family stays');
+select t.ok((select count(*) from persons where family_id = :'f2') >= 3, 'the other families are untouched');
+select t.ok(exists (select 1 from closed_families where id = :'f3' and purged_at is null), 'its photo folder is queued for emptying');
+select set_config('request.headers', '{}', false);
+
+\echo ALL TWO-FAMILY TESTS PASSED

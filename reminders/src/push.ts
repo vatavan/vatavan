@@ -10,7 +10,7 @@
  * What we send is small and says who, never what: {title, body, url, tag}.
  */
 
-import { EMAIL_FROM } from './site';
+import { S } from './site';
 
 export interface PushEnv { VAPID_PUBLIC?: string; VAPID_PRIVATE?: string }
 export interface PushSub { endpoint: string; p256dh: string; auth: string }
@@ -63,7 +63,7 @@ export async function vapidHeader(env: Required<PushEnv>, endpoint: string, now 
   const jwk = { kty: 'EC', crv: 'P-256', d: env.VAPID_PRIVATE, x: b64u.encode(pub.slice(1, 33)), y: b64u.encode(pub.slice(33, 65)), ext: true };
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const head = b64u.encode(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
-  const claims = b64u.encode(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: `mailto:${EMAIL_FROM}` })));
+  const claims = b64u.encode(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: `mailto:${S.EMAIL_FROM}` })));
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(`${head}.${claims}`)));
   return `vapid t=${head}.${claims}.${b64u.encode(sig)}, k=${env.VAPID_PUBLIC}`;
 }

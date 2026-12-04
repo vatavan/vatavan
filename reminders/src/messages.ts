@@ -6,7 +6,7 @@
  * - Daily: one ready-to-forward message per occasion today. People whose birth date
  *   isn't shared with the whole family get a private heads-up instead of a greeting.
  */
-import { FAMILY as FAMILY_NAME } from './site';
+import { S } from './site';
 import {
   NAKSHATRAMS, TAMIL_MONTHS, nextShraddham, nextTamilBirthday, tamilMonthOfDay, tithiName, unpackStar, unpackTithi,
 } from '../../web/src/lib/panchang';
@@ -21,7 +21,7 @@ export interface FeedRow {
 export type Day = Date;
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const SHORT = MONTHS.map((m) => m.slice(0, 3));
-const SIGN = `— ${FAMILY_NAME} family`;
+const sign = () => `— ${S.FAMILY} family`;
 
 export const todayIST = (now = new Date()): Day => {
   const t = new Date(now.getTime() + 330 * 60000);
@@ -94,17 +94,17 @@ export function dailyMessages(rows: FeedRow[], today: Day): string[] {
     switch (o.kind) {
       case 'birthday':
         out.push(r.birth_shared
-          ? `🎂 Today is *${n}*'s birthday! 🎉\nLet's all wish ${pron(g)} a very happy birthday.\n${SIGN}`
+          ? `🎂 Today is *${n}*'s birthday! 🎉\nLet's all wish ${pron(g)} a very happy birthday.\n${sign()}`
           : `🔒 Just for you: today is *${n}*'s birthday${who(r) ? ` (${who(r)})` : ''}.\n${pos(g)[0].toUpperCase() + pos(g).slice(1)} birth date isn't shared with the whole family on the site yet, so please check before forwarding.`);
         break;
       case 'born':
-        out.push(`🪔 Remembering *${n}*, born on this day${year(r.birth_date) ? ` in ${year(r.birth_date)}` : ''}.\nForever in our hearts. 🙏\n${SIGN}`);
+        out.push(`🪔 Remembering *${n}*, born on this day${year(r.birth_date) ? ` in ${year(r.birth_date)}` : ''}.\nForever in our hearts. 🙏\n${sign()}`);
         break;
       case 'passed':
-        out.push(`🪔 Remembering *${n}*, who left us on this day${year(r.death_date) ? ` in ${year(r.death_date)}` : ''}.\nForever in our hearts. 🙏\n${SIGN}`);
+        out.push(`🪔 Remembering *${n}*, who left us on this day${year(r.death_date) ? ` in ${year(r.death_date)}` : ''}.\nForever in our hearts. 🙏\n${sign()}`);
         break;
       case 'tamil':
-        out.push(`🌟 Today is *${n}*'s Tamil birthday (${o.detail}). 🎉\n${SIGN}\n\n_Worked out from the Tamil calendar; please confirm with the panchangam._`);
+        out.push(`🌟 Today is *${n}*'s Tamil birthday (${o.detail}). 🎉\n${sign()}\n\n_Worked out from the Tamil calendar; please confirm with the panchangam._`);
         break;
       case 'shraddham':
         out.push(`🙏 Just for you: today should be *${n}*'s shraddham (${o.detail}).\nWorked out from the Tamil calendar; please confirm with the panchangam.`);
@@ -140,7 +140,7 @@ export function monthlyMessage(rows: FeedRow[], year: number, month: number, opt
     sec('🪔 *Remembering*', ['born', 'passed']),
     sec('🌟 *Tamil birthdays*', ['tamil']),
     sec('🙏 *Shraddham*', ['shraddham']),
-    SIGN,
+    sign(),
   ].filter(Boolean);
   const notes: string[] = [];
   if (all.some((o) => o.kind === 'birthday' && !o.row.birth_shared)) notes.push('🔒 = birth date not shared with the whole family yet. Please ask before forwarding those.');

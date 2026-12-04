@@ -2,7 +2,25 @@
  * The family's own settings, from site.config.json at the top of the project.
  * Change them there (see docs/SETUP.md); nothing in this file needs editing.
  */
-import cfg from '../../../site.config.json';
+import file from '../../../site.config.json';
+
+/**
+ * One build for every family (shared Worker, docs/SHARED-DB.md): the Worker puts this family's public face into the
+ * page as <script id="family-config" type="application/json">. Only names and addresses: never people.
+ */
+type Injected = Partial<{ familyName: string; appName: string; siteUrl: string; apiUrl: string; otherSiteUrls: string[]; formerSiteUrls: string[];
+  emailFrom: string; privacyEmail: string; community: string; plan: string; status: string }>;
+function injected(): Injected {
+  try {
+    const doc = (globalThis as { document?: { getElementById(id: string): { textContent: string | null } | null } }).document;
+    const el = doc ? doc.getElementById('family-config') : null;
+    return el?.textContent ? JSON.parse(el.textContent) as Injected : {};
+  } catch { return {}; }
+}
+const inj = injected();
+/** true when this page was served by the shared Worker (one database for every family) */
+export const SHARED: boolean = !!inj.siteUrl;
+const cfg = { ...file, ...inj, admin: SHARED ? { name: 'the Family Admin', shortName: 'Family Admin', phone: '', whatsapp: '' } : file.admin };
 
 const strip = (u: string) => u.replace(/\/+$/, '');
 

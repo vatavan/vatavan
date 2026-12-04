@@ -5,7 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { emailHtml, emailText, type Email } from './email.ts';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
-import { planInfo, isPlan, modeOf, checkoutSignatureOk, webhookSignatureOk, startAt, statusFromEvent, FOUNDING_PLACES, type PlanId } from './billing.ts';
+import { PLANS, STORAGE_PACK, discounted, quotaGb, planFrom, recurringInfo, voucherCode, voucherShape, supportPaise, modeOf, checkoutSignatureOk, orderSignatureOk, webhookSignatureOk, statusFromEvent, type Plan } from './billing.ts';
 
 // localhost only when the function is run for development (DEV_ORIGINS=1), never in production
 const ORIGINS = ['https://vatavan.com', 'https://www.vatavan.com', ...(Deno.env.get('DEV_ORIGINS') ? ['http://localhost:4179', 'http://localhost:5173'] : [])];
@@ -78,6 +78,8 @@ async function sendCode(email: string, name: string, code: string) {
 const DAILY_SITES = Number(Deno.env.get('DAILY_SITES') || 20);
 // new sites are paused while Vatavan moves every family into one shared database (Dec 2026); set SIGNUPS_PAUSED=off to reopen
 const SIGNUPS_PAUSED = (Deno.env.get('SIGNUPS_PAUSED') || 'on') !== 'off';
+// the shared platform's database (docs/SHARED-DB.md): when set, new families are made there in seconds
+const SHARED = { url: Deno.env.get('SHARED_SUPABASE_URL') || '', key: Deno.env.get('SHARED_SERVICE_KEY') || '' };
 /** Start the build job now (GitHub workflow_dispatch), when a token for it is set; otherwise its 5-minute timer runs it. */
 async function wakeBuilder(inputs?: Record<string, string>) {
   const token = Deno.env.get('GITHUB_DISPATCH_TOKEN');
@@ -106,9 +108,15 @@ async function runToken(slug: string, exp = Date.now() + 45 * 60_000) {
   return `run.${slug}.${exp}.${sig}`;
 }
 // each hosted site's own key for asking how its plan stands (given to its build, kept as a Worker secret)
-async function standingKey(slug: string) {
-  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('vatavan-standing:' + (Deno.env.get('SIGNUP_KEY') || '')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+async function standingKey(slug: string, root = 'vatavan-standing:' + (Deno.env.get('SIGNUP_KEY') || '')) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(root), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(slug)));
+}
+// the shared platform's Worker derives every family's key from its own root (set by Set up the shared platform)
+const sharedRoot = () => Deno.env.get('SHARED_STANDING_ROOT') || '';
+async function standingOk(got: string, slug: string) {
+  if (await same(got, await standingKey(slug))) return true;
+  return !!sharedRoot() && await same(got, await standingKey(slug, sharedRoot()));
 }
 async function runTokenOk(token: string, slug: string) {
   const [tag, s, exp] = token.split('.');
@@ -131,7 +139,7 @@ async function mail(to: string, subject: string, e: Email, extra: Record<string,
   if (!r.ok) throw new Error('mail ' + r.status + ' ' + (await r.text()).slice(0, 120));
 }
 async function adminOf(slug: string) {
-  const { data: f } = await db.from('families').select('id, slug, family_name, admin_email, signup_id, export_id, export_cursor, export_done_at, closed_mail_at, status, close_reason, mail_cursor').eq('slug', slug).maybeSingle();
+  const { data: f } = await db.from('families').select('id, slug, family_name, admin_email, signup_id, export_id, export_cursor, export_done_at, closed_mail_at, status, close_reason, mail_cursor, shared').eq('slug', slug).maybeSingle();
   if (!f) return null;
   const { data: su } = await db.from('signups').select('name').eq('id', f.signup_id).maybeSingle();
   return { ...f, first: String(su?.name || '').trim().split(/\s+/)[0] || 'there' };
@@ -149,22 +157,45 @@ async function rzp(method: string, path: string, body?: unknown) {
   if (!r.ok) throw new Error('Razorpay: ' + (j?.error?.description || r.status));
   return j;
 }
-/** Razorpay's plan id for this key mode and amount; made the first time it's needed. */
-async function planId(plan: PlanId) {
-  const mode = modeOf(RZP.id), p = planInfo(plan);
-  const { data } = await db.from('billing_plans').select('provider_plan_id').eq('mode', mode).eq('plan', plan).eq('amount', p.amount).maybeSingle();
+/** Razorpay's plan id for this key mode, kind and amount; made the first time it's needed (a voucher price is its own plan). */
+async function planId(kind: 'family_yearly' | 'storage_yearly', amount: number) {
+  const mode = modeOf(RZP.id), p = recurringInfo(kind, amount);
+  const { data } = await db.from('billing_plans').select('provider_plan_id').eq('mode', mode).eq('plan', kind).eq('amount', amount).maybeSingle();
   if (data) return data.provider_plan_id as string;
-  const made = await rzp('POST', '/plans', { period: p.period, interval: 1, item: { name: p.name, amount: p.amount, currency: 'INR' } });
-  await db.from('billing_plans').insert({ mode, plan, amount: p.amount, provider_plan_id: made.id });
+  const made = await rzp('POST', '/plans', { period: p.period, interval: 1, item: { name: p.name, amount, currency: 'INR' } });
+  await db.from('billing_plans').insert({ mode, plan: kind, amount, provider_plan_id: made.id });
   return made.id as string;
 }
-/** The family this browser asked for (by its sign-up token), with the sign-up's name and email. */
-async function familyOf(token: unknown) {
+/** The family this browser asked for (by its sign-up token; `slug` picks one when the account has several). */
+async function familyOf(token: unknown, slug?: unknown) {
   if (!uuid(token)) return null;
-  const { data: f } = await db.from('families').select('id, slug, family_name, status').eq('signup_id', token).not('status', 'in', '(cancelled,deleted)').order('created_at', { ascending: false }).limit(1).maybeSingle();
+  let q = db.from('families').select('id, slug, family_name, status, shared').eq('signup_id', token).not('status', 'in', '(cancelled,deleted)');
+  if (typeof slug === 'string' && slug) q = q.eq('slug', slug.toLowerCase().slice(0, 40));
+  const { data: f } = await q.order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (!f) return null;
   const { data: su } = await db.from('signups').select('name, email').eq('id', token).maybeSingle();
   return { ...f, name: su?.name || '', email: su?.email || '' };
+}
+/** a shared family's plan and photo space, worked out again from its payments and written to the shared database */
+async function syncPlan(familyId: string) {
+  const { data: f } = await db.from('families').select('slug, shared').eq('id', familyId).maybeSingle();
+  if (!f?.shared || !SHARED.url || !SHARED.key) return null;
+  const [{ data: subs }, { data: life }] = await Promise.all([
+    db.from('subscriptions').select('plan, status, quantity').eq('family_id', familyId).eq('provider', 'razorpay'),
+    db.from('payments').select('id').eq('family_id', familyId).eq('kind', 'lifetime').eq('status', 'paid').limit(1)]);
+  const { plan, packs } = planFrom((subs || []) as { plan: string; status: string }[], !!life?.length);
+  const r = await fetch(`${SHARED.url}/rest/v1/rpc/family_set_plan`, { method: 'POST', headers: { apikey: SHARED.key, ...(SHARED.key.startsWith('sb_') ? {} : { Authorization: `Bearer ${SHARED.key}` }), 'content-type': 'application/json' },
+    body: JSON.stringify({ p_slug: f.slug, p_plan: plan, p_quota_gb: quotaGb(plan, packs) }), signal: AbortSignal.timeout(10_000) });
+  if (!r.ok) console.error('plan sync', f.slug, r.status);
+  return { plan, packs, gb: quotaGb(plan, packs) };
+}
+/** Lifetime replaces Family: stop the yearly subscription (nothing more is charged) */
+async function endFamilySub(familyId: string) {
+  const { data: subs } = await db.from('subscriptions').select('id, provider_subscription_id').eq('family_id', familyId).eq('provider', 'razorpay').eq('plan', 'family_yearly').in('status', ['active', 'cancelling', 'past_due', 'created']);
+  for (const x of subs || []) {
+    await rzp('POST', `/subscriptions/${x.provider_subscription_id}/cancel`, { cancel_at_cycle_end: 0 }).catch((e) => console.error('cancel', String(e)));
+    await db.from('subscriptions').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', x.id);
+  }
 }
 const bearerOf = (req: Request) => (req.headers.get('authorization') || '').replace(/^Bearer /, '');
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v);
@@ -194,6 +225,14 @@ Deno.serve(async (req) => {
     if (!RZP.hook || !(await webhookSignatureOk(raw, req.headers.get('x-razorpay-signature') || '', RZP.hook))) return reply({ error: 'Not allowed' }, 401);
     let ev: { event?: string; payload?: { subscription?: { entity?: Record<string, unknown> } } } = {};
     try { ev = JSON.parse(raw); } catch { return reply({ error: 'Send JSON.' }, 400); }
+    const order = (ev.payload as { order?: { entity?: { id?: string; status?: string } } } | undefined)?.order?.entity;
+    if (ev.event === 'order.paid' && order?.id) {
+      const { error: seen } = await db.from('billing_events').insert({ id: (req.headers.get('x-razorpay-event-id') || `order.paid:${order.id}`).slice(0, 200), event: 'order.paid', provider_subscription_id: null });
+      if (seen?.code === '23505') return reply({ ok: true, duplicate: true });
+      const { data: p } = await db.from('payments').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('provider_order_id', order.id).eq('status', 'created').select('family_id, kind');
+      if (p?.[0]?.family_id && p[0].kind === 'lifetime') { await endFamilySub(p[0].family_id); await syncPlan(p[0].family_id); }
+      return reply({ ok: true });
+    }
     const ent = (ev.payload?.subscription?.entity || {}) as { id?: string; status?: string; current_end?: number };
     const eventId = req.headers.get('x-razorpay-event-id') || `${ev.event}:${ent.id}:${ent.current_end || ''}:${ent.status || ''}`;
     const { error: seen } = await db.from('billing_events').insert({ id: eventId.slice(0, 200), event: String(ev.event || '').slice(0, 60), provider_subscription_id: ent.id || null });
@@ -203,7 +242,8 @@ Deno.serve(async (req) => {
       const patch: Record<string, unknown> = { status: change.status, updated_at: new Date().toISOString() };
       if (change.current_period_end !== undefined && change.current_period_end !== null) patch.current_period_end = change.current_period_end;
       // a cancellation asked for at the end of the paid period stays "cancelling" until Razorpay says it has ended
-      await db.from('subscriptions').update(patch).eq('provider_subscription_id', ent.id);
+      const { data: row } = await db.from('subscriptions').update(patch).eq('provider_subscription_id', ent.id).select('family_id');
+      if (row?.[0]?.family_id) await syncPlan(row[0].family_id);
     }
     return reply({ ok: true });
   }
@@ -274,6 +314,45 @@ Deno.serve(async (req) => {
         code_tries: 0, code_sent_at: recent ? su.code_sent_at : new Date().toISOString(), code_count: recent ? (su.code_count || 0) + 1 : 1 }).eq('id', su.id);
       try { await sendCode(su.email, su.name, code); } catch (e) { console.error('code mail', e); return reply({ error: 'We couldn’t send the email just now. Please try again in a few minutes, or continue with Google, Microsoft or Yahoo.' }, 503); }
       return reply({ ok: true, sent: true });
+    }
+
+    if (path === '/signup/email') {
+      // sign up or sign in with just an email: we email a 6-digit code; the sign-up's token is given only for the right code.
+      // The answer is the same whether or not the address was already signed up.
+      if (limited('e' + ip, 5)) return reply({ error: 'Too many tries. Please wait a minute and try again.' }, 429);
+      if (text(b.website, 100)) return reply({ ok: true, sent: true });   // honeypot
+      const email = text(b.email, 200).toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return reply({ error: 'Please check your email address, e.g. name@gmail.com.' }, 400);
+      if (throwaway(email)) return reply({ error: 'Please use an email address you keep, so we can reach you about your website.' }, 400);
+      let { data: su } = await db.from('signups').select('id, name, code_sent_at, code_count').eq('email', email).maybeSingle();
+      if (!su) {
+        if (b.consent !== true) return reply({ error: 'Please tick the box to agree first.' }, 400);
+        const { data, error } = await db.from('signups').insert({ name: email.split('@')[0].slice(0, 120), email, consent_text: CONSENT }).select('id, name, code_sent_at, code_count').single();
+        if (error && error.code !== '23505') throw error;
+        su = data || (await db.from('signups').select('id, name, code_sent_at, code_count').eq('email', email).single()).data;
+      }
+      const hourAgo = Date.now() - 3_600_000, recent = su!.code_sent_at && Date.parse(su!.code_sent_at) > hourAgo;
+      if (recent && (su!.code_count || 0) >= 3) return reply({ error: 'We’ve sent 3 codes this hour. Please use the newest one, or try again in an hour.' }, 429);
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+      await db.from('signups').update({ code_hash: await sha256(`vatavan-code:${su!.id}:${code}`), code_expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+        code_tries: 0, code_sent_at: recent ? su!.code_sent_at : new Date().toISOString(), code_count: recent ? (su!.code_count || 0) + 1 : 1 }).eq('id', su!.id);
+      try { await sendCode(email, su!.name || '', code); } catch (e) { console.error('code mail', e); return reply({ error: 'We couldn’t send the email just now. Please try again in a few minutes, or continue with Google, Microsoft or Yahoo.' }, 503); }
+      return reply({ ok: true, sent: true });
+    }
+
+    if (path === '/signup/email/confirm') {
+      // the right code → this browser gets the sign-up's token (and the email counts as verified)
+      if (limited('k' + ip, 10)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
+      const email = text(b.email, 200).toLowerCase(), code = text(b.code, 10).replace(/\D/g, '');
+      const { data: su } = await db.from('signups').select('id, name, family_name, community, code_hash, code_expires_at, code_tries').eq('email', email).maybeSingle();
+      const stale = 'That code has run out. Ask for a new one.';
+      if (!su || !su.code_hash || !su.code_expires_at || Date.parse(su.code_expires_at) < Date.now() || (su.code_tries || 0) >= 5) return reply({ error: stale }, 400);
+      if (!(await same(await sha256(`vatavan-code:${su.id}:${code}`), su.code_hash))) {
+        await db.from('signups').update({ code_tries: (su.code_tries || 0) + 1 }).eq('id', su.id);
+        return reply({ error: 'That code isn’t right. Check the newest email from Vatavan.' }, 400);
+      }
+      await db.from('signups').update({ verified_at: new Date().toISOString(), code_hash: null, code_expires_at: null, last_seen_at: new Date().toISOString() }).eq('id', su.id);
+      return reply({ token: su.id, name: su.name || '', family_name: su.family_name || '', community: su.community || '' });
     }
 
     if (path === '/signup/confirm') {
@@ -391,6 +470,21 @@ Deno.serve(async (req) => {
         if (error.code === '23505') return reply({ error: /slug/.test(error.message) ? 'Another family has just taken that address. Please choose another.' : 'You already have a family site on the way.' }, 409);
         throw error;
       }
+      // the shared platform (one database for every family): the site exists the moment its row does
+      if (SHARED.url && SHARED.key) {
+        const r = await fetch(`${SHARED.url}/rest/v1/rpc/create_family`, { method: 'POST', headers: { apikey: SHARED.key, ...(SHARED.key.startsWith('sb_') ? {} : { Authorization: `Bearer ${SHARED.key}` }), 'content-type': 'application/json' },
+          body: JSON.stringify({ p_slug: slug, p_name: familyName, p_community: community || '', p_admin_email: su.email, p_plan: 'free', p_quota_gb: 2 }), signal: AbortSignal.timeout(15_000) });
+        if (!r.ok) {
+          const msg = ((await r.json().catch(() => ({}))) as { message?: string }).message || '';
+          await db.from('families').delete().eq('id', fam.id);
+          return reply({ error: /taken/.test(msg) ? 'Another family has just taken that address. Please choose another.' : 'We couldn’t make your family’s website just now. Please try again in a minute.' }, /taken/.test(msg) ? 409 : 502);
+        }
+        const now = new Date().toISOString();
+        const { error: up } = await db.from('families').update({ shared: true, status: 'ready', ready_at: now, site_url: `https://${slug}.vatavan.com`, updated_at: now }).eq('id', fam.id);
+        if (up) throw up;
+        await db.from('provision_events').insert({ family_id: fam.id, status: 'ready', message: 'made on the shared platform' });
+        return reply({ ok: true, next: 'ready' });
+      }
       // 14-day trial (0011), straight into the build queue; wake the build job at once if we can (else its 5-minute timer picks it up)
       await db.rpc('family_queue', { p_family: fam.id });
       await wakeBuilder();
@@ -404,58 +498,102 @@ Deno.serve(async (req) => {
       return reply(data || { status: null });
     }
 
-    if (path === '/billing/subscribe') {
-      // choose a plan: makes a Razorpay subscription that starts charging when the trial ends; Checkout opens in the browser
+    if (path === '/billing/voucher') {
+      // what a voucher takes off Family or Lifetime, before paying
+      if (limited('v' + ip, 20)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
+      const code = voucherCode(b.code), plan = b.plan === 'lifetime' ? 'lifetime' : 'family';
+      const pct = voucherShape(code) ? (await db.rpc('voucher_peek', { p_code: code, p_plan: plan })).data as number | null : null;
+      if (!pct) return reply({ ok: false, message: 'That voucher isn’t valid for this plan. Check the letters, or write to hello@vatavan.com.' });
+      return reply({ ok: true, percent: pct, amount: discounted(PLANS[plan].amount, pct) });
+    }
+
+    if (path === '/billing/subscribe' || path === '/billing/order') {
+      // Family or extra space (a yearly Razorpay subscription), Lifetime or support (a one-time order); Checkout opens in the browser
       if (limited('b' + ip, 10)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
-      if (!RZP.id || !RZP.secret) return reply({ ready: false, message: 'Payments open in a few days. Your website keeps working, and we’ll email you before your trial ends.' });
-      const plan = b.plan;
-      if (!isPlan(plan)) return reply({ error: 'Choose a plan: Small, Medium, Large or Clan, yearly or monthly.' }, 400);
-      const fam = await familyOf(b.token);
+      if (!RZP.id || !RZP.secret) return reply({ ready: false, message: 'Payments open in a few days. Your website keeps working on the Free plan until then.' });
+      const fam = await familyOf(b.token, b.slug);
       if (!fam) return reply({ error: 'We couldn’t find your family’s website from this computer. Sign in on vatavan.com with the email you signed up with.' }, 400);
-      const { data: subs } = await db.from('subscriptions').select('id, plan, status, provider, provider_subscription_id, trial_ends_at, created_at').eq('family_id', fam.id).order('created_at', { ascending: false });
-      if ((subs || []).some((x) => x.provider === 'razorpay' && ['active', 'cancelling', 'past_due'].includes(x.status))) return reply({ already: true });
-      // founding prices are for the first families only (each still has its own database)
-      const { data: paid } = await db.from('subscriptions').select('family_id').eq('provider', 'razorpay').in('status', ['active', 'cancelling', 'past_due']);
-      if (new Set((paid || []).map((x) => x.family_id)).size >= FOUNDING_PLACES)
-        return reply({ full: true, message: `All ${FOUNDING_PLACES} founding places are taken. Write to hello@vatavan.com and we’ll keep your website open while we open more.` });
-      const trialEnds = (subs || []).map((x) => x.trial_ends_at).filter(Boolean).sort()[0] || null;
-      const open = (subs || []).find((x) => x.provider === 'razorpay' && x.status === 'created' && x.plan === plan && Date.now() - new Date(x.created_at).getTime() < 86_400_000);
-      let subId = open?.provider_subscription_id as string | undefined;
-      if (!subId) {
-        const st = startAt(trialEnds);
-        const made = await rzp('POST', '/subscriptions', { plan_id: await planId(plan), total_count: planInfo(plan).total, quantity: 1, customer_notify: 1,
-          ...(st ? { start_at: st } : {}), notes: { family: fam.slug } });
-        subId = made.id;
-        await db.from('subscriptions').insert({ family_id: fam.id, provider: 'razorpay', provider_subscription_id: subId, plan, status: 'created', trial_ends_at: trialEnds });
+      if (!fam.shared) return reply({ error: 'Your website moves to the new plans soon. There’s nothing to pay until then.' }, 409);
+      const { data: subs } = await db.from('subscriptions').select('id, plan, status, quantity, provider_subscription_id').eq('family_id', fam.id).eq('provider', 'razorpay');
+      const { data: life } = await db.from('payments').select('id').eq('family_id', fam.id).eq('kind', 'lifetime').eq('status', 'paid').limit(1);
+      const now = planFrom((subs || []) as { plan: string; status: string }[], !!life?.length);
+      const live = (x: { status: string }) => ['active', 'cancelling', 'past_due'].includes(x.status);
+      const what = String(b.plan || b.kind || '');
+      const base = { ready: true, key_id: RZP.id, name: fam.name, email: fam.email, family_name: fam.family_name };
+      // a voucher (Family or Lifetime only), used up when the payment is set up
+      const code = voucherCode(b.voucher);
+      let pct = 0;
+      if (code && (what === 'family' || what === 'lifetime')) {
+        pct = voucherShape(code) ? ((await db.rpc('voucher_peek', { p_code: code, p_plan: what })).data as number | null) || 0 : 0;
+        if (!pct) return reply({ error: 'That voucher isn’t valid for this plan.' }, 400);
       }
-      return reply({ ready: true, key_id: RZP.id, subscription_id: subId, name: fam.name, email: fam.email, family_name: fam.family_name, label: planInfo(plan).label, starts_at: trialEnds });
+      const take = async () => { if (code && pct) await db.rpc('voucher_take', { p_code: code, p_plan: what }); };
+      if (path === '/billing/subscribe' && what === 'family') {
+        if (now.plan !== 'free') return reply({ already: true, message: `You’re already on ${PLANS[now.plan].name}.` });
+        const amount = discounted(PLANS.family.amount, pct);
+        const made = await rzp('POST', '/subscriptions', { plan_id: await planId('family_yearly', amount), total_count: recurringInfo('family_yearly', amount).total, quantity: 1, customer_notify: 1, notes: { family: fam.slug } });
+        await db.from('subscriptions').insert({ family_id: fam.id, provider: 'razorpay', provider_subscription_id: made.id, plan: 'family_yearly', status: 'created', amount, voucher: code && pct ? code : null });
+        await take();
+        return reply({ ...base, subscription_id: made.id, label: recurringInfo('family_yearly', amount).label });
+      }
+      if (path === '/billing/subscribe' && what === 'storage') {
+        if (now.plan === 'free') return reply({ error: 'Extra photo space comes with Family or Lifetime. Choose one of those first.' }, 400);
+        const packs = Math.round(Number(b.packs) || 1);
+        if (!(packs >= 1 && packs <= STORAGE_PACK.max)) return reply({ error: `Choose between 1 and ${STORAGE_PACK.max} packs of ${STORAGE_PACK.gb} GB.` }, 400);
+        if ((subs || []).some((x) => x.plan === 'storage_yearly' && live(x))) return reply({ error: 'You already have extra space. To change how much, cancel it and choose again, or write to hello@vatavan.com.' }, 409);
+        const made = await rzp('POST', '/subscriptions', { plan_id: await planId('storage_yearly', STORAGE_PACK.amount), total_count: 30, quantity: packs, customer_notify: 1, notes: { family: fam.slug } });
+        await db.from('subscriptions').insert({ family_id: fam.id, provider: 'razorpay', provider_subscription_id: made.id, plan: 'storage_yearly', status: 'created', quantity: packs, amount: STORAGE_PACK.amount * packs });
+        return reply({ ...base, subscription_id: made.id, label: `${packs * STORAGE_PACK.gb} GB more, ₹${(STORAGE_PACK.amount * packs / 100).toLocaleString('en-IN')} a year` });
+      }
+      if (path === '/billing/order' && (what === 'lifetime' || what === 'support')) {
+        if (what === 'lifetime' && now.plan === 'lifetime') return reply({ already: true, message: 'You already have Lifetime.' });
+        const amount = what === 'lifetime' ? discounted(PLANS.lifetime.amount, pct) : supportPaise(b.amount);
+        if (!amount) return reply({ error: 'Choose an amount between ₹99 and ₹50,000.' }, 400);
+        const made = await rzp('POST', '/orders', { amount, currency: 'INR', receipt: `${what}-${fam.slug}`.slice(0, 40), notes: { family: fam.slug, kind: what } });
+        await db.from('payments').insert({ family_id: fam.id, kind: what, provider_order_id: made.id, amount, voucher: code && pct ? code : null });
+        await take();
+        return reply({ ...base, order_id: made.id, amount, label: what === 'lifetime' ? `Lifetime, ₹${(amount / 100).toLocaleString('en-IN')} once` : `Support Vatavan, ₹${(amount / 100).toLocaleString('en-IN')}` });
+      }
+      return reply({ error: 'Choose Family, Lifetime, extra space or support.' }, 400);
     }
 
     if (path === '/billing/confirm') {
-      // Checkout's signed answer once the family has set up the payment (the webhook confirms it too)
-      const fam = await familyOf(b.token);
-      const subId = text(b.razorpay_subscription_id, 60), payId = text(b.razorpay_payment_id, 60);
-      if (!fam || !RZP.secret || !(await checkoutSignatureOk(payId, subId, text(b.razorpay_signature, 200), RZP.secret))) return reply({ error: 'We couldn’t confirm that payment. If money left your account, write to hello@vatavan.com and we’ll sort it out.' }, 400);
+      // Checkout's signed answer once the family has paid or set up the payment (the webhook confirms it too)
+      const fam = await familyOf(b.token, b.slug);
+      const payId = text(b.razorpay_payment_id, 60), sig = text(b.razorpay_signature, 200);
+      const sorry = 'We couldn’t confirm that payment. If money left your account, write to hello@vatavan.com and we’ll sort it out.';
+      if (!fam || !RZP.secret) return reply({ error: sorry }, 400);
+      if (b.razorpay_order_id) {
+        const orderId = text(b.razorpay_order_id, 60);
+        if (!(await orderSignatureOk(orderId, payId, sig, RZP.secret))) return reply({ error: sorry }, 400);
+        const { data: p } = await db.from('payments').update({ status: 'paid', provider_payment_id: payId, paid_at: new Date().toISOString() })
+          .eq('provider_order_id', orderId).eq('family_id', fam.id).eq('status', 'created').select('kind');
+        if (p?.[0]?.kind === 'lifetime') await endFamilySub(fam.id);
+        return reply({ ok: !!p?.length, plan: await syncPlan(fam.id) });
+      }
+      const subId = text(b.razorpay_subscription_id, 60);
+      if (!(await checkoutSignatureOk(payId, subId, sig, RZP.secret))) return reply({ error: sorry }, 400);
       const { data } = await db.from('subscriptions').update({ status: 'active', updated_at: new Date().toISOString() }).eq('provider_subscription_id', subId).eq('family_id', fam.id).in('status', ['created', 'past_due']).select('id');
-      return reply({ ok: !!data?.length });
+      return reply({ ok: !!data?.length, plan: await syncPlan(fam.id) });
     }
 
     if (path === '/billing/cancel') {
-      // stop renewing: the site keeps working until the end of what's paid for
-      const fam = await familyOf(b.token);
+      // stop renewing Family or extra space: it keeps working until the end of what's paid for, then Family goes back to Free
+      const fam = await familyOf(b.token, b.slug);
       if (!fam || !RZP.id) return reply({ error: 'We couldn’t find a plan to cancel from this computer.' }, 400);
-      const { data: s } = await db.from('subscriptions').select('id, provider_subscription_id, current_period_end').eq('family_id', fam.id).eq('provider', 'razorpay').in('status', ['active', 'past_due']).order('created_at', { ascending: false }).limit(1).maybeSingle();
-      if (!s) return reply({ error: 'There’s no plan to cancel.' }, 400);
+      const kind = b.which === 'storage' ? 'storage_yearly' : 'family_yearly';
+      const { data: s } = await db.from('subscriptions').select('id, provider_subscription_id, current_period_end').eq('family_id', fam.id).eq('provider', 'razorpay').eq('plan', kind).in('status', ['active', 'past_due']).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (!s) return reply({ error: 'There’s nothing to cancel.' }, 400);
       await rzp('POST', `/subscriptions/${s.provider_subscription_id}/cancel`, { cancel_at_cycle_end: s.current_period_end ? 1 : 0 });
       await db.from('subscriptions').update({ status: s.current_period_end ? 'cancelling' : 'cancelled', updated_at: new Date().toISOString() }).eq('id', s.id);
-      return reply({ ok: true });
+      return reply({ ok: true, plan: await syncPlan(fam.id) });
     }
 
     if (path === '/family/standing') {
       // a family site's own helper asks (server to server) with that site's key: trial / active / grace / paused, nothing else
       const slug = text(b.slug, 40).toLowerCase();
       if (slugProblem(slug) || limited('s' + ip, 120) || !Deno.env.get('SIGNUP_KEY')) return reply({ state: null }, 400);
-      if (!(await same(req.headers.get('x-standing-key') || '', await standingKey(slug)))) return reply({ state: null }, 403);
+      if (!(await standingOk(req.headers.get('x-standing-key') || '', slug))) return reply({ state: null }, 403);
       const { data } = await db.rpc('family_standing', { p_slug: slug });
       // while payments are closed nobody can pay, so no site is paused: the site keeps working and the banner says so
       if (data && !RZP.id && (data.state === 'grace' || data.state === 'paused')) return reply({ ...data, hold: true });
@@ -541,7 +679,9 @@ Deno.serve(async (req) => {
       if (!a || a.status !== 'closing') return reply({ error: 'Not closing' }, 409);
       if (path === '/closing/export') {
         // the family's own helper copies its records out, a batch at a time
-        const r = await fetch(`https://${slug}-api.vatavan.com/export/run`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-standing-key': await standingKey(slug) },
+        const url = a.shared ? `https://${slug}.vatavan.com/api/export/run` : `https://${slug}-api.vatavan.com/export/run`;
+        const key = a.shared && sharedRoot() ? await standingKey(slug, sharedRoot()) : await standingKey(slug);
+        const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-standing-key': key },
           body: JSON.stringify({ export_id: a.export_id, cursor: a.export_cursor }), signal: AbortSignal.timeout(110_000) });
         const j = await r.json().catch(() => ({})) as { files?: unknown[]; next?: number; done?: boolean; total?: number; error?: string };
         if (!r.ok) return reply({ error: `the site's helper answered ${r.status}: ${j.error || ''}` }, 502);
@@ -599,6 +739,13 @@ Deno.serve(async (req) => {
       }
       if (path === '/closing/done') {
         if (!a.closed_mail_at) return reply({ error: 'The records haven’t been sent yet' }, 409);
+        if (a.shared) {
+          // the shared platform: remove the family's rows and its logins there (its photo folder is emptied by the shared Worker)
+          if (!SHARED.url || !SHARED.key) return reply({ error: 'The shared platform isn’t connected' }, 503);
+          const r = await fetch(`${SHARED.url}/rest/v1/rpc/close_family`, { method: 'POST', headers: { apikey: SHARED.key, ...(SHARED.key.startsWith('sb_') ? {} : { Authorization: `Bearer ${SHARED.key}` }), 'content-type': 'application/json' },
+            body: JSON.stringify({ p_slug: a.slug }), signal: AbortSignal.timeout(60_000) });
+          if (!r.ok) return reply({ error: `the shared platform answered ${r.status}` }, 502);
+        }
         await db.from('families').update({ status: 'deleted', deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', a.id);
         await db.from('provision_events').insert({ family_id: a.id, status: 'ready', message: 'closed: records sent to the admin, site deleted' });
         return reply({ ok: true });
@@ -609,7 +756,7 @@ Deno.serve(async (req) => {
     if (path === '/closing/upload-urls') {
       // the closing site's own helper asks where to put each file (its STANDING_KEY proves which site it is)
       const slug = text(b.slug, 40), exportId = text(b.export_id, 40);
-      if (slugProblem(slug) || !(await same(req.headers.get('x-standing-key') || '', await standingKey(slug)))) return reply({ error: 'Not allowed' }, 403);
+      if (slugProblem(slug) || !(await standingOk(req.headers.get('x-standing-key') || '', slug))) return reply({ error: 'Not allowed' }, 403);
       const { data: f } = await db.from('families').select('status, export_id').eq('slug', slug).maybeSingle();
       if (!f || f.status !== 'closing' || f.export_id !== exportId) return reply({ error: 'Not closing' }, 409);
       const paths = (Array.isArray(b.paths) ? b.paths : []).slice(0, 30).map((x) => text(x, 120));

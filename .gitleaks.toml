@@ -12,3 +12,8 @@ regexes = [
   '''(VAPID_PUBLIC|vapidPublicKey)["]?\s*[:=]\s*"[A-Za-z0-9_-]{87}"''',
   '''sb_secret_(abc|one|two)\b''',
 ]
+
+[[allowlists]]
+description = "Web-push public keys, matched on the whole line (gitleaks otherwise checks only the value)"
+regexTarget = "line"
+regexes = ['''(VAPID_PUBLIC|vapidPublicKey)["]?\s*[:=]\s*"[A-Za-z0-9_-]{80,90}"''']

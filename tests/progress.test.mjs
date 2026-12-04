@@ -60,30 +60,26 @@ test('each stage shows its own progress', async () => {
   assert.ok(stageParts(progressView({ ...base, status: 'ready', step: RUN_STEPS }, now), RUN_STEPS).every((p) => p.state === 'done'));
 });
 
-// ---- the profile menu's plan line (wizard/src/profile.js) ----
+// ---- the profile menu's plan line (wizard/src/profile.js) and the billing page (wizard/src/billing.js) ----
 import { planLine } from '../wizard/src/profile.js';
-test('the profile menu says where the plan stands, in plain words', () => {
-  const now = new Date('2026-12-03T10:00:00+05:30').getTime();
-  assert.equal(planLine(null, now).plan, 'No website yet');
-  assert.deepEqual(planLine({ status: 'ready', demo: true, trial_ends_at: '2020-01-01' }, now), { plan: 'Demo site', detail: 'Never expires. No plan needed.' });
-  assert.equal(planLine({ status: 'queued' }, now).plan, 'Free trial');
-  const live = planLine({ status: 'ready', trial_ends_at: '2026-12-10T10:00:00+05:30' }, now);
-  assert.equal(live.plan, 'Free trial'); assert.match(live.detail, /^7 days left, until Thu, 10 Dec/);
-  assert.equal(planLine({ status: 'ready', trial_ends_at: '2026-12-01T10:00:00+05:30' }, now).plan, 'Trial ended');
-});
-
-// ---- the billing page and the plan line once a plan is chosen ----
 import { planState } from '../wizard/src/billing.js';
+test('the profile menu says where the plan stands, in plain words', () => {
+  assert.equal(planLine(null).plan, 'No website yet');
+  assert.deepEqual(planLine({ status: 'ready', demo: true }), { plan: 'Demo site', detail: 'Never expires. No plan needed.' });
+  assert.equal(planLine({ status: 'ready' }).plan, 'Moving to the new Vatavan', 'an old per-family site');
+  assert.deepEqual(planLine({ status: 'ready', shared: true, plans: { packs: 0 } }), { plan: 'Free', detail: '2 GB for photos.' });
+  assert.equal(planLine({ status: 'ready', shared: true, plans: { lifetime: true, packs: 2 } }).detail, '30 GB for photos.');
+  assert.match(planLine({ status: 'ready', shared: true, plans: { family: { status: 'active', paid_until: '2027-12-10T10:00:00+05:30' } } }).detail, /^10 GB for photos\. Renews Fri, 10 Dec/);
+  assert.match(planLine({ status: 'ready', shared: true, plans: { family: { status: 'cancelling', paid_until: '2027-12-10T10:00:00+05:30' } } }).detail, /back to Free/);
+});
 test('the billing page knows where the plan stands', () => {
-  const now = new Date('2026-12-08T10:00:00+05:30').getTime();
-  assert.equal(planState(null, now).kind, 'none');
-  assert.equal(planState({ status: 'ready', subscription: 'trial', plan: 'trial', trial_ends_at: '2026-12-10T10:00:00+05:30' }, now).kind, 'trial');
-  assert.equal(planState({ status: 'ready', subscription: 'trial', plan: 'trial', trial_ends_at: '2026-12-01T10:00:00+05:30' }, now).kind, 'choose');
-  assert.equal(planState({ status: 'ready', subscription: 'active', plan: 'yearly' }, now).kind, 'active');
-  assert.equal(planState({ status: 'ready', subscription: 'active', plan: 'medium_monthly' }, now).kind, 'active');
-  const line = planLine({ status: 'ready', subscription: 'active', plan: 'yearly', trial_ends_at: '2026-12-10T10:00:00+05:30' }, now);
-  assert.equal(line.plan, 'Clan yearly plan'); assert.match(line.detail, /First payment Thu, 10 Dec/);
-  assert.equal(planLine({ status: 'ready', subscription: 'active', plan: 'small_monthly' }, now).plan, 'Small monthly plan');
+  assert.equal(planState(null).kind, 'none');
+  assert.equal(planState({ status: 'ready', demo: true }).kind, 'demo');
+  assert.equal(planState({ status: 'ready' }).kind, 'moving');
+  assert.deepEqual(planState({ status: 'ready', shared: true, plans: { packs: 3 } }), { kind: 'shared', plan: 'free', packs: 3, gb: 2, family: null, supported: false }, 'extra space only counts with a paid plan');
+  const fam = planState({ status: 'ready', shared: true, plans: { family: { status: 'active' }, packs: 1, supported: true } });
+  assert.equal(fam.plan, 'family'); assert.equal(fam.gb, 20); assert.equal(fam.supported, true);
+  assert.equal(planState({ status: 'ready', shared: true, plans: { lifetime: true, family: { status: 'active' } } }).plan, 'lifetime');
 });
 
 test('admin cost estimate: each site pays its database and a share of the common costs', async () => {

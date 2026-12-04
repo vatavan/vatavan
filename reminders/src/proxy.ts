@@ -13,11 +13,12 @@
  * sign-up/sign-in, password recovery, GraphQL, Realtime and the admin API answer 404 here. Responses carry
  * nosniff, and photo files a sandbox policy, so a stored file can never run as a page on this domain.
  */
-export const PROXY_HOST = API_HOST;
+/** our API address's host (read when used) */
+export const proxyHost = () => S.API_HOST;
 const DROP = ['host', 'cf-connecting-ip', 'cf-ipcountry', 'cf-ray', 'cf-visitor', 'x-forwarded-proto', 'x-real-ip', 'cookie'];
 
-import { PROXY_HEADER } from './keys';
-import { API_HOST } from './site';
+import { familyHeader, FAMILY_HEADER, PROXY_HEADER } from './keys';
+import { S } from './site';
 
 const AUTH_PATHS: Record<string, string[]> = {
   '/auth/v1/otp': ['POST'],
@@ -75,7 +76,9 @@ export async function proxy(req: Request, supabaseUrl: string, token?: string, o
   const headers = new Headers(req.headers);
   for (const h of DROP) headers.delete(h);
   headers.delete(PROXY_HEADER);
+  headers.delete(FAMILY_HEADER);                 // never the browser's word for which family
   if (token) headers.set(PROXY_HEADER, token);   // 0047: proves the request came through here
+  for (const [k, v] of Object.entries(familyHeader())) headers.set(k, v);   // shared database: this site's family
   const res = await fetch(target.toString(), {
     method: req.method,
     headers,

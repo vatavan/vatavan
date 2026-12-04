@@ -4,15 +4,15 @@
 // plan's size (small / medium / large / clan), never money or names.
 // GET /standing (the banner) is for this site's signed-in admins only: the browser sends its session and the
 // database's own is_admin() decides.
-import { SITE_URL, SITE_URLS } from './site';
-import { PROXY_HEADER, proxyToken, serverHeaders } from './keys';
+import { S } from './site';
+import { PROXY_HEADER, proxyToken, serverHeaders, familyHeader } from './keys';
 
 export interface StandingEnv { AUTH_BROKER?: string; STANDING_KEY?: string; SUPABASE_URL?: string; SUPABASE_SERVICE_KEY?: string }
 export type State = 'trial' | 'active' | 'grace' | 'paused';
 export interface Standing { state: State | null; trial_ends_at: string | null; grace_ends_at: string | null; size: string | null; hold: boolean }
 export const slugOf = (siteUrl: string) => new URL(siteUrl).hostname.split('.')[0];
 const cors = (origin: string | null): Record<string, string> =>
-  ({ 'Access-Control-Allow-Origin': origin && SITE_URLS.includes(origin) ? origin : SITE_URL, 'Access-Control-Allow-Headers': 'authorization', Vary: 'Origin',
+  ({ 'Access-Control-Allow-Origin': origin && S.SITE_URLS.includes(origin) ? origin : S.SITE_URL, 'Access-Control-Allow-Headers': 'authorization', Vary: 'Origin',
     'Content-Type': 'application/json', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
 const NONE: Standing = { state: null, trial_ends_at: null, grace_ends_at: null, size: null, hold: false };
 
@@ -37,7 +37,7 @@ export async function getStanding(env: StandingEnv, fetcher: typeof fetch = fetc
   try {
     const r = await fetcher(`${env.AUTH_BROKER.replace(/\/$/, '')}/family/standing`, { method: 'POST',
       headers: { 'content-type': 'application/json', 'x-standing-key': env.STANDING_KEY },
-      body: JSON.stringify({ slug: slugOf(SITE_URL) }), signal: AbortSignal.timeout(5000) });
+      body: JSON.stringify({ slug: slugOf(S.SITE_URL) }), signal: AbortSignal.timeout(5000) });
     const v = clean((await r.json()) as Record<string, unknown>);
     cache = { at: now, v };
     return v;
@@ -53,7 +53,7 @@ export async function isAdminToken(env: StandingEnv, bearer: string, fetcher: ty
   try {
     const r = await fetcher(new URL('/rest/v1/rpc/is_admin', env.SUPABASE_URL).toString(), { method: 'POST',
       headers: { apikey: serverHeaders(env.SUPABASE_SERVICE_KEY).apikey, authorization: `Bearer ${bearer}`, 'content-type': 'application/json',
-        [PROXY_HEADER]: await proxyToken(env.SUPABASE_SERVICE_KEY) },
+        [PROXY_HEADER]: await proxyToken(env.SUPABASE_SERVICE_KEY), ...familyHeader() },
       body: '{}', signal: AbortSignal.timeout(5000) });
     return r.ok && (await r.json()) === true;
   } catch { return false; }
@@ -73,5 +73,5 @@ export async function standing(req: Request, env: StandingEnv, fetcher: typeof f
 export function pausedResponse(origin: string | null): Response {
   return new Response(JSON.stringify({ code: 'VATAVAN_PAUSED', message: 'VATAVAN_PAUSED' }), { status: 402, headers: {
     'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
-    ...(origin && SITE_URLS.includes(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {}) } });
+    ...(origin && S.SITE_URLS.includes(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {}) } });
 }

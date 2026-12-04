@@ -94,7 +94,7 @@ export function startPage(go) {
           sub ? h('span', { class: 'sub' }, sub) : null)))),
     err,
     h('div', { class: 'row' }, btn),
-    h('p', { class: 'muted' }, 'Free for 14 days, no card needed. We’ll remind you before the trial ends.'),
+    h('p', { class: 'muted' }, 'Free to start, no card needed. Every feature, with 2 GB for photos.'),
   );
   // one-time email check before we build anything in this email's name: a 6-digit code
   const codeBox = h('div', { class: 'card codebox', hidden: true });

@@ -1,4 +1,4 @@
-import { API_URL, FAMILY, PUBLISHABLE_KEY } from './site';
+import { API_URL, FAMILY, PUBLISHABLE_KEY, SHARED } from './site';
 import { makeClient, type SlimClient } from './sbclient';
 import type { Api } from './api';
 import type { Announcement, ChildDraft, Consent, FamilyInfo, Join, LogEntry, Heartbeat, DmConversation, DmMessage, Member, Photo, PhotoTag, Post, PostStub, Prefs, Reaction, Theme, Snapshot, Thread, Invitation, InviteToApprove, FamilyEvent, Rsvp } from './types';
@@ -82,6 +82,53 @@ export function supabaseApi(): Api {
     return j;
   }
 
+  /**
+   * Photo files. One-family sites keep them in Supabase Storage; the shared Worker (one database for every family)
+   * keeps them in Cloudflare R2 behind /api/photos, with the same rules checked by the database (0062).
+   */
+  async function bearer(): Promise<string> {
+    const { data } = await sb.auth.getSession();
+    const t = data.session?.access_token;
+    if (!t) throw new Error('Please sign in again.');
+    return t;
+  }
+  async function workerPhotos(path: string, body: BodyInit, type: string): Promise<Record<string, unknown>> {
+    const r = await fetch(API_PROXY + path, { method: 'POST', body, headers: { Authorization: `Bearer ${await bearer()}`, apikey: key || '', 'Content-Type': type } });
+    const j = await r.json().catch(() => ({})) as Record<string, unknown> & { message?: string };
+    if (!r.ok) throw new Error(j.message || 'That photo couldn’t be saved. Please try again.');
+    return j;
+  }
+  const files = {
+    async upload(path: string, file: Blob) {
+      if (SHARED) { await workerPhotos(`/photos/upload?path=${encodeURIComponent(path)}`, file, 'image/jpeg'); return; }
+      await files.upload(path, file);
+    },
+    async signed(paths: string[]): Promise<Record<string, string>> {
+      if (SHARED) return ((await workerPhotos('/photos/sign', JSON.stringify({ paths }), 'application/json').catch(() => ({ urls: {} }))).urls || {}) as Record<string, string>;
+      const { data, error } = await sb.storage.from('photos').createSignedUrls(paths, 10 * 60);   // 10 minutes (security review M3); the store refreshes them
+      if (error) return {};
+      const out: Record<string, string> = {};
+      for (const d of data || []) if (d.signedUrl && d.path) out[d.path] = d.signedUrl;
+      return out;
+    },
+    async remove(paths: string[]) {
+      if (SHARED) { await workerPhotos('/photos/remove', JSON.stringify({ paths }), 'application/json'); return; }
+      must(await sb.storage.from('photos').remove(paths));
+    },
+  };
+
+  // A sign-in kept from before this site moved databases (an older family site moved to the shared platform) is refused
+  // by the new one: forget it on this device, so the visitor sees the sign-in page instead of "Ask to join". Checked once.
+  const sessionChecked: Promise<boolean> = (async () => {
+    await pending;
+    const { data } = await sb.auth.getSession();
+    if (!data.session) return true;
+    const { error } = await sb.auth.getUser();
+    const status = (error as { status?: number } | null)?.status;
+    if (error && (status === 401 || status === 403)) { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); return false; }
+    return true;
+  })();
+
   return {
     demo: false,
     async planStanding() {
@@ -92,9 +139,14 @@ export function supabaseApi(): Api {
       return r.ok ? r.json() : null;
     },
     configured,
+    async myFamilies() {
+      const r = await sb.rpc('my_families');
+      return r.error ? [] : ((r.data as unknown as { slug: string; name: string | null; current: boolean }[]) || []);   // older database: none
+    },
     async currentEmail() {
       await pending;
       const { data } = await sb.auth.getSession();
+      if (data.session && !(await sessionChecked)) return null;
       return data.session?.user.email ?? null;
     },
     onAuthChange(cb) {
@@ -192,23 +244,19 @@ export function supabaseApi(): Api {
       const removals = changes.filter((c) => !c.value.trim()).map((c) => c.field);
       const upserts = changes.filter((c) => c.value.trim())
         .map((c) => ({ person_id: personId, field: c.field, value: c.value.trim(), visibility: c.visibility }));
-      if (upserts.length) must(await sb.from('profile_fields').upsert(upserts, { onConflict: 'person_id,field' }));
+      if (upserts.length) must(await sb.from('profile_fields').upsert(upserts, { onConflict: 'family_id,person_id,field' }));
       if (removals.length) must(await sb.from('profile_fields').delete().eq('person_id', personId).in('field', removals));
     },
 
     async uploadPhoto(personId, file) {
       const path = `${personId}/${crypto.randomUUID()}.jpg`;
-      must(await sb.storage.from('photos').upload(path, file, { contentType: 'image/jpeg', upsert: false }));
+      await files.upload(path, file);
       return path;
     },
 
     async photoUrls(paths) {
       if (!paths.length) return {};
-      const { data, error } = await sb.storage.from('photos').createSignedUrls(paths, 10 * 60)   // 10 minutes (security review M3); the store refreshes them;
-      if (error) return {};
-      const out: Record<string, string> = {};
-      for (const d of data || []) if (d.signedUrl && d.path) out[d.path] = d.signedUrl;
-      return out;
+      return files.signed(paths);
     },
 
     async giveConsent(personId, relation, policyVersion, choices) {
@@ -244,19 +292,19 @@ export function supabaseApi(): Api {
 
     async savePrefs(patch) {
       const { data: u } = await sb.auth.getUser();
-      must(await sb.from('member_prefs').upsert({ user_id: u.user!.id, ...patch }, { onConflict: 'user_id' }));
+      must(await sb.from('member_prefs').upsert({ user_id: u.user!.id, ...patch }, { onConflict: 'family_id,user_id' }));
     },
 
     async sharePhoto(file, caption, takenYear, tagIds, eventId) {
       const path = `album/${crypto.randomUUID()}.jpg`;
-      must(await sb.storage.from('photos').upload(path, file, { contentType: 'image/jpeg', upsert: false }));
+      await files.upload(path, file);
       const row = must(await sb.from('photos').insert({ path, caption: caption.trim() || null, taken_year: takenYear, ...(eventId ? { event_id: eventId } : {}) }).select('id').single()) as { id: string };
       if (tagIds.length) must(await sb.from('photo_tags').insert(tagIds.map((person_id) => ({ photo_id: row.id, person_id }))));
       return row.id;
     },
     async updatePhoto(id, patch) { must(await sb.from('photos').update(patch).eq('id', id)); },
     async deletePhoto(id, path) {
-      await sb.storage.from('photos').remove([path]);
+      await files.remove([path]).catch(() => undefined);
       must(await sb.from('photos').delete().eq('id', id));
     },
     async addTag(photoId, personId) { must(await sb.from('photo_tags').insert({ photo_id: photoId, person_id: personId })); },
@@ -270,7 +318,7 @@ export function supabaseApi(): Api {
     async saveFamilyInfo(patch) { must(await sb.from('family_info').update(patch).eq('id', true)); },
     async uploadBanner(file) {
       const path = `family/${crypto.randomUUID()}.jpg`;
-      must(await sb.storage.from('photos').upload(path, file, { contentType: 'image/jpeg', upsert: false }));
+      await files.upload(path, file);
       return path;
     },
 
@@ -303,7 +351,7 @@ export function supabaseApi(): Api {
         must(await sb.from('reactions').delete().eq('target_id', target_id).eq('emoji', emoji).eq('user_id', u.user!.id));
       }
     },
-    async removeFile(path) { must(await sb.storage.from('photos').remove([path])); },
+    async removeFile(path) { await files.remove([path]); },
     async addRelative(anchor, kind, p, otherParent) {
       return must(await sb.rpc('add_relative', {
         anchor, kind, given_name: p.given_name, surname: p.surname, birth_surname: p.birth_surname, gender: p.gender,
@@ -317,7 +365,7 @@ export function supabaseApi(): Api {
     },
     async deletePerson(id) {
       const paths = (must(await sb.rpc('delete_person', { person: id })) as unknown as string[]) || [];
-      if (paths.length) await sb.storage.from('photos').remove(paths).catch(() => undefined);
+      if (paths.length) await files.remove(paths).catch(() => undefined);
     },
     async listInvitations() { return must(await sb.from('invitations').select('*').order('created_at', { ascending: false })); },
     async invitationsToApprove() { return (must(await sb.rpc('invitations_to_approve')) as unknown as InviteToApprove[]) || []; },
@@ -362,7 +410,7 @@ export function supabaseApi(): Api {
     async listRsvps(eventId) { return (must(await sb.from('event_rsvps').select('*').eq('event_id', eventId)) as Rsvp[]) || []; },
     async rsvp(eventId, answer, adults, kids, note) {
       const { data: u } = await sb.auth.getUser();
-      must(await sb.from('event_rsvps').upsert({ event_id: eventId, user_id: u.user!.id, answer, adults, kids, note: note.trim() }, { onConflict: 'event_id,user_id' }));
+      must(await sb.from('event_rsvps').upsert({ event_id: eventId, user_id: u.user!.id, answer, adults, kids, note: note.trim() }, { onConflict: 'family_id,event_id,user_id' }));
     },
     async approveJoinReplacing(id, personId) { must(await sb.rpc('approve_join_replacing', { req: id, person: personId })); },
     async declineJoin(id, note) { must(await sb.rpc('decline_join', { req: id, note: note || null })); },
@@ -389,7 +437,7 @@ export function supabaseApi(): Api {
     async childWithdraw(id) { must(await sb.rpc('child_withdraw', { draft: id })); },
     async uploadAlbumFile(file) {
       const path = `album/${crypto.randomUUID()}.jpg`;
-      must(await sb.storage.from('photos').upload(path, file, { contentType: 'image/jpeg', upsert: false }));
+      await files.upload(path, file);
       return path;
     },
     async dmBroadcast(body) { return must(await sb.rpc('dm_broadcast', { body })) as unknown as number; },

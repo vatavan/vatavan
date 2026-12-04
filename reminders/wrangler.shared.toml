@@ -1,0 +1,59 @@
+# The shared Worker (docs/SHARED-DB.md): ONE Worker for every family's website, API and jobs, on one Supabase project.
+# Deploy: cd web && VATAVAN_SHARED=1 npm run build && cd ../reminders && npx wrangler deploy -c wrangler.shared.toml
+# Secrets (wrangler secret put … -c wrangler.shared.toml): SUPABASE_SERVICE_KEY, RESEND_API_KEY, SEND_EMAIL_HOOK_SECRET,
+# VAPID_PRIVATE, BROKER_PUBLIC_KEY is a var below; PREVIEW_KEY optional.
+name = "vatavan-families"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_als"]
+workers_dev = true
+preview_urls = false
+keep_vars = true
+
+# every <slug>.vatavan.com address. Specific names (vatavan.com, www, api, and any old per-family custom domain) win over this.
+# Route *.vatavan.com/* → this Worker is added once in the Cloudflare dashboard (Workers Routes), since the build token
+# can't edit zone routes; a route here would make every deploy fail on that.
+# routes = [{ pattern = "*.vatavan.com/*", zone_name = "vatavan.com" }]
+
+[assets]
+directory = "../web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = true
+
+[triggers]
+crons = ["* * * * *"]   # one trigger; the minute decides the jobs (src/index.ts sharedSchedule)
+
+[vars]
+SHARED = "1"
+BASE_DOMAIN = "vatavan.com"
+SUPABASE_URL = "https://vxnzwoymzieyroduonnn.supabase.co"
+SHARED_EMAIL_FROM = "family@mail.vatavan.com"
+SHARED_PRIVACY_EMAIL = "privacy@vatavan.com"
+SHARED_COMMUNITY = "english"
+AUTH_BROKER = "https://api.vatavan.com"
+BROKER_PUBLIC_KEY = "iXZcnYHK2RSLdq3-7t-otVjKmHmkuiu_GAmhP1AD6FY"
+VAPID_PUBLIC = "BE_6qzwh2nJxv7xzlDfoN9FVEsXp8EBVpJDy9UMD_kf7Dk0twUDrkl-MXXvVBmR0x7VKhcmgPT0o7lncGpnYhv8"
+
+[ai]
+binding = "AI"
+
+# photo files (src/photos.ts): <family_id>/<path>
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "vatavan-family-photos"
+
+[[ratelimits]]
+name = "API_LIMIT"
+namespace_id = "3401"
+simple = { limit = 300, period = 60 }
+
+[[ratelimits]]
+name = "KEY_LIMIT"
+namespace_id = "3402"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "MAIL_LIMIT"
+namespace_id = "3403"
+simple = { limit = 5, period = 60 }
