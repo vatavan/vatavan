@@ -58,6 +58,14 @@ export function signedIn(token, name) {
   write({ ...s, token, name: name || s.name || '', at: Date.now(), pending: undefined });
 }
 
+/** Sign up or sign in with just an email: we email a 6-digit code, and the right code gives this browser the sign-up. */
+export const emailCode = (email, consent) => post('/signup/email', { email, consent: !!consent });
+export async function emailConfirm(email, code) {
+  const r = await post('/signup/email/confirm', { email, code });
+  write({ token: r.token, name: r.name || '', email, family_name: r.family_name || '', community: r.community || '', at: Date.now() });
+  return r;
+}
+
 /** Email this sign-up a 6-digit code, then confirm it: needed once before a family website is built. */
 export const sendCode = () => post('/signup/code', { token: read()?.token });
 export const confirmCode = (code) => post('/signup/confirm', { token: read()?.token, code });

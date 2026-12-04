@@ -1,8 +1,7 @@
 // Sign-up before setup, and the privacy note for it.
 import { h, people } from './ui.js';
-import { signup, me, forget, API, myFamily, deleteFamilyCode, deleteFamily, familyStatus } from './api.js';
+import { me, forget, API, myFamily, deleteFamilyCode, deleteFamily, familyStatus, emailCode, emailConfirm } from './api.js';
 import { TRADITIONS } from './landing.js';
-import { SIZE_CHOICES } from './plans.js';
 export const CONSENT = 'I agree that Vatavan keeps these details to build and run my family’s website and to contact me about it. I can delete them any time.';
 
 const PROVIDERS = [['google', 'Google'], ['microsoft', 'Microsoft'], ['yahoo', 'Yahoo']];   // colours in style.css (.p-google …): no inline styles under our CSP
@@ -30,54 +29,55 @@ export function signupPage(go, onSigned, notice = '') {
       location.href = `${API}/oauth/${id}/start?${q}`;
     } }, h('span', { class: 'pmark', 'aria-hidden': 'true' }, name[0]), `Continue with ${name}`))),
     err.textContent ? err : null);
-  const field = (key, label, attrs = {}, hint) => h('label', { class: 'field' }, h('span', { class: 'lbl' }, label),
-    h('input', { name: key, value: f[key] || '', oninput: (e) => { f[key] = e.target.value; }, ...attrs }), hint ? h('span', { class: 'hint' }, hint) : null);
-  const sizes = h('div', { class: 'seg sizes', role: 'radiogroup', 'aria-label': 'Living people in your family tree' },
-    SIZE_CHOICES.map(([v, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': 'false', onclick: (e) => {
-      f.family_size = v; sizes.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-checked', String(b === e.currentTarget)); });
-    } }, t)));
-  const btn = h('button', { class: 'btn big', type: 'submit' }, 'Sign up and start');
+  // just an email: we send a 6-digit code (the email also has it in its subject), and the code signs this browser in
+  let email = '';
+  const emailIn = h('input', { name: 'email', type: 'email', autocomplete: 'email', required: true, maxlength: 200, inputmode: 'email', spellcheck: 'false', placeholder: 'name@gmail.com', oninput: (e) => { email = e.target.value.trim(); } });
+  const codeIn = h('input', { name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, pattern: '[0-9]{6}', placeholder: '6-digit code' });
+  const btn = h('button', { class: 'btn big', type: 'submit' }, 'Email me a code');
+  const step2 = h('div', { class: 'codestep', hidden: true },
+    h('p', { class: 'say' }),
+    h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Your code'), codeIn),
+    h('button', { type: 'button', class: 'tlink small', onclick: () => { step2.hidden = true; btn.textContent = 'Email me a code'; emailIn.disabled = false; emailIn.focus(); } }, 'Use another email'));
+  let sent = false;
   const form = h('form', { class: 'card signup', novalidate: true, onsubmit: async (e) => {
     e.preventDefault(); err.textContent = '';
-    if (!f.name?.trim()) { err.textContent = 'Please write your name.'; form.querySelector('[name=name]').focus(); return; }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test((f.email || '').trim())) { err.textContent = 'Please check your email address, e.g. name@gmail.com.'; form.querySelector('[name=email]').focus(); return; }
-    if (!form.querySelector('[name=consent]').checked) { err.textContent = 'Please tick the box to agree, so we can keep your sign-up.'; return; }
-    btn.disabled = true; btn.textContent = 'Signing you up…';
-    const r = await signup({ ...f, name: f.name.trim(), email: f.email.trim(), consent: true, website: form.querySelector('[name=website]').value });
-    btn.disabled = false; btn.textContent = 'Sign up and start';
-    if (!r.ok) { err.textContent = r.error; return; }
-    onSigned(f.community);
-    go('start', r.welcomeBack ? 'Welcome back. Let’s carry on.' : r.pending ? 'Thank you. We’ll save your sign-up when your connection allows.' : 'Thank you for signing up. Let’s build your family’s website.');
+    if (!sent || step2.hidden) {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) { err.textContent = 'Please check your email address, e.g. name@gmail.com.'; emailIn.focus(); return; }
+      if (!form.querySelector('[name=consent]').checked) { err.textContent = SIGNIN_ERRORS.consent; return; }
+      btn.disabled = true; btn.textContent = 'Sending…';
+      try { await emailCode(email, true); } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'Email me a code'; return; }
+      sent = true; btn.disabled = false; btn.textContent = 'Continue'; emailIn.disabled = true;
+      step2.querySelector('.say').textContent = `We’ve emailed a 6-digit code to ${email}. It works for 15 minutes.`;
+      step2.hidden = false; setTimeout(() => codeIn.focus(), 50);
+      return;
+    }
+    if (!/^\d{6}$/.test(codeIn.value.trim())) { err.textContent = 'Type the 6 digits from the email.'; codeIn.focus(); return; }
+    btn.disabled = true; btn.textContent = 'Checking…';
+    try {
+      const r = await emailConfirm(email, codeIn.value.trim());
+      onSigned(r.community || '');
+      go('start', r.family_name ? 'Welcome back. Let’s carry on.' : 'You’re signed in. Let’s set up your family’s website.');
+    } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'Continue'; }
   } },
-    h('div', { class: 'grid2' },
-      field('name', 'Your name', { autocomplete: 'name', required: true, maxlength: 120 }),
-      field('email', 'Your email', { type: 'email', autocomplete: 'email', required: true, maxlength: 200, inputmode: 'email', spellcheck: 'false' }, 'Only to reach you about your setup. Never shared.'),
-      field('family_name', 'Your family’s name', { placeholder: 'e.g. Sharma Parivar', maxlength: 120 }),
-      h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Your traditions'),
-        h('select', { name: 'community', onchange: (e) => { f.community = e.target.value; } },
-          h('option', { value: '' }, 'Choose'), TRADITIONS.map(([id, name]) => h('option', { value: id }, name)))),
-      field('city', 'City', { autocomplete: 'address-level2', maxlength: 80 }),
-      field('country', 'Country', { autocomplete: 'country-name', value: 'India', maxlength: 80 }),
-    ),
-    h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'How many living people are in your family tree?'), sizes, h('p', { class: 'small muted' }, 'A rough guess is fine. Ancestors who have passed away don’t count. It helps us understand families; it doesn’t change the price.')),
+    h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Your email'), emailIn, h('span', { class: 'hint' }, 'We’ll email you a code. No password to remember.')),
     // people never see or fill this; bots do
     h('label', { class: 'hp', 'aria-hidden': 'true' }, 'Website', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
     h('label', { class: 'tick consent' }, h('input', { type: 'checkbox', name: 'consent', onchange: sync }), h('span', {}, CONSENT, ' ', h('a', { href: '#privacy' }, 'What we keep.'))),
-    err,
+    step2, err,
     h('div', { class: 'row' }, btn),
   );
   return h('section', { class: 'signup-page' },
     h('div', { class: 'split' },
       h('div', {},
         h('h1', { class: 'h2' }, 'Let’s set up your family.'),
-        h('p', { class: 'lead' }, 'Tell us a little about yourself. Then choose your web address, and we build the rest.'),
+        h('p', { class: 'lead' }, 'Sign in with Google, Microsoft or Yahoo, or with just your email. Then choose your web address, and your website is ready in a minute.'),
         quick,
-        h('p', { class: 'or' }, h('span', {}, 'or sign up with your email')),
+        h('p', { class: 'or' }, h('span', {}, 'or use your email')),
         form),
       h('aside', { class: 'aside' },
         h('div', { class: 'card t-marigold' }, h('h3', {}, 'What happens next.'),
-          h('ol', {}, h('li', {}, 'Choose your family’s web address.'), h('li', {}, 'Tick a few promises.'), h('li', {}, 'We build your website and email you the link.'))),
-        h('div', { class: 'card' }, h('h3', {}, 'Already signed up?'), h('p', {}, 'Just fill in the form again with the same email. Nothing is changed.')),
+          h('ol', {}, h('li', {}, 'Choose your family’s web address.'), h('li', {}, 'Tick a few promises.'), h('li', {}, 'Your website is ready, on the Free plan.'))),
+        h('div', { class: 'card' }, h('h3', {}, 'Already signed up?'), h('p', {}, 'Sign in the same way again. Nothing is changed.')),
       )),
   );
 }

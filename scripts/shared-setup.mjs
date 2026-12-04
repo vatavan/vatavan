@@ -110,7 +110,7 @@ const site = JSON.parse(readFileSync('site.config.json', 'utf8'));
 writeFileSync('site.config.json', JSON.stringify({ ...site, familyName: 'Family', appName: 'Family', siteUrl: `https://family.${DOMAIN}`, apiUrl: `https://family.${DOMAIN}/api`,
   otherSiteUrls: [], emailFrom: `family@${MAIL}`, privacyEmail: `privacy@${DOMAIN}`, supabasePublishableKey: publishable, googleClientId: '', vapidPublicKey: shared.vapidPublicKey,
   community: 'english', emailSignIn: true }, null, 2));
-execFileSync('npx', ['vite', 'build'], { cwd: 'web', stdio: 'inherit', env: { ...env, VATAVAN_SHARED: '1' } });
+execFileSync('npx', ['vite', 'build'], { cwd: 'web', stdio: 'inherit', env: { ...env, VATAVAN_SHARED: '1', VITE_SIGNIN_PROVIDERS: 'google,azure,custom:yahoo' } });
 writeFileSync('site.config.json', JSON.stringify(site, null, 2) + '\n');   // never commit the shared build's settings over the example
 let toml = readFileSync('reminders/wrangler.shared.toml', 'utf8')
   .replace(/^SUPABASE_URL = ".*"$/m, `SUPABASE_URL = "https://${REF}.supabase.co"`)

@@ -316,6 +316,45 @@ Deno.serve(async (req) => {
       return reply({ ok: true, sent: true });
     }
 
+    if (path === '/signup/email') {
+      // sign up or sign in with just an email: we email a 6-digit code; the sign-up's token is given only for the right code.
+      // The answer is the same whether or not the address was already signed up.
+      if (limited('e' + ip, 5)) return reply({ error: 'Too many tries. Please wait a minute and try again.' }, 429);
+      if (text(b.website, 100)) return reply({ ok: true, sent: true });   // honeypot
+      const email = text(b.email, 200).toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return reply({ error: 'Please check your email address, e.g. name@gmail.com.' }, 400);
+      if (throwaway(email)) return reply({ error: 'Please use an email address you keep, so we can reach you about your website.' }, 400);
+      let { data: su } = await db.from('signups').select('id, name, code_sent_at, code_count').eq('email', email).maybeSingle();
+      if (!su) {
+        if (b.consent !== true) return reply({ error: 'Please tick the box to agree first.' }, 400);
+        const { data, error } = await db.from('signups').insert({ name: email.split('@')[0].slice(0, 120), email, consent_text: CONSENT }).select('id, name, code_sent_at, code_count').single();
+        if (error && error.code !== '23505') throw error;
+        su = data || (await db.from('signups').select('id, name, code_sent_at, code_count').eq('email', email).single()).data;
+      }
+      const hourAgo = Date.now() - 3_600_000, recent = su!.code_sent_at && Date.parse(su!.code_sent_at) > hourAgo;
+      if (recent && (su!.code_count || 0) >= 3) return reply({ error: 'We’ve sent 3 codes this hour. Please use the newest one, or try again in an hour.' }, 429);
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+      await db.from('signups').update({ code_hash: await sha256(`vatavan-code:${su!.id}:${code}`), code_expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+        code_tries: 0, code_sent_at: recent ? su!.code_sent_at : new Date().toISOString(), code_count: recent ? (su!.code_count || 0) + 1 : 1 }).eq('id', su!.id);
+      try { await sendCode(email, su!.name || '', code); } catch (e) { console.error('code mail', e); return reply({ error: 'We couldn’t send the email just now. Please try again in a few minutes, or continue with Google, Microsoft or Yahoo.' }, 503); }
+      return reply({ ok: true, sent: true });
+    }
+
+    if (path === '/signup/email/confirm') {
+      // the right code → this browser gets the sign-up's token (and the email counts as verified)
+      if (limited('k' + ip, 10)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
+      const email = text(b.email, 200).toLowerCase(), code = text(b.code, 10).replace(/\D/g, '');
+      const { data: su } = await db.from('signups').select('id, name, family_name, community, code_hash, code_expires_at, code_tries').eq('email', email).maybeSingle();
+      const stale = 'That code has run out. Ask for a new one.';
+      if (!su || !su.code_hash || !su.code_expires_at || Date.parse(su.code_expires_at) < Date.now() || (su.code_tries || 0) >= 5) return reply({ error: stale }, 400);
+      if (!(await same(await sha256(`vatavan-code:${su.id}:${code}`), su.code_hash))) {
+        await db.from('signups').update({ code_tries: (su.code_tries || 0) + 1 }).eq('id', su.id);
+        return reply({ error: 'That code isn’t right. Check the newest email from Vatavan.' }, 400);
+      }
+      await db.from('signups').update({ verified_at: new Date().toISOString(), code_hash: null, code_expires_at: null, last_seen_at: new Date().toISOString() }).eq('id', su.id);
+      return reply({ token: su.id, name: su.name || '', family_name: su.family_name || '', community: su.community || '' });
+    }
+
     if (path === '/signup/confirm') {
       if (!uuid(b.token) || limited('k' + ip, 10)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
       const code = text(b.code, 10).replace(/\D/g, '');
