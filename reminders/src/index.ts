@@ -22,6 +22,7 @@
  *   CALLMEBOT_PHONE       optional: admin's WhatsApp number with country code
  *   CALLMEBOT_APIKEY      optional: the key CallMeBot sends on WhatsApp
  */
+import { exportRun } from './export';
 import { getStanding, isPaused, pausedResponse, standing } from './standing';
 import { proxyToken, serverHeaders } from './keys';
 import { emailReady } from './mail';
@@ -372,6 +373,7 @@ export default {
       if (u.pathname.startsWith('/oauth/')) return oauth(req, env);
       if (u.pathname.startsWith('/ai/')) return ai(req, env);
       if (u.pathname === '/standing') return standing(req, env);
+      if (u.pathname === '/export/run' && req.method === 'POST') return exportRun(req, env);
       const stopped = await checkApi(req, env);
       if (stopped) { ctx?.waitUntil(noteStopped(env, stopped, req)); return tooMany(req.headers.get('origin')); }
       // hosted: a plan that lapsed past its 7 days' grace pauses the family's records (sign-in still works, so the app can say why)

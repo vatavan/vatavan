@@ -22,7 +22,7 @@ export function planLine(r, now = Date.now()) {
     const left = Math.max(1, Math.ceil((ends - now) / 86400000));
     return { plan: 'Free trial', detail: `${left} day${left === 1 ? '' : 's'} left, until ${day(ends)}.` };
   }
-  if (ends) return { plan: 'Trial ended', detail: `On ${day(ends)}. Your family’s data is kept safe while you choose a plan.` };
+  if (ends) return { plan: 'Trial ended', detail: `On ${day(ends)}. Choose a plan within 7 days, or we’ll email you your family’s records and close the website.` };
   return { plan: 'Active', detail: '' };
 }
 

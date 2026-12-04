@@ -58,6 +58,7 @@ export function pricingPage(go) {
     card('Free trial and payment.', ul(
       '14 days free. No card is needed to start, and nothing is charged during the trial.',
       'Choose a plan any time during the trial; the first payment is taken when the trial ends.',
+      'No plan within 7 days of the trial ending? We email you your family’s records and close the website.',
       'Plans renew automatically. You can stop renewing at any time; payments already made are non-refundable (see our cancellation and refund policy).',
       'Your web address can’t be changed once chosen; a different address is a new website and a new subscription.',
       `Founding prices: the first ${FOUNDING_PLACES} families keep these prices for 2 years.`)),
@@ -66,7 +67,7 @@ export function pricingPage(go) {
 
 export function refundsPage(go) {
   return page('Cancellation and refunds.', 'Try Vatavan free for 14 days. Once you pay, the payment isn’t refundable. Here is exactly what happens.',
-    card('Free trial.', h('p', {}, 'Your first 14 days are free and nothing is charged. Use them to try everything before you decide. If you don’t choose a plan, nothing is ever charged.')),
+    card('Free trial.', h('p', {}, 'Your first 14 days are free and nothing is charged. Use them to try everything before you decide. If you don’t choose a plan, nothing is ever charged. If no plan is chosen within 7 days of the free trial ending, we email the admin the family’s records (the family tree file, a printable tree and every photograph) and delete the website. We keep that one copy for the admin to download for 30 days, then delete it too.')),
     card('Payments are non-refundable.', ul(
       'Each family gets its own dedicated database and servers, set up and paid for by us when you subscribe. That cost can’t be recovered, so we don’t refund payments once they are made, in full or in part.',
       'This applies to yearly and monthly plans, to unused time, and to a website closed before the end of a paid period.',

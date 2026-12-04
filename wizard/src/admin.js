@@ -55,7 +55,7 @@ export function adminPage() {
 const skeleton = () => h('div', { class: 'askel', 'aria-busy': 'true', 'aria-label': 'Loading the numbers' },
   h('div', { class: 'sk sk-h' }), h('div', { class: 'stats' }, [1, 2, 3, 4].map(() => h('div', { class: 'sk sk-tile' }))), h('div', { class: 'sk sk-card' }));
 
-const STATUS = { queued: ['In the queue', 'wait'], provisioning: ['Building', 'busy'], ready: ['Ready', 'ok'], failed: ['Stopped', 'bad'],
+const STATUS = { queued: ['In the queue', 'wait'], provisioning: ['Building', 'busy'], closing: ['Closing', 'busy'], ready: ['Ready', 'ok'], failed: ['Stopped', 'bad'],
   awaiting_payment: ['Waiting for payment', 'wait'], paused: ['Paused', 'wait'], cancelled: ['Cancelled', 'off'], deleted: ['Deleted', 'off'] };
 const when = (d) => d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–');

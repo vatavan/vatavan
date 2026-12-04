@@ -136,6 +136,7 @@ export function privacyPage(go) {
 
     card('How long we keep it.', ul(
       'Sign-ups that never became a family website: deleted automatically two years after your last visit, or straight away if you delete them below.',
+      'A website whose free trial ends without a plan: kept 7 more days; then we email the admin the family’s records (family tree file, printable tree and photographs) and delete the website. We keep that copy for the admin to download for 30 days, then delete it.',
       'A family’s website: while your family uses it. If your family leaves or your plan ends, we keep it for 60 days so you can come back or take a copy of your tree, then delete it. Backups are gone within a further 30 days.',
       'A family site clears some things sooner on its own, such as decided requests to join after 90 days; its own privacy page lists them.',
       'Payment records: as long as tax law requires, usually eight years.')),
@@ -176,6 +177,7 @@ export function termsPage(go) {
     card('Your subscription.', ul(
       h('span', {}, 'Plans are priced by how many living people are in your family tree; current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '. Every plan includes every feature.'),
       'New websites start with a 14-day free trial. Nothing is charged during the trial.',
+      'If no plan is chosen within 7 days of the free trial ending, we email the admin the family’s records (the family tree file, a printable tree and every photograph) and delete the website. We keep that one copy for the admin to download for 30 days, then delete it too.',
       'Plans are paid yearly or monthly in Indian rupees through our payment partner, and renew automatically until you stop them. No GST is added while Vatavan isn’t registered for GST.',
       'If your family grows past its plan, we’ll tell you, and you move to the bigger plan at your next renewal.',
       'If we change a price, we’ll tell you at least 30 days before your next renewal. Founding prices stay the same for 2 years.')),

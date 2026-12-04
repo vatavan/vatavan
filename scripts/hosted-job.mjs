@@ -5,6 +5,10 @@
 //                                         hides the family's name and admin email from the (public) log, writes
 //                                         site.config.json for it, and hands VATAVAN_SLUG / VATAVAN_ADMIN_EMAIL to the
 //                                         next step. Prints found=true|false for the workflow.
+//   node scripts/hosted-job.mjs close   → closes sites nobody paid for after the trial: warns admins whose trial just
+//                                         ended, then for one site whose grace has ended: has its own helper copy the
+//                                         records out, has the backend email them to the admin, deletes the site.
+//                                         Prints only addresses and counts (families' records never pass through here).
 //   node scripts/hosted-job.mjs failed  → tells the backend the build stopped, so the family's page and the admin
 //                                         dashboard show it (the family sees only "we hit a snag").
 //
@@ -73,8 +77,43 @@ async function failed() {
   await post('/progress', { slug: env.VATAVAN_SLUG, status: 'failed', message: 'The build stopped. See the "Build family sites" run in GitHub Actions.' }, env.VATAVAN_PROGRESS_TOKEN).catch(() => {});
 }
 
+async function close() {
+  const missing = NEEDS.filter((k) => !env[k]);
+  if (missing.length) { console.log(`Not closing anything: these secrets aren't set: ${missing.join(', ')}.`); return; }
+  const who = await identity();
+  if (!who) { console.log('No identity for this run: nothing to do.'); return; }
+  mask(who);
+  const call = async (path, body = {}, timeout = 120_000) => {
+    const r = await fetch(fn + path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${who}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeout) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`${path}: ${r.status} ${j.error || ''}`);
+    return j;
+  };
+  await call('/closing/expire').then((j) => j.removed && console.log(`Removed ${j.removed} expired download(s).`));
+  const next = await call('/closing/next');
+  if (next.hold) { console.log('Payments are closed: no warnings, no closing.'); return; }
+  if (next.warned) console.log(`Told ${next.warned} family admin(s) that their trial has ended.`);
+  const f = next.family;
+  if (!f) { console.log('No site to close.'); return; }
+  console.log(`Closing ${f.slug}.vatavan.com (no plan chosen after the trial).`);
+  if (!f.exported) {
+    for (let i = 0; i < 400; i++) {
+      const j = await call('/closing/export', { slug: f.slug });
+      console.log(`  copied ${j.next ?? '?'} of ${j.total ?? '?'} photographs`);
+      if (j.done) break;
+      if (i === 399) throw new Error('The copy didn\'t finish; it carries on next run.');
+    }
+  }
+  if (!f.mailed) { const j = await call('/closing/mail', { slug: f.slug }); console.log(`  emailed the admin the records (${j.photos ?? 0} photographs behind a 30-day link)`); }
+  const { closeSite } = await import('./setup.mjs');
+  const io = { env: { ...env, VATAVAN_DOMAIN: env.VATAVAN_DOMAIN || 'vatavan.com' }, fetch: (...a) => fetch(...a), log: (l) => console.log('  ' + l) };
+  await closeSite(io, { slug: f.slug, buildName: f.build_name, oldSlugs: f.old_slugs || [] });
+  await call('/closing/done', { slug: f.slug });
+  console.log(`Closed ${f.slug}.vatavan.com.`);
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const cmd = process.argv[2];
-  (cmd === 'claim' ? claim() : cmd === 'failed' ? failed() : Promise.reject(new Error('Use: claim | failed')))
+  (cmd === 'claim' ? claim() : cmd === 'failed' ? failed() : cmd === 'close' ? close() : Promise.reject(new Error('Use: claim | close | failed')))
     .catch((e) => { console.error(e.message || e); process.exit(1); });
 }

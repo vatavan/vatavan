@@ -298,3 +298,33 @@ test('an existing site can be brought up to date from a given migration on', asy
   assert.deepEqual(migrationsFrom(sql, '0056').map(([n]) => n), ['0056_b.sql', '0057_c.sql']);
   assert.match(migrationsFrom(sql, '0057')[0][1], /begin;\nC\ncommit;/);
 });
+
+test('closing a site deletes only that family\'s database, helper, website, DNS names and email key', async () => {
+  const calls = [];
+  const fetch = async (url, init = {}) => {
+    const m = init.method || 'GET', u = String(url);
+    calls.push(`${m} ${u.replace(/^https:\/\/[^/]+/, '')}`);
+    const j = (o) => new Response(JSON.stringify(o), { status: 200 });
+    const cf = (result) => j({ success: true, result });
+    if (u.endsWith('/v1/projects') && m === 'GET') return j([{ name: 'vatavan-rao', ref: 'r1' }, { name: 'vatavan-other', ref: 'r2' }]);
+    if (u.includes('/workers/domains?service=vatavan-rao')) return cf([{ id: 'd1', hostname: 'rao-mysuru-api.vatavan.com' }]);
+    if (u.endsWith('/pages/projects/vatavan-rao') && m === 'GET') return cf({ name: 'vatavan-rao' });
+    if (u.endsWith('/pages/projects/vatavan-rao/domains')) return cf([{ name: 'rao-mysuru.vatavan.com' }, { name: 'rao.vatavan.com' }]);
+    if (u.includes('/zones?name=')) return cf([{ id: 'z1' }]);
+    if (u.includes('dns_records?name=rao-mysuru.vatavan.com')) return cf([{ id: 'x1' }]);
+    if (u.includes('dns_records?name=')) return cf([]);
+    if (u.endsWith('/api-keys') && m === 'GET') return j({ data: [{ id: 'k1', name: 'vatavan-rao' }, { id: 'k2', name: 'vatavan-other' }] });
+    return m === 'GET' ? cf(null) : cf({});
+  };
+  const { closeSite } = await import('../scripts/setup.mjs');
+  const io = { env: { SUPABASE_ACCESS_TOKEN: 's', CLOUDFLARE_API_TOKEN: 'c', CLOUDFLARE_ACCOUNT_ID: 'a', RESEND_API_KEY: 'r', VATAVAN_DOMAIN: 'vatavan.com' }, fetch, log: () => {} };
+  await closeSite(io, { slug: 'rao-mysuru', buildName: 'vatavan-rao', oldSlugs: ['rao'] });
+  const deletes = calls.filter((c) => c.startsWith('DELETE'));
+  assert.ok(deletes.includes('DELETE /v1/projects/r1'));
+  assert.ok(!deletes.some((d) => d.includes('r2') || d.includes('k2') || d.includes('vatavan-other')));
+  assert.ok(deletes.includes('DELETE /client/v4/accounts/a/workers/scripts/vatavan-rao'));
+  assert.ok(deletes.includes('DELETE /client/v4/accounts/a/pages/projects/vatavan-rao'));
+  assert.ok(deletes.includes('DELETE /client/v4/zones/z1/dns_records/x1'));
+  assert.ok(deletes.includes('DELETE /api-keys/k1'));
+  await assert.rejects(closeSite(io, { slug: 'rao', buildName: 'not-vatavan' }), /isn't a Vatavan site/);
+});

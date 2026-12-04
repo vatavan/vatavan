@@ -120,6 +120,31 @@ async function runTokenOk(token: string, slug: string) {
   return await sha256(token) === await sha256(await runToken(slug, Number(exp)));
 }
 
+
+// ---- closing a site nobody paid for (project 0021) ------------------------------------------------------------------
+const MAIL_FROM = () => Deno.env.get('MAIL_FROM') || 'Vatavan <hello@mail.vatavan.com>';
+const escH = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const longDay = (d: string | Date) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+const WHY = 'During the 14-day free trial, Vatavan paid for your family’s own private database, website and email, so you could try everything at no cost. After the trial that running cost has to be met by the family, which is what the plans are for (from ₹299 a month, every feature included).';
+async function mail(to: string, subject: string, paras: string[], extra: Record<string, unknown> = {}) {
+  const key = Deno.env.get('RESEND_KEY');
+  if (!key) throw new Error('no mail key');
+  const html = `<div style="font-family:Georgia,serif;max-width:560px;margin:auto;padding:24px;color:#3b1e0e;line-height:1.55">${paras.map((p) => `<p>${p}</p>`).join('')}<p style="color:#7e5f4a">Vatavan · hello@vatavan.com</p></div>`;
+  const text = paras.map((p) => p.replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g, '$2 ($1)').replace(/<[^>]+>/g, '')).join('\n\n') + '\n\nVatavan · hello@vatavan.com';
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ from: MAIL_FROM(), to: [to], reply_to: 'hello@vatavan.com', subject, html, text, ...extra }), signal: AbortSignal.timeout(30_000) });
+  if (!r.ok) throw new Error('mail ' + r.status + ' ' + (await r.text()).slice(0, 120));
+}
+async function adminOf(slug: string) {
+  const { data: f } = await db.from('families').select('id, slug, family_name, admin_email, signup_id, export_id, export_cursor, export_done_at, closed_mail_at, status').eq('slug', slug).maybeSingle();
+  if (!f) return null;
+  const { data: su } = await db.from('signups').select('name').eq('id', f.signup_id).maybeSingle();
+  return { ...f, first: String(su?.name || '').trim().split(/\s+/)[0] || 'there' };
+}
+const EXPORTS = 'closing-exports';
+const b64 = (u: Uint8Array) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+const exportPath = (slug: string, id: string, p: string) => `${slug}/${id}/${p}`;
+
 // ---- payments (Razorpay): keys are Edge Function secrets; nothing here works until they are set ----
 const RZP = { id: Deno.env.get('RAZORPAY_KEY_ID') || '', secret: Deno.env.get('RAZORPAY_KEY_SECRET') || '', hook: Deno.env.get('RAZORPAY_WEBHOOK_SECRET') || '' };
 async function rzp(method: string, path: string, body?: unknown) {
@@ -163,7 +188,7 @@ Deno.serve(async (req) => {
   if (origin && !ORIGINS.includes(origin)) return reply({ error: 'Not allowed' }, 403);
   const path = new URL(req.url).pathname.replace(/^.*\/vatavan/, '') || '/';
   // Razorpay, the build job and the sign-in helper prove themselves in their own way; everything else must come through the helper
-  const OWN_PROOF = ['/billing/webhook', '/progress', '/provision/next', '/provision/standing-key', '/signup/verified'];
+  const OWN_PROOF = ['/billing/webhook', '/progress', '/provision/next', '/provision/standing-key', '/signup/verified', '/closing/next', '/closing/export', '/closing/mail', '/closing/done', '/closing/expire'];
   const viaHelper = await same(req.headers.get('x-vatavan-helper') || '', await helperKey());
   if (!OWN_PROOF.includes(path) && !viaHelper) return reply({ error: 'Not found' }, 404);
   // the visitor's address: set by the helper from Cloudflare's own header, so it can be trusted here
@@ -292,7 +317,7 @@ Deno.serve(async (req) => {
       const slug = text(b.slug, 40).toLowerCase();
       const problem = slugProblem(slug);
       if (problem) return reply({ available: false, problem });
-      const { count } = await db.from('families').select('id', { count: 'exact', head: true }).or(`slug.eq.${slug},old_slugs.cs.{${slug}}`).neq('status', 'deleted');
+      const { count } = await db.from('families').select('id', { count: 'exact', head: true }).or(`slug.eq.${slug},old_slugs.cs.{${slug}}`);   // a closed family's address stays theirs
       return reply({ available: !count, problem: count ? 'Another family has that address. Try adding your town or a word, like sharma-jaipur.' : null });
     }
 
@@ -427,6 +452,138 @@ Deno.serve(async (req) => {
       const { data } = await db.rpc('requeue_family', { p_slug: text(b.slug, 40) });
       if (data) await wakeBuilder();
       return reply({ ok: !!data });
+    }
+
+
+    // ---- closing (the build job: GitHub identity) ----
+    if (path.startsWith('/closing/') && path !== '/closing/upload-urls') {
+      if (!(await isBuildJob(bearerOf(req)))) return reply({ error: 'Not allowed' }, 403);
+      if (path === '/closing/expire') {
+        const { data: old } = await db.from('closing_exports').select('id, export_id, files, family_id').lt('expires_at', new Date().toISOString());
+        for (const e of old || []) {
+          const { data: f } = await db.from('families').select('slug').eq('id', e.family_id).maybeSingle();
+          const paths = ((e.files || []) as { path: string }[]).map((x) => exportPath(f?.slug || '', e.export_id, x.path));
+          for (let i = 0; i < paths.length; i += 100) await db.storage.from(EXPORTS).remove(paths.slice(i, i + 100));
+          await db.from('closing_exports').delete().eq('id', e.id);
+        }
+        return reply({ removed: (old || []).length });
+      }
+      // nothing closes, and nobody is warned, while families can't pay
+      if (!RZP.id) return reply({ hold: true });
+      if (path === '/closing/next') {
+        let warned = 0;
+        const { data: due } = await db.rpc('closing_warn_due');
+        for (const w of (due || []) as { slug: string; family_name: string; admin_email: string; grace_ends_at: string }[]) {
+          const a = await adminOf(w.slug); if (!a) continue;
+          const site = `https://${w.slug}.vatavan.com`, until = longDay(w.grace_ends_at);
+          try {
+            await mail(w.admin_email, `Your free trial has ended: ${w.slug}.vatavan.com stays open until ${until}`, [
+              `Hello ${escH(a.first)},`,
+              `The 14-day free trial for <b>${escH(w.family_name)}</b> has ended. Your website, <a href="${site}">${w.slug}.vatavan.com</a>, stays open for 7 more days, until ${until}.`,
+              `To keep it, <a href="https://vatavan.com/#billing">choose a plan</a> before then. If no plan is chosen, on ${until} we’ll email you your family’s records (the family tree file, a printable tree and every photograph) and close the website.`,
+              WHY, 'Thank you for trying Vatavan.']);
+            await db.from('families').update({ closing_warned_at: new Date().toISOString() }).eq('slug', w.slug);
+            warned++;
+          } catch (e) { console.error('warn', w.slug, String(e)); }
+        }
+        const { data: pick } = await db.rpc('closing_pick');
+        return reply({ warned, family: pick || null });
+      }
+      const slug = text(b.slug, 40);
+      const a = await adminOf(slug);
+      if (!a || a.status !== 'closing') return reply({ error: 'Not closing' }, 409);
+      if (path === '/closing/export') {
+        // the family's own helper copies its records out, a batch at a time
+        const r = await fetch(`https://${slug}-api.vatavan.com/export/run`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-standing-key': await standingKey(slug) },
+          body: JSON.stringify({ export_id: a.export_id, cursor: a.export_cursor }), signal: AbortSignal.timeout(110_000) });
+        const j = await r.json().catch(() => ({})) as { files?: unknown[]; next?: number; done?: boolean; total?: number; error?: string };
+        if (!r.ok) return reply({ error: `the site's helper answered ${r.status}: ${j.error || ''}` }, 502);
+        const { data: ex } = await db.from('closing_exports').select('id, files').eq('export_id', a.export_id).single();
+        await db.from('closing_exports').update({ files: [...((ex?.files || []) as unknown[]), ...(j.files || [])] }).eq('id', ex!.id);
+        await db.from('families').update({ export_cursor: j.next ?? a.export_cursor, export_done_at: j.done ? new Date().toISOString() : null }).eq('id', a.id);
+        return reply({ done: !!j.done, next: j.next, total: j.total });
+      }
+      if (path === '/closing/mail') {
+        if (!a.export_done_at) return reply({ error: 'Not copied yet' }, 409);
+        if (a.closed_mail_at) return reply({ ok: true, already: true });
+        const { data: ex } = await db.from('closing_exports').select('id, files').eq('export_id', a.export_id).single();
+        const files = (ex?.files || []) as { path: string; kind: string }[];
+        const attach = [];
+        for (const f of files.filter((x) => x.kind !== 'photo')) {
+          const { data: blob } = await db.storage.from(EXPORTS).download(exportPath(slug, a.export_id, f.path));
+          if (blob) attach.push({ filename: `${slug}-${f.path}`, content: b64(new Uint8Array(await blob.arrayBuffer())) });
+        }
+        if (attach.length < 2) return reply({ error: 'The family tree files are missing' }, 409);
+        const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+        const expires = new Date(Date.now() + 30 * 86_400_000);
+        const photos = files.filter((x) => x.kind === 'photo').length;
+        await db.from('closing_exports').update({ token_hash: await sha256(token), expires_at: expires.toISOString() }).eq('id', ex!.id);
+        const link = `https://api.vatavan.com/download/${token}`;
+        await mail(a.admin_email, `Your family’s records from Vatavan: ${a.family_name}`, [
+          `Hello ${escH(a.first)},`,
+          `No plan was chosen after the free trial, so today we’re closing <b>${escH(a.family_name)}</b>’s website (${slug}.vatavan.com). Before we do, here is everything your family put in it.`,
+          `<b>Attached:</b> your family tree file (<i>.ged</i>, it opens in any family-tree app) and a printable family tree to keep.`,
+          photos ? `<b>Your ${photos} photograph${photos === 1 ? '' : 's'}:</b> <a href="${link}">download them here</a>. The link works for 30 days, until ${longDay(expires)}; after that we delete this copy too.` : `There were no shared photographs to send.`,
+          WHY,
+          `If you’d like your family’s website again, you can start a new one any time at <a href="https://vatavan.com">vatavan.com</a>. Thank you for trying Vatavan.`],
+          { attachments: attach });
+        await db.from('families').update({ closed_mail_at: new Date().toISOString() }).eq('id', a.id);
+        return reply({ ok: true, photos });
+      }
+      if (path === '/closing/done') {
+        if (!a.closed_mail_at) return reply({ error: 'The records haven’t been sent yet' }, 409);
+        await db.from('families').update({ status: 'deleted', deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', a.id);
+        await db.from('provision_events').insert({ family_id: a.id, status: 'ready', message: 'closed: records sent to the admin, site deleted' });
+        return reply({ ok: true });
+      }
+      return reply({ error: 'Not found' }, 404);
+    }
+
+    if (path === '/closing/upload-urls') {
+      // the closing site's own helper asks where to put each file (its STANDING_KEY proves which site it is)
+      const slug = text(b.slug, 40), exportId = text(b.export_id, 40);
+      if (slugProblem(slug) || !(await same(req.headers.get('x-standing-key') || '', await standingKey(slug)))) return reply({ error: 'Not allowed' }, 403);
+      const { data: f } = await db.from('families').select('status, export_id').eq('slug', slug).maybeSingle();
+      if (!f || f.status !== 'closing' || f.export_id !== exportId) return reply({ error: 'Not closing' }, 409);
+      const paths = (Array.isArray(b.paths) ? b.paths : []).slice(0, 30).map((x) => text(x, 120));
+      if (!paths.length || paths.some((x) => !/^(photos\/)?[a-z0-9][a-z0-9._-]{0,80}$/.test(x) || x.includes('..'))) return reply({ error: 'Bad file names' }, 400);
+      const urls: Record<string, string> = {};
+      for (const x of paths) {
+        const { data, error } = await db.storage.from(EXPORTS).createSignedUploadUrl(exportPath(slug, exportId, x), { upsert: true });
+        if (error || !data) return reply({ error: 'Could not make an upload address' }, 500);
+        urls[x] = data.signedUrl;
+      }
+      return reply({ urls });
+    }
+
+    if (path === '/download') {
+      // a closed family's download page and files, through api.vatavan.com (30 days)
+      const token = text(b.token, 80);
+      if (!/^[a-f0-9]{64}$/.test(token) || limited('dl' + ip, 120)) return new Response('Not found', { status: 404 });
+      const { data: ex } = await db.from('closing_exports').select('export_id, files, expires_at, family_id').eq('token_hash', await sha256(token)).maybeSingle();
+      if (!ex || !ex.expires_at || new Date(ex.expires_at) < new Date()) return new Response('This download has expired.', { status: 410, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      const { data: fam } = await db.from('families').select('slug, family_name').eq('id', ex.family_id).single();
+      const files = (ex.files || []) as { path: string; kind: string; caption?: string | null; year?: number | null }[];
+      if (b.n !== undefined && b.n !== null) {
+        const f = files[Number(b.n)];
+        if (!f) return new Response('Not found', { status: 404 });
+        const { data: blob } = await db.storage.from(EXPORTS).download(exportPath(fam!.slug, ex.export_id, f.path));
+        if (!blob) return new Response('Not found', { status: 404 });
+        const name = `${fam!.slug}-${f.path.replace('/', '-')}`;
+        return new Response(blob.stream(), { headers: { 'content-type': blob.type || 'application/octet-stream', 'content-disposition': `${b.save ? 'attachment' : 'inline'}; filename="${name}"`, 'cache-control': 'private, no-store' } });
+      }
+      const items = files.map((f, i) => ({ ...f, i }));
+      const pics = items.filter((f) => f.kind === 'photo');
+      const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>${escH(fam!.family_name)} · your records</title><style>body{font:16px/1.5 Georgia,serif;color:#3b1e0e;background:#fff8ee;max-width:1000px;margin:auto;padding:20px}
+h1{font-weight:400}a{color:#b8461c}.files a{display:inline-block;margin:0 14px 8px 0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+figure{margin:0;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(110,60,20,.12)}img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+figcaption{padding:8px 10px;font-size:14px}figcaption a{font-size:13px}</style></head><body>
+<h1>${escH(fam!.family_name)}</h1><p>Your family’s records, kept here until ${longDay(ex.expires_at)}. Save what you’d like to keep.</p>
+<p class="files">${items.filter((f) => f.kind !== 'photo').map((f) => `<a href="${token}/${f.i}?save=1">${f.kind === 'gedcom' ? 'Family tree file (.ged)' : 'Printable family tree'}</a>`).join('')}</p>
+${pics.length ? `<h2>${pics.length} photograph${pics.length === 1 ? '' : 's'}</h2><div class="grid">${pics.map((f) => `<figure><a href="${token}/${f.i}"><img loading="lazy" src="${token}/${f.i}" alt="${escH(f.caption || 'Family photograph')}"></a><figcaption>${escH(f.caption || '')}${f.year ? ` · ${f.year}` : ''} <a href="${token}/${f.i}?save=1">Save</a></figcaption></figure>`).join('')}</div>` : ''}
+<p><small>Made by Vatavan · hello@vatavan.com</small></p></body></html>`;
+      return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store' } });
     }
 
     if (path === '/admin/community') {

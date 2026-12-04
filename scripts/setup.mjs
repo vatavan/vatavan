@@ -426,3 +426,43 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(1);
   }
 }
+
+/**
+ * Closes a hosted family's site (Vatavan, after a trial nobody paid for; the records were emailed first):
+ * deletes its Supabase project, its helper Worker and custom domain, its Pages website and domain, its DNS name and
+ * its send-only email key. Safe to run again. Touches nothing of any other family: everything is found by the
+ * family's own build name (vatavan-<first slug>) and addresses.
+ */
+export async function closeSite(io, { slug, buildName, oldSlugs = [] }) {
+  const env = io.env, log = (l) => io.log(l), done = [];
+  if (checkSlug(slug)) throw new StepError(`Family address "${slug}" isn't valid.`);
+  if (!/^vatavan-[a-z0-9-]{3,40}$/.test(buildName || '')) throw new StepError(`Build name "${buildName}" isn't a Vatavan site.`);
+  const sb = client(io, 'Supabase', 'https://api.supabase.com', env.SUPABASE_ACCESS_TOKEN);
+  const cf = client(io, 'Cloudflare', 'https://api.cloudflare.com/client/v4', env.CLOUDFLARE_API_TOKEN, { unwrap: true });
+  const rs = env.RESEND_API_KEY ? client(io, 'Resend', 'https://api.resend.com', env.RESEND_API_KEY) : null;
+  const acct = env.CLOUDFLARE_ACCOUNT_ID, domain = env.VATAVAN_DOMAIN || 'vatavan.com';
+  const gone = async (what, fn) => { try { await fn(); done.push(what); log(`✓ ${what}`); } catch (e) { if (e.status === 404) { done.push(what + ' (already gone)'); log(`✓ ${what} (already gone)`); } else throw e; } };
+  // the database
+  const project = ((await sb('GET', '/v1/projects')) || []).find((p) => p.name === buildName);
+  if (project) await gone(`Deleted the database ${buildName}`, () => sb('DELETE', `/v1/projects/${project.ref || project.id}`));
+  else log(`· no database named ${buildName}`);
+  // the helper (custom domains first, then the Worker)
+  for (const d of ((await cf('GET', `/accounts/${acct}/workers/domains?service=${encodeURIComponent(buildName)}`)) || []))
+    await gone(`Removed ${d.hostname} from the helper`, () => cf('DELETE', `/accounts/${acct}/workers/domains/${d.id}`));
+  await gone(`Deleted the helper ${buildName}`, () => cf('DELETE', `/accounts/${acct}/workers/scripts/${buildName}`));
+  // the website (its domains first, then the project)
+  if (await cf('GET', `/accounts/${acct}/pages/projects/${buildName}`)) {
+    for (const d of ((await cf('GET', `/accounts/${acct}/pages/projects/${buildName}/domains`)) || []))
+      await gone(`Removed ${d.name} from the website`, () => cf('DELETE', `/accounts/${acct}/pages/projects/${buildName}/domains/${d.name}`));
+    await gone(`Deleted the website ${buildName}`, () => cf('DELETE', `/accounts/${acct}/pages/projects/${buildName}`));
+  }
+  // the family's names in DNS (now and before)
+  const zone = ((await cf('GET', `/zones?name=${encodeURIComponent(domain)}`)) || [])[0];
+  if (zone) for (const s of [slug, ...oldSlugs].filter((x) => !checkSlug(x))) for (const host of [`${s}.${domain}`, `${s}-api.${domain}`])
+    for (const r of ((await cf('GET', `/zones/${zone.id}/dns_records?name=${encodeURIComponent(host)}`)) || []))
+      await gone(`Removed the DNS name ${host}`, () => cf('DELETE', `/zones/${zone.id}/dns_records/${r.id}`));
+  // its send-only email key
+  if (rs) for (const k of (((await rs('GET', '/api-keys')) || {}).data || []).filter((k) => k.name === buildName))
+    await gone('Deleted its email key', () => rs('DELETE', `/api-keys/${k.id}`));
+  return done;
+}
