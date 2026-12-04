@@ -59,24 +59,26 @@ export function pricingPage(go) {
     card('Free trial and payment.', ul(
       '14 days free. No card is needed to start, and nothing is charged during the trial.',
       'Choose a plan any time during the trial; the first payment is taken when the trial ends.',
-      'Plans renew automatically. You can stop renewing at any time; see our cancellation and refund policy.',
+      'Plans renew automatically. You can stop renewing at any time; payments already made are non-refundable (see our cancellation and refund policy).',
+      'Your web address can’t be changed once chosen; a different address is a new website and a new subscription.',
       `Founding prices: the first ${FOUNDING_PLACES} families keep these prices for 2 years.`)),
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go('signup') }, 'Start your free trial'), h('a', { class: 'btn ghost', href: '/refunds.html' }, 'Cancellation and refunds')));
 }
 
 export function refundsPage(go) {
-  return page('Cancellation and refunds.', 'You can stop your subscription at any time. Here is exactly what happens.',
-    card('Free trial.', h('p', {}, 'Your first 14 days are free and nothing is charged. If you don’t choose a plan, nothing is ever charged.')),
+  return page('Cancellation and refunds.', 'Try Vatavan free for 14 days. Once you pay, the payment isn’t refundable. Here is exactly what happens.',
+    card('Free trial.', h('p', {}, 'Your first 14 days are free and nothing is charged. Use them to try everything before you decide. If you don’t choose a plan, nothing is ever charged.')),
+    card('Payments are non-refundable.', ul(
+      'Each family gets its own dedicated database and servers, set up and paid for by us when you subscribe. That cost can’t be recovered, so we don’t refund payments once they are made, in full or in part.',
+      'This applies to yearly and monthly plans, to unused time, and to a website closed before the end of a paid period.',
+      'The one exception: if we charged you by mistake, or charged twice for the same period, we refund the extra amount in full, to the card, UPI account or bank account you paid with, usually within 5–7 working days. Write to ' + BUSINESS.hello + ' with your family’s web address and the date of the charge.')),
     card('Cancelling.', ul(
-      'Stop renewing from Your plan on vatavan.com, or write to ' + BUSINESS.hello + '.',
+      'Stop renewing at any time from Your plan on vatavan.com, or write to ' + BUSINESS.hello + '.',
       'Your website keeps working until the end of the period you have paid for. You won’t be charged again.',
       'Before your website is closed, you can ask us for a copy of your family tree.')),
-    card('Refunds.', ul(
-      'Changed your mind? If you cancel within 7 days of a payment, we refund that payment in full.',
-      'After 7 days we don’t refund the current period, but nothing more is charged.',
-      'If we charged you by mistake, or charged twice, we refund the extra amount in full.',
-      'Refunds go back to the card, UPI account or bank account you paid with, usually within 5–7 working days of our approval.')),
-    card('Ask for a refund.', h('p', {}, 'Write to ', mail(BUSINESS.hello), ' from the email you signed up with, with your family’s web address and the date of the payment. We reply within 2 working days.')),
+    card('Your web address is permanent.', ul(
+      'The web address you choose (for example sharma.vatavan.com) can’t be renamed or changed later.',
+      'If you want a different address, that is a new website with its own subscription, paid in full. Payments made for the old address aren’t moved, credited or refunded.')),
     card('If your plan ends.', h('p', {}, 'We keep your family’s website for 60 days after a plan ends, so you can come back or take a copy, then delete it.')),
     back(go));
 }

@@ -111,7 +111,7 @@ export function billingPage(go) {
       seg, cards,
       h('p', { class: 'small muted' }, 'More than 200 living people? Write to hello@vatavan.com and we’ll set up a plan for you.'),
       h('p', { class: 'small muted' }, 'If your family grows past its plan, we’ll let you know on your website, and you choose the bigger plan at your next renewal. Nobody is ever locked out mid-year.'),
-      h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI AutoPay, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Stop renewing any time from this page.'),
+      h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI AutoPay, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Stop renewing any time from this page. Payments are non-refundable once made, and your web address can’t be changed later (', h('a', { href: '/refunds.html' }, 'cancellation and refunds'), ').'),
       who.email ? h('p', { class: 'small muted' }, `Receipts go to ${who.email}.`) : null].filter(Boolean));
   };
   load();

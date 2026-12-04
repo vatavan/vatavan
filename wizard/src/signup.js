@@ -179,7 +179,8 @@ export function termsPage(go) {
       'Plans are paid yearly or monthly in Indian rupees through our payment partner, and renew automatically until you stop them. No GST is added while Vatavan isn’t registered for GST.',
       'If your family grows past its plan, we’ll tell you, and you move to the bigger plan at your next renewal.',
       'If we change a price, we’ll tell you at least 30 days before your next renewal. Founding prices stay the same for 2 years.')),
-    card('Cancellation and refunds.', h('p', {}, 'You can stop renewing at any time; your website keeps working until the end of what you have paid for. Refunds follow our ', h('a', { href: '/refunds.html' }, 'cancellation and refund policy'), '. If a payment fails and isn’t fixed within 7 days of the renewal date, we may pause your website until it is paid.')),
+    card('Cancellation and refunds.', h('p', {}, 'You can stop renewing at any time; your website keeps working until the end of what you have paid for. Each family gets its own dedicated database and servers, so payments are non-refundable once made, in full or in part, including unused time; only a mistaken or duplicate charge is refunded. See our ', h('a', { href: '/refunds.html' }, 'cancellation and refund policy'), '. If a payment fails and isn’t fixed within 7 days of the renewal date, we may pause your website until it is paid.')),
+    card('Your web address.', h('p', {}, 'You choose your family’s web address (for example sharma.vatavan.com) once, when you set up. It can’t be renamed or changed later. A different address is a new website and a new subscription, paid in full; payments for the old address aren’t moved, credited or refunded.')),
     card('What you agree to.', ul(
       'You’re setting this up for your own family, not for a business, organisation or the public.',
       'You add only people you’re related to, and only details you believe they’re comfortable sharing with the family.',
