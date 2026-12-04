@@ -32,7 +32,7 @@ function dq(s) { let tag = 'mv'; while (s.includes(`$${tag}$`)) tag += 'x'; retu
 // tables that hold only machine state for the old site, or device addresses tied to its old keys
 const SKIP = new Set(['ops_runs', 'ops_alerts', 'proxy_tokens', 'member_presence', 'push_subscriptions', 'push_queue', 'ai_usage', 'dev_docs', 'policy_versions', '_migrations']);
 
-const cols = async (ref, schema) => (await sql(ref, `select table_name t, column_name c, is_generated g, is_identity i, data_type d from information_schema.columns
+const cols = async (ref, schema) => (await sql(ref, `select table_name t, column_name c, is_generated g, is_identity i, data_type d, coalesce(column_default, '') f from information_schema.columns
   where table_schema = ${lit(schema)} and table_name in (select table_name from information_schema.tables where table_schema = ${lit(schema)} and table_type = 'BASE TABLE')`));
 const byTable = (rows) => rows.reduce((m, r) => ((m[r.t] ||= []).push(r), m), {});
 
@@ -79,9 +79,11 @@ const fid = randomUUID();
 const insertsFor = (schema, table, rows, srcC, dstC, extra = {}) => {
   if (!rows.length) return '';
   const have = new Set(srcC.map((c) => c.c));
-  const use = dstC.filter((c) => c.g === 'NEVER' && (have.has(c.c) || c.c in extra)).map((c) => c.c);
+  // numbered ids (identity / sequence) are made afresh: other families already use the old site's numbers, and nothing points at them
+  const numbered = (c) => schema === 'public' && (c.i === 'YES' || c.f.startsWith('nextval('));
+  const use = dstC.filter((c) => c.g === 'NEVER' && !numbered(c) && (have.has(c.c) || c.c in extra)).map((c) => c.c);
   const body = rows.map((r) => ({ ...swap(r), ...extra }));
-  const identity = dstC.some((c) => c.i === 'YES' && use.includes(c.c));
+  const identity = schema === 'auth' && dstC.some((c) => c.i === 'YES' && use.includes(c.c));
   const list = use.map((c) => `"${c}"`).join(', ');
   return `insert into ${schema}.${table} (${list}) ${identity ? 'overriding system value ' : ''}select ${list} from jsonb_populate_recordset(null::${schema}.${table}, ${dq(JSON.stringify(body))}::jsonb)${schema === 'auth' ? ' on conflict do nothing' : ''};\n`;
 };
