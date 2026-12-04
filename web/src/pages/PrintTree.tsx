@@ -1,4 +1,5 @@
 import { DOMAIN, FAMILY } from '../lib/site';
+import { BlurGate } from '../components/PlanGate';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '../lib/store';
@@ -12,7 +13,12 @@ const yearOf = (d: string | null) => (d && d.slice(0, 4) !== '0000' ? d.slice(0,
 const today = () => new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Print the family tree (a chart on one sheet, or a list over pages) and download it as a GEDCOM family-tree file. */
+/** Printing and the family-tree file come with the Family plan (0067); self-hosted sites always have them */
 export function PrintTree({ startId }: { startId?: string }) {
+  return <BlurGate what="Tree downloads and print-ready charts"><PrintTreePage startId={startId} /></BlurGate>;
+}
+
+function PrintTreePage({ startId }: { startId?: string }) {
   const { api, snap, family, myId, activeConsent, canManage, toast } = useStore();
   const [leftOut, setLeftOut] = useState<Set<string> | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);

@@ -174,7 +174,7 @@ export function readyPage(go) {
     const url = last?.site_url || (slug ? `https://${site}` : null);
     const email = last?.admin_email || me()?.email;
     if (v.kind === 'ready') {
-      const plan = last?.demo ? 'A demo site: it never expires.' : last?.shared ? 'You’re on Free: every feature, with 2 GB of storage. More whenever you need it, from Your plan.' : last?.trial_ends_at ? `Your free trial runs until ${day(last.trial_ends_at)}.` : null;
+      const plan = last?.demo ? 'A demo site: it never expires.' : last?.shared ? 'You’re on Free: the tree, records, calendar and 2 GB of storage. Family adds private notes, events, writing help and more, from Your plan.' : last?.trial_ends_at ? `Your free trial runs until ${day(last.trial_ends_at)}.` : null;
       const burst = !celebrated; celebrated = true;
       root.replaceChildren(
         h('div', { class: 'rp-hero ready' }, burst ? leaves() : null,

@@ -20,7 +20,8 @@ select t.ok(not exists (
 select t.ok(not (select rolbypassrls from pg_roles where rolname = 'family_owner'), 'the function owner does not bypass the wall');
 
 -- ---------------------------------------------------------------- the second family
-insert into families (id, slug, name) values ('f2000000-0000-0000-0000-000000000002', 'second', 'Second');
+insert into families (id, slug, name, plan) values ('f2000000-0000-0000-0000-000000000002', 'second', 'Second', 'family');
+select t.ok((select column_default from information_schema.columns where table_name = 'families' and column_name = 'plan') like '%free%', 'a new family starts on the free plan');
 select id as f1 from families where slug = 'family' \gset
 \set f2 'f2000000-0000-0000-0000-000000000002'
 -- maintenance on one family names it, so audit and notice triggers file their rows there too
@@ -158,7 +159,7 @@ select t.refused($$select * from family_plan()$$, 'signed-out visitors cannot se
 reset role;
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-0000000000f2');
-select t.ok((select plan from family_plan()) = 'free', 'a new family starts on the free plan');
+select t.ok((select plan from family_plan()) = 'family', 'a family sees its own plan');
 select set_config('request.headers', :'h1', false);
 select t.eq((select count(*) from family_plan()), 0, 'someone outside a family cannot see its plan');
 select t.as_user('00000000-0000-0000-0000-0000000000ff');
@@ -315,5 +316,30 @@ select t.ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000
 select t.ok((select count(*) from persons where family_id = :'f2') >= 3, 'the other families are untouched');
 select t.ok(exists (select 1 from closed_families where id = :'f3' and purged_at is null), 'its photo folder is queued for emptying');
 select set_config('request.headers', '{}', false);
+
+
+-- ---------------------------------------------------------------- paid features (0067): family two goes back to Free
+reset role;
+update families set plan = 'free' where id = :'f2';
+select set_config('request.headers', :'h2', false);
+insert into persons(family_id, id, given_name, birth_year, is_living) values (:'f2', 'Cc', 'Chitra', 1985, true);
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000000c7', 'chitra7@x.in') on conflict do nothing;
+insert into members(family_id, user_id, person_id, role) values (:'f2', '00000000-0000-0000-0000-0000000000c7', 'Cc', 'member');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select set_config('request.headers', :'h1', false);
+select t.ok(family_paid(), 'family one (Family plan) has the paid features');
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select set_config('request.headers', :'h2', false);
+select t.ok(is_member() and not family_paid(), 'family two (now Free) does not');
+select t.eq((select count(*) from dm_messages where body = 'Second family secret'), 1, 'its earlier private notes stay readable');
+select t.refused($$insert into events(title, starts_at) values ('Free family event', now() + interval '3 days')$$, 'a Free family can''t plan a new event');
+select t.refused($$select ai_allow('rewrite')$$, 'nor use writing help');
+select t.refused($$select dm_open('Cc')$$, 'nor start private notes with a relative');
+select t.ok(dm_open('Zp') = :'conv2', 'an earlier conversation still opens, to read');
+select t.refused(format($$insert into dm_messages(conversation_id, body) values (%L, 'more')$$, :'conv2'), 'nor add to an earlier one');
+select set_config('request.headers', '{}', false);
+select t.as_user('');
+reset role;
 
 \echo ALL TWO-FAMILY TESTS PASSED

@@ -15,6 +15,8 @@ import { HelpTip } from '../components/Help';
 import { revealIn } from '../lib/scroll';
 import { askBody, QUESTION_IDEAS, questionsFor } from '../lib/stories';
 import { VoiceAnswer } from '../components/VoiceAnswer';
+import { PAID } from '../lib/site';
+import { LockedNote } from '../components/PlanGate';
 
 /** Ideas to get people talking: tap one to start a thread with it. */
 export const IDEAS: { title: string; category: Category }[] = [
@@ -160,7 +162,7 @@ function ThreadSheet({ initial, edit, onClose, onSaved }: { initial: { title: st
       <div style={{ marginTop: 14 }}>
         <RichEditor value={body} onChange={setBody} maxLength={10000} rows={9} label="Message" mentions photos autoFocus={!!initial.title && !edit}
           placeholder={category === 'memories' ? 'A memory of the family, in your words or someone else’s. Sitting with a grandparent? Tap 🎤 Speak a memory and let them talk.' : category === 'recipes' ? 'Ingredients, then the steps. Tips from the elders welcome!\n\nRather talk? Use 🎤 below to speak in any language, or ✨ Help me write to polish your words.' : 'Share what you know, or ask the family…\n\nRather talk? Use 🎤 below to speak in any language — Tamil, Malayalam, Hindi or English — and it’s written in English for you. Or write roughly and tap ✨ Help me write to polish it.'} onSubmit={save} />
-        {category === 'memories' && <button type="button" className="pill small ghost" style={{ marginTop: 10 }} onClick={() => setSpeak(true)}>🎤 Speak a memory</button>}
+        {category === 'memories' && (PAID ? <button type="button" className="pill small ghost" style={{ marginTop: 10 }} onClick={() => setSpeak(true)}>🎤 Speak a memory</button> : <LockedNote what="Speaking instead of typing" className="pill small ghost" label="🎤 Speak a memory" />)}
       </div>
       {speak && <VoiceAnswer title="Speak a memory." onText={(x) => setBody((b) => (b.trim() ? b.trim() + '\n\n' : '') + x)} onClose={() => setSpeak(false)} />}
     </Sheet>
@@ -364,7 +366,7 @@ function ThreadView({ id }: { id: string }) {
       {t.locked ? <p className="emptyhint closednote">This conversation is closed for replies.</p> : (
         <div className="composer" ref={composer}>
           {replyTo && <div className="replyingto">Replying to <b>{name(replyTo.author_person, true)}</b>: {plain(replyTo.body).slice(0, 60)} <button className="x" aria-label="Cancel reply" onClick={() => setReplyTo(null)}>✕</button></div>}
-          {t.category === 'memories' && !amMinor && <button className="pill small" style={{ marginBottom: 8 }} onClick={() => setSpeak(true)}>🎤 Answer by speaking</button>}
+          {t.category === 'memories' && !amMinor && (PAID ? <button className="pill small" style={{ marginBottom: 8 }} onClick={() => setSpeak(true)}>🎤 Answer by speaking</button> : <LockedNote what="Speaking instead of typing" className="pill small" label="🎤 Answer by speaking" />)}
           <RichEditor value={reply} onChange={setReply} maxLength={5000} rows={3} compact mentions photos label="Write a reply" placeholder="Write a reply… Type @ to mention someone." onSubmit={send} />
           <div className="sendrow"><small className="hint">Ctrl/⌘ + Enter to send</small><button className="pill small" disabled={busy || !reply.trim()} onClick={send}>Send</button></div>
         </div>

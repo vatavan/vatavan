@@ -82,7 +82,7 @@ sends the header; jobs never query raw tables across families.
 - **Test family:** `shared-test.vatavan.com`. Sign-in email arrives (send-email hook), the login joined as the family's admin, and a photo upload landed in R2.
 - **Photos:** R2 bucket `vatavan-family-photos`, bound to the shared Worker (5 Dec 2026).
 - **Vatavan's function:** has `SHARED_SUPABASE_URL`, `SHARED_SERVICE_KEY` and `SHARED_STANDING_ROOT`, set by **Set up the shared platform** on every run (with the Worker's `STANDING_ROOT`). New families are made there in seconds once `SIGNUPS_PAUSED=off`.
-- **Plans** (project 0026): Free 2 GB · Family ₹999/yr 10 GB · Lifetime ₹9,999 once 10 GB · extra space ₹399/yr per 10 GB · pay-what-you-like support · vouchers (`insert into vouchers (code, percent, uses_left, expires_at, note) …` in the project database). Plan and photo space are written to the shared database by `syncPlan()` after every payment event. A lapsed Family goes back to Free; shared families never enter the trial closing path.
+- **Plans** (project 0026): Free 2 GB · Family ₹999/yr 10 GB · Lifetime ₹4,999 once 10 GB · extra space ₹399/yr per 10 GB · pay-what-you-like support · vouchers (`insert into vouchers (code, percent, uses_left, expires_at, note) …` in the project database). Plan and photo space are written to the shared database by `syncPlan()` after every payment event. A lapsed Family goes back to Free; shared families never enter the trial closing path.
 
 **Waiting:**
 - **Payments:** the new Razorpay account (IT and Software → SaaS). Until its keys are set, every plan page answers "Payments open in a few days".

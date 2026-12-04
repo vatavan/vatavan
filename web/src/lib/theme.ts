@@ -1,3 +1,4 @@
+import { PAID } from './site';
 import cfg from '../../../site.config.json';
 import { MODES, THEMES, type Mode, type Theme } from './types';
 
@@ -26,7 +27,8 @@ export function savedMode(): Mode {
 }
 /** chosen = this person picked it (Theme menu, or saved on their account); otherwise it's just the family's look */
 export function applyTheme(t: Theme, chosen = true) {
-  document.documentElement.dataset.theme = t;
+  // colour themes come with the Family plan (0067): a Free family's site keeps the Vatavan look
+  document.documentElement.dataset.theme = PAID ? t : 'vatavan';
   try { localStorage.setItem(KEY, t); if (chosen) localStorage.setItem(CHOSEN, '1'); } catch { /* storage off */ }
   syncBarColour();
 }

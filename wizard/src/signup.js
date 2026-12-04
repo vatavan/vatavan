@@ -169,7 +169,7 @@ export function termsPage(go) {
     h('p', { class: 'lead' }, 'These terms are an agreement between Vatavan, India, and the person who subscribes for their family (“you”, the family’s admin).'),
     card('The service.', h('p', {}, 'Vatavan is software as a service. We build, host and maintain a private website for your family at an address like sharma.vatavan.com: a family tree, profiles, a family calendar with reminders, and storage for your family’s photographs, stories and notes. Only the relatives you invite can sign in. We provide the software and hosting; we don’t create or review your family’s content.')),
     card('Your subscription.', ul(
-      h('span', {}, 'There are three plans: Free, Family (yearly) and Lifetime (paid once). They differ only in storage; every plan includes every feature. Current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '.'),
+      h('span', {}, 'There are three plans: Free, Family (yearly) and Lifetime (paid once). Free has the essentials; Family and Lifetime add features and storage, as listed on our pricing page. Current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '.'),
       'Every website starts on Free. Nothing is charged unless you choose to pay.',
       'On Free you may pay what you like to support Vatavan. It is a one-time payment and changes nothing on your website.',
       'Family and extra storage are paid yearly in Indian rupees through our payment partner, and renew automatically until you stop them; Lifetime is paid once. No GST is added while Vatavan isn’t registered for GST.',
