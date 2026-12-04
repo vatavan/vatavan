@@ -138,7 +138,7 @@ export async function familyStatus() {
   try {
     const r = await post('/family/status', { token: s.token }, { timeout: 8000 });
     // remember the family on this browser too (signed in somewhere new, or the site was moved to this sign-up), so Continue goes to it
-    if (r?.slug && !myFamily()) try { localStorage.setItem(FAMILY, JSON.stringify({ slug: r.slug, family_name: r.family_name, at: Date.now() })); } catch { /* private mode */ }
+    if (r?.slug && myFamily()?.slug !== r.slug) try { localStorage.setItem(FAMILY, JSON.stringify({ slug: r.slug, family_name: r.family_name, at: Date.now() })); } catch { /* private mode */ }
     return r;
   } catch { return { status: null }; }
 }

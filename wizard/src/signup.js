@@ -1,6 +1,6 @@
 // Sign-up before setup, and the privacy note for it.
 import { h, people } from './ui.js';
-import { signup, me, forget, API, myFamily, deleteFamilyCode, deleteFamily } from './api.js';
+import { signup, me, forget, API, myFamily, deleteFamilyCode, deleteFamily, familyStatus } from './api.js';
 import { TRADITIONS } from './landing.js';
 import { SIZE_CHOICES } from './plans.js';
 export const CONSENT = 'I agree that Vatavan keeps these details to build and run my family’s website and to contact me about it. I can delete them any time.';
@@ -198,8 +198,18 @@ export const peopleBand = () => people('people foot-people');
 
 /** The family's admin deletes the family's website: type the address, get a code by email, confirm. */
 function deleteFamilyCard() {
-  const fam = myFamily(), s = me();
-  if (!fam || !s?.token) return null;
+  const s = me();
+  if (!s?.token) return null;
+  // ask the backend which website this sign-up has now (its address may have changed; demo sites can't be deleted here)
+  const slot = h('div', {});
+  familyStatus().then((r) => {
+    if (!r?.slug || r.demo || ['deleted', 'cancelled'].includes(r.status)) return;
+    slot.replaceWith(familyCard({ slug: r.slug }, r.status === 'closing'));
+  });
+  return slot;
+}
+function familyCard(fam, closing) {
+  if (closing) return card('Delete your family’s website.', h('p', {}, `${fam.slug}.vatavan.com is being closed. We’re emailing the admin the family’s records, then the website is deleted.`));
   const say = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' });
   const addr = h('input', { autocomplete: 'off', spellcheck: 'false', placeholder: fam.slug, 'aria-label': 'Type your web address to confirm' });
   const code = h('input', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, placeholder: '6-digit code', 'aria-label': '6-digit code', hidden: true });
