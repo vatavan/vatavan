@@ -76,6 +76,8 @@ async function sendCode(email: string, name: string, code: string) {
       'If you didn’t ask for it, you can ignore this email: nothing happens without the code.'], code, codeNote: 'Works for 15 minutes' }, {}, 10_000);
 }
 const DAILY_SITES = Number(Deno.env.get('DAILY_SITES') || 20);
+// new sites are paused while Vatavan moves every family into one shared database (Dec 2026); set SIGNUPS_PAUSED=off to reopen
+const SIGNUPS_PAUSED = (Deno.env.get('SIGNUPS_PAUSED') || 'on') !== 'off';
 /** Start the build job now (GitHub workflow_dispatch), when a token for it is set; otherwise its 5-minute timer runs it. */
 async function wakeBuilder(inputs?: Record<string, string>) {
   const token = Deno.env.get('GITHUB_DISPATCH_TOKEN');
@@ -374,6 +376,11 @@ Deno.serve(async (req) => {
       const picked = text(b.community, 30);
       const community = /^[a-z_]{2,30}$/.test(picked) ? picked : su.community;
       if (community && !su.community) await db.from('signups').update({ community }).eq('id', su.id);
+      if (SIGNUPS_PAUSED) {
+        // keep what they asked for, so we can email them the moment the new Vatavan opens
+        await db.from('signups').update({ family_name: familyName }).eq('id', su.id);
+        return reply({ error: 'New family websites open again soon.', paused: true }, 503);
+      }
       const row = { signup_id: su.id, slug, family_name: familyName, community, admin_email: su.email,
         declaration_version: DECLARATION_VERSION, declaration: Object.fromEntries(DECLARATION_KEYS.map((k) => [k, true])) };
       // a cap per day, so nobody can fill our accounts with sites (each one is a real database)

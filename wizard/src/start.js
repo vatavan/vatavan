@@ -4,6 +4,8 @@ import { me, checkAddress, startFamily, myFamily, sendCode, confirmCode } from '
 import { TRADITIONS } from './landing.js';
 
 export const DOMAIN = 'vatavan.com';
+// new sites paused while every family moves into one shared database (Dec 2026); the function's SIGNUPS_PAUSED decides, this only sets the words
+export const PAUSED = true;
 const PROMISES = [
   ['own_family', 'I’m setting this up for my own family', 'Not for a business, an association or anyone else.'],
   ['relatives_only', 'I’ll only add my relatives', 'And only details I believe they’re happy to share. Each relative who joins decides who sees their details.'],
@@ -12,6 +14,15 @@ const PROMISES = [
   ['accept_terms', 'I agree to the Terms and the Privacy notice', null],
 ];
 const slugify = (s) => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/-{2,}/g, '-').slice(0, 30);
+
+// while new sites are paused (moving to one shared database): a calm "you're on the list"
+function waitlisted(f) {
+  return h('div', { class: 'card start' },
+    h('h2', { class: 'h2' }, 'You’re on the list.'),
+    h('p', {}, `We’re upgrading Vatavan so every family gets a faster website at a much lower price. We’ve kept your request for `, h('strong', {}, f.family_name.trim()),
+      `, and we’ll email ${me()?.email || 'you'} the moment new websites open again, in a few weeks.`),
+    h('p', { class: 'muted' }, 'Nothing to pay and nothing to do until then. Questions: ', h('a', { href: 'mailto:hello@vatavan.com' }, 'hello@vatavan.com'), '.'));
+}
 
 export function startPage(go) {
   const who = me();
@@ -37,7 +48,8 @@ export function startPage(go) {
   };
   const slugInput = h('input', { name: 'slug', value: f.slug, autocomplete: 'off', spellcheck: 'false', maxlength: 30, 'aria-describedby': 'addr-help',
     oninput: (e) => { const v = slugify(e.target.value); if (v !== e.target.value) e.target.value = v; f.slug = v; check(); } });
-  const btn = h('button', { class: 'btn big', type: 'submit' }, 'Build our family website');
+  const LABEL = PAUSED ? 'Keep our place' : 'Build our family website';
+  const btn = h('button', { class: 'btn big', type: 'submit' }, LABEL);
   const form = h('form', { class: 'card start', novalidate: true, onsubmit: async (e) => {
     e.preventDefault(); err.textContent = '';
     if (!f.family_name.trim()) { err.textContent = 'Please write your family’s name.'; return; }
@@ -50,8 +62,9 @@ export function startPage(go) {
       await startFamily({ slug: f.slug, family_name: f.family_name.trim(), community: f.community, declaration: f.ticks });
       go('ready');
     } catch (x) {
-      btn.disabled = false; btn.textContent = 'Build our family website';
+      btn.disabled = false; btn.textContent = LABEL;
       if (x.data?.verify) { askCode(); return; }
+      if (x.data?.paused) { form.replaceWith(waitlisted(f)); return; }
       err.textContent = x.message;
     }
   } },
@@ -109,6 +122,8 @@ export function startPage(go) {
       h('div', {},
         h('h1', { class: 'h2' }, `Let’s make your family’s website${who?.name ? ', ' + who.name.split(' ')[0] : ''}.`),
         h('p', { class: 'lead' }, 'Three quick things and we do the rest: the website, the database, emails, backups and updates. No technical accounts, nothing to install.'),
+        PAUSED ? h('div', { class: 'card t-marigold' }, h('p', {}, h('strong', {}, 'New websites open again in a few weeks. '),
+          'We’re upgrading Vatavan so every family gets a faster website at a much lower price. Fill this in now and we’ll keep your place and email you the moment it opens.')) : null,
         form, codeBox),
       h('aside', { class: 'aside' },
         h('div', { class: 'card t-marigold' }, h('h3', {}, 'What happens next.'),
