@@ -9,6 +9,7 @@ const day = (d) => new Date(d).toLocaleDateString('en-IN', { weekday: 'short', d
 /** status → plain words */
 export function planLine(r, now = Date.now()) {
   if (!r?.status) return { plan: 'No website yet', detail: 'Set up your family to start a 14-day free trial.' };
+  if (r.demo) return { plan: 'Demo site', detail: 'Never expires. No plan needed.' };
   const ends = r.trial_ends_at ? new Date(r.trial_ends_at).getTime() : null;
   if (['active', 'cancelling', 'past_due'].includes(r.subscription) && isPaidPlan(r.plan)) {
     const name = `${planName(r.plan)} plan`;

@@ -65,6 +65,7 @@ import { planLine } from '../wizard/src/profile.js';
 test('the profile menu says where the plan stands, in plain words', () => {
   const now = new Date('2026-12-03T10:00:00+05:30').getTime();
   assert.equal(planLine(null, now).plan, 'No website yet');
+  assert.deepEqual(planLine({ status: 'ready', demo: true, trial_ends_at: '2020-01-01' }, now), { plan: 'Demo site', detail: 'Never expires. No plan needed.' });
   assert.equal(planLine({ status: 'queued' }, now).plan, 'Free trial');
   const live = planLine({ status: 'ready', trial_ends_at: '2026-12-10T10:00:00+05:30' }, now);
   assert.equal(live.plan, 'Free trial'); assert.match(live.detail, /^7 days left, until Thu, 10 Dec/);
