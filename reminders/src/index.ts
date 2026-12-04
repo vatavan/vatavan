@@ -26,6 +26,7 @@ import { exportRun } from './export';
 import { families, familyForHost, fillPage, isShared, siteFor, slotOf, type FamilyRow, type SharedEnv } from './shared';
 import { withFamily } from './site';
 import { sendEmailHook, type HookEnv } from './hook';
+import { photos, type R2Like } from './photos';
 import { getStanding, isPaused, pausedResponse, standing } from './standing';
 import { proxyToken, serverHeaders } from './keys';
 import { emailReady } from './mail';
@@ -50,6 +51,8 @@ import { layout } from './brand';
 export interface Env extends LimitEnv, SharedEnv, HookEnv {
   /** shared Worker: the built website (Workers static assets) */
   ASSETS?: { fetch(req: Request): Promise<Response> };
+  /** shared Worker: photo files (Cloudflare R2), <family_id>/<path> */
+  PHOTOS?: R2Like;
   /** hosted sites: Vatavan's address (shared sign-in, plan standing) */
   AUTH_BROKER?: string;
   /** hosted sites: this site's own key for asking Vatavan how its plan stands (made by the build, a Worker secret) */
@@ -329,6 +332,15 @@ export function cronsDue(t: Date): string[] {
 const same = (a: string, b: string) => a.length === b.length && [...a].reduce((x, c, i) => x | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
 
 interface Work { family_id: string; push: number; emails: number }
+/** Files the database removed (a declined child's photo): delete them from R2 too (one family, inside withFamily). */
+async function purgePhotos(env: Env): Promise<string[]> {
+  if (!env.PHOTOS || !S.ID) return [];
+  const due = await rpc<{ id: number; path: string }[]>(env, 'photo_purge_due');
+  if (!due.length) return [];
+  await env.PHOTOS.delete(due.map((d) => `${S.ID}/${d.path}`));
+  await rpc(env, 'photo_purge_done', { ids: due.map((d) => d.id) });
+  return [`photos: ${due.length} removed`];
+}
 /**
  * The shared Worker's jobs, from one every-minute trigger. Only families with something waiting are visited; the
  * 7 am run is spread over the hour after it (each family in its own minute, slotOf), so 1,000 families never run at once.
@@ -349,7 +361,7 @@ export async function sharedSchedule(t: Date, env: Env): Promise<string[]> {
       const row = byId.get(w.family_id); if (!row) continue;
       log.push(...await as(row, async () => {
         await loadBorders(env);
-        return (await Promise.all([sendWelcomes(env).catch((e) => [`welcome failed: ${e}`]), sendJoinNotices(env).catch((e) => [`join notices failed: ${e}`]),
+        return (await Promise.all([purgePhotos(env).catch((e) => [`photo purge failed: ${e}`]), sendWelcomes(env).catch((e) => [`welcome failed: ${e}`]), sendJoinNotices(env).catch((e) => [`join notices failed: ${e}`]),
           sendMentions(env).catch((e) => [`mentions failed: ${e}`]), sendNews(env).catch((e) => [`news failed: ${e}`])])).flat().map((x) => `${row.slug}: ${x}`);
       }));
     }
@@ -424,6 +436,7 @@ async function apiHandle(req: Request, env: Env, ctx?: ExecutionContext, family?
   const u = new URL(req.url);
   if (u.pathname.startsWith('/oauth/')) return oauth(req, env);
   if (u.pathname.startsWith('/ai/')) return ai(req, env);
+  if (family && u.pathname.startsWith('/photos/')) return photos(req, env, u.pathname);
   if (!family && u.pathname === '/standing') return standing(req, env);
   if (!family && u.pathname === '/export/run' && req.method === 'POST') return exportRun(req, env);
   const stopped = await checkApi(req, env);
