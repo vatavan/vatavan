@@ -4837,6 +4837,8 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'family_owner') then create role family_owner nologin noinherit; end if;
 end $$;
 alter role family_owner nobypassrls;
+-- on Supabase the migrating role isn't a superuser: it must be able to act as family_owner to hand functions over
+grant family_owner to current_user;
 grant usage, create on schema public to family_owner;
 grant usage, create on schema private to family_owner;
 grant usage on schema auth to family_owner;
