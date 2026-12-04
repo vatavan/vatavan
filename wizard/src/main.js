@@ -157,11 +157,11 @@ function render() {
           h('div', {}, h('p', {}, 'Policies'), h('ul', {},
             h('li', {}, h('a', { href: '/privacy.html' }, 'Privacy')), h('li', {}, h('a', { href: '/terms.html' }, 'Terms')),
             h('li', {}, h('a', { href: '/refunds.html' }, 'Cancellation and refunds')), h('li', {}, h('a', { href: 'mailto:security@vatavan.com' }, 'Report a security problem')))),
-          h('div', {}, h('p', {}, 'Bengaluru'), h('ul', {},
+          h('div', {}, h('p', {}, 'India'), h('ul', {},
             h('li', {}, h('a', { href: 'mailto:hello@vatavan.com' }, 'hello@vatavan.com')),
             wizard ? h('li', {}, h('button', { class: 'link light', onclick: () => { if (confirm('Forget your settings and ticks on this computer?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Clear my settings on this computer')) : null)))),
       h('div', { class: 'cfoot-word', 'aria-hidden': 'true' }, 'Vatavan'),
-      h('div', { class: 'cfoot-bottom' }, h('span', {}, `© ${new Date().getFullYear()} Vatavan`), h('span', {}, 'Made under a banyan in Bengaluru.'))),
+      h('div', { class: 'cfoot-bottom' }, h('span', {}, `© ${new Date().getFullYear()} Vatavan`), h('span', {}, 'Made under a banyan in India.'))),
   ].filter(Boolean));
   toast = ''; signinNotice = '';
   document.title = page === '' ? 'Vatavan · A home online for your whole family' : `${PAGES.find((p) => p.id === page)?.title || OTHER[page]} · Vatavan`;
