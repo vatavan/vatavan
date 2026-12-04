@@ -3,6 +3,7 @@
 import { h, download } from './ui.js';
 import { admin } from './api.js';
 import { TRADITIONS } from './landing.js';
+import { COSTS, siteCost } from './costs.js';
 
 const NAME = Object.fromEntries(TRADITIONS.map(([id, n]) => [id, n]));
 const STEPS = [['signed', 'Signed up'], ['sheet_checked', 'Checked their family sheet'], ['settings_saved', 'Saved their settings'],
@@ -59,10 +60,8 @@ const STATUS = { queued: ['In the queue', 'wait'], provisioning: ['Building', 'b
 const when = (d) => d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–');
 const BUILD_STEPS = 13;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** One family's site as a card: name, address, state, traditions (choose them here when the sign-up didn't), timings. */
-function familyCard(r, i, { key, refresh, compute }) {
+const rupees = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+function familyCard(r, i, { key, refresh, compute, live }) {
   const [label, tone] = STATUS[r.status] || [r.status, 'wait'];
   const stuck = r.status === 'failed' || (r.status === 'provisioning' && r.attempts >= 3);
   const say = h('small', { class: 'fsay', role: 'status', 'aria-live': 'polite' });
@@ -92,6 +91,12 @@ function familyCard(r, i, { key, refresh, compute }) {
       h('div', {}, h('dt', {}, 'Asked'), h('dd', {}, when(r.created_at))),
       h('div', {}, h('dt', {}, r.status === 'queued' ? 'Promised' : 'Ready in'), h('dd', {}, r.status === 'queued' && r.eta_at ? when(r.eta_at) : r.minutes != null ? `${r.minutes} min` : '–')),
       h('div', {}, h('dt', {}, 'Build compute'), h('dd', {}, (() => { const c = compute?.by_family?.[r.slug]; return c ? `${c.minutes} min · ${c.builds} build${c.builds === 1 ? '' : 's'}` : '–'; })())),
+      h('div', { class: 'wide' }, h('dt', {}, 'Cost to Vatavan (estimate)'), h('dd', {}, (() => {
+        if (['cancelled', 'deleted'].includes(r.status)) return '–';
+        const c = siteCost(r, live);
+        return h('details', { class: 'cost' }, h('summary', {}, `${rupees(c.toDate)} so far · ${rupees(c.month)} a month`),
+          h('ul', {}, c.parts.map(([what, v]) => h('li', {}, h('span', {}, what), h('b', {}, v ? rupees(v) + '/mo' : 'free')))));
+      })())),
       h('div', {}, h('dt', {}, 'Plan'), h('dd', {}, r.demo ? 'Demo · never expires' : r.subscription === 'active' ? (r.plan || 'Paid') : r.trial_ends_at ? `Trial to ${fmt(r.trial_ends_at)}` : '–'))),
     h('footer', {}, say, stuck ? again : null));
 }
@@ -103,11 +108,13 @@ function intake(hs, ctx) {
   const steps = [['Opened vatavan.com', f.visits], ['Opened the sign-up page', f.signup_views], ['Signed up', f.signups], ['Asked for a family site', f.requests], ['Site ready', f.ready]];
   const days = (hs.intake_by_day || []);
   const all = hs.recent || [];
+  const live = all.filter((r) => ['ready', 'queued', 'provisioning', 'paused'].includes(r.status)).length;
+  const monthly = live ? (COSTS.perSiteUsd * live + COSTS.sharedUsd) * COSTS.usdInr : COSTS.sharedUsd * COSTS.usdInr;
   const list = h('div', { class: 'fgrid' });
   const paint = (q = '') => {
     const want = q.trim().toLowerCase();
     const rows = all.filter((r) => !want || [r.family_name, r.slug, NAME[r.community], STATUS[r.status]?.[0]].some((x) => String(x || '').toLowerCase().includes(want)));
-    list.replaceChildren(...(rows.length ? rows.map((r, i) => familyCard(r, i, { ...ctx, compute: hs.compute })) : [h('p', { class: 'muted' }, all.length ? 'No family matches that.' : 'No family has asked for a site yet.')]));
+    list.replaceChildren(...(rows.length ? rows.map((r, i) => familyCard(r, i, { ...ctx, compute: hs.compute, live })) : [h('p', { class: 'muted' }, all.length ? 'No family matches that.' : 'No family has asked for a site yet.')]));
   };
   paint();
   return h('div', { class: 'intake' },
@@ -118,7 +125,8 @@ function intake(hs, ctx) {
       tile(tr.active || 0, 'free trials running', 5), tile(tr.ending3 || 0, 'trials ending soon', 6), tile(tr.paid || 0, 'paying families', 7)),
     h('div', { class: 'card rise', style: '--i:3' },
       h('div', { class: 'row spread' }, h('h3', {}, `Family sites`, h('span', { class: 'count' }, String(all.length))),
-        hs.compute ? h('span', { class: 'compute', title: 'GitHub Actions build time, every attempt counted. Free on a public repository.' }, `Build compute, all sites: ${hs.compute.minutes} min over ${hs.compute.builds} builds`) : null,
+        h('span', { class: 'compute', title: 'Estimate: Supabase databases and plan, domain; Cloudflare, Resend and GitHub builds are free today.' }, `Running cost about ${rupees(monthly)} a month for ${live} site${live === 1 ? '' : 's'}`,
+          hs.compute ? ` · builds ${hs.compute.minutes} min (free)` : ''),
         all.length > 3 ? h('input', { type: 'search', class: 'fsearch', placeholder: 'Find a family, address or tradition', 'aria-label': 'Find a family', oninput: (e) => paint(e.target.value) }) : null),
       list),
     h('div', { class: 'grid2' },

@@ -85,3 +85,13 @@ test('the billing page knows where the plan stands', () => {
   assert.equal(line.plan, 'Clan yearly plan'); assert.match(line.detail, /First payment Thu, 10 Dec/);
   assert.equal(planLine({ status: 'ready', subscription: 'active', plan: 'small_monthly' }, now).plan, 'Small monthly plan');
 });
+
+test('admin cost estimate: each site pays its database and a share of the common costs', async () => {
+  const { siteCost, COSTS } = await import('../wizard/src/costs.js');
+  const now = Date.parse('2026-12-31T00:00:00Z');
+  const one = siteCost({ created_at: '2026-12-01T00:00:00Z' }, 1, now), two = siteCost({ created_at: '2026-12-01T00:00:00Z' }, 2, now);
+  assert.equal(Math.round(one.month), Math.round((COSTS.perSiteUsd + COSTS.sharedUsd) * COSTS.usdInr));
+  assert.ok(two.month < one.month);
+  assert.ok(one.toDate > 0.9 * one.month && one.toDate < one.month);
+  assert.ok(one.parts.some(([, v]) => v === 0));
+});

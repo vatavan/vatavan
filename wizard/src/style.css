@@ -541,3 +541,9 @@ code { background: var(--cream2); }
 .admin .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 760px) { .admin .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .compute { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink2); }
+.fcard dl .wide { grid-column: 1 / -1; }
+.cost summary { cursor: pointer; list-style: none; } .cost summary::-webkit-details-marker { display: none; }
+.cost summary::after { content: ' ▾'; color: var(--ink3); font-size: 12px; } .cost[open] summary::after { content: ' ▴'; }
+.cost ul { list-style: none; margin: 8px 0 0; padding: 8px 10px; background: var(--cream); border-radius: 12px; display: grid; gap: 4px; font-size: 13px; animation: riseIn .3s ease both; }
+.cost li { display: flex; justify-content: space-between; gap: 10px; } .cost li b { font-weight: 650; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .cost ul { animation: none; } }
