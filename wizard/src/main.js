@@ -11,7 +11,7 @@ import { readSheetFile } from './read.js';
 import { buildPreview, fullName } from './tree.js';
 import { accountSteps, oneClickSteps } from './steps.js';
 import { picture } from './pictures.js';
-import { h, download, copy, logo, people } from './ui.js';
+import { h, download, copy, logo } from './ui.js';
 import { signedUp, me, step, view, retryPending, myFamily, signedIn, signOut, familyStatus } from './api.js';
 import { startPage } from './start.js';
 import { readyPage } from './progress.js';
@@ -148,15 +148,20 @@ function render() {
           h('span', { class: 'n' }, stepMark(p.id) ? '✓' : p.n), p.title)))) : null,
     toast ? h('p', { class: 'toast', role: 'status' }, toast) : null,
     home ? h('div', { class: 'homebox' }, body) : h('main', {}, body),   // the front page has its own <main>
-    home ? null : h('footer', {},
-      people('people foot-people'),
-      h('div', { class: 'footin' },
-        logo(true, 'foot-logo'),
-        h('p', {}, 'Vatavan builds and hosts a private website for every Indian family. Your family’s details are seen only by your family.'),
-        h('p', { class: 'footlinks' },
-          h('a', { href: '/about.html' }, 'About'), ' · ', h('a', { href: '/pricing.html' }, 'Pricing'), ' · ', h('a', { href: '/contact.html' }, 'Contact'), ' · ',
-          h('a', { href: '/privacy.html' }, 'Privacy'), ' · ', h('a', { href: '/terms.html' }, 'Terms'), ' · ', h('a', { href: '/refunds.html' }, 'Cancellation and refunds'), ' · ', h('a', { href: 'mailto:security@vatavan.com' }, 'Report a security problem'),
-          wizard ? [' · ', h('button', { class: 'link light', onclick: () => { if (confirm('Forget your settings and ticks on this computer?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Clear my settings on this computer')] : null))),
+    home ? null : h('footer', { class: 'cfoot' },
+      h('div', { class: 'cfoot-in' },
+        h('p', { class: 'cfoot-blurb' }, 'Vatavan builds and hosts a private website for every Indian family. Your family’s details are seen only by your family.'),
+        h('div', { class: 'cfoot-cols' },
+          h('div', {}, h('p', {}, 'Vatavan'), h('ul', {},
+            h('li', {}, h('a', { href: '/about.html' }, 'About')), h('li', {}, h('a', { href: '/pricing.html' }, 'Pricing')), h('li', {}, h('a', { href: '/contact.html' }, 'Contact')))),
+          h('div', {}, h('p', {}, 'Policies'), h('ul', {},
+            h('li', {}, h('a', { href: '/privacy.html' }, 'Privacy')), h('li', {}, h('a', { href: '/terms.html' }, 'Terms')),
+            h('li', {}, h('a', { href: '/refunds.html' }, 'Cancellation and refunds')), h('li', {}, h('a', { href: 'mailto:security@vatavan.com' }, 'Report a security problem')))),
+          h('div', {}, h('p', {}, 'Bengaluru'), h('ul', {},
+            h('li', {}, h('a', { href: 'mailto:hello@vatavan.com' }, 'hello@vatavan.com')),
+            wizard ? h('li', {}, h('button', { class: 'link light', onclick: () => { if (confirm('Forget your settings and ticks on this computer?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Clear my settings on this computer')) : null)))),
+      h('div', { class: 'cfoot-word', 'aria-hidden': 'true' }, 'Vatavan'),
+      h('div', { class: 'cfoot-bottom' }, h('span', {}, `© ${new Date().getFullYear()} Vatavan`), h('span', {}, 'Made under a banyan in Bengaluru.'))),
   ].filter(Boolean));
   toast = ''; signinNotice = '';
   document.title = page === '' ? 'Vatavan · A home online for your whole family' : `${PAGES.find((p) => p.id === page)?.title || OTHER[page]} · Vatavan`;
@@ -283,7 +288,7 @@ function settingsPage() {
         field('adminName', 'Your full name', 'Relatives see it on the family\'s emails'),
         field('adminShort', 'What the family calls you', 'e.g. Ravi Mama'),
         field('adminPhone', 'Your mobile', 'With country code, e.g. +91 98450 12345', { type: 'tel' }),
-        field('adminWhatsapp', 'WhatsApp number', 'If different', { type: 'tel' })),
+        field('adminWhatsapp', 'Phone for reminders', 'If different', { type: 'tel' })),
       h('fieldset', {}, h('legend', {}, 'From the Accounts step'),
         field('supabaseUrl', 'Supabase Project URL', 'https://xxxx.supabase.co'),
         field('publishableKey', 'Supabase publishable key', 'Starts sb_publishable_. Never the secret key.'),

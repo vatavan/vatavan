@@ -129,7 +129,7 @@ export function accountSteps(cfg) {
     why: 'Start with one or two people per branch.',
     items: [
       'Make one or two relatives from each branch stewards (Admin → Members & roles). They add relatives and approve who joins.',
-      { text: 'Share this link in the family WhatsApp groups', copy: `${site}/#/join` },
+      { text: 'Send this link to your family', copy: `${site}/#/join` },
       'For elders: open their profile → Set this up for… makes a QR code with large text.',
     ],
   });

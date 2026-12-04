@@ -105,7 +105,7 @@ export function billingPage(go) {
     draw();
     box.replaceChildren(...[
       h('p', { class: 'lead' }, st.kind === 'trial' ? `${r.family_name}’s free trial runs until ${day(st.trialEnds)}. Choose a plan now or any time before then.` : `${r.family_name}’s free trial has ended. Choose a plan to keep the website open for the family.`),
-      h('p', {}, 'Every plan has everything: the tree, Talk, photos, messages, the calendar and reminders. One person pays; everyone in the family joins free. The plan follows how many living people are in your tree; ancestors don’t count.'),
+      h('p', {}, 'Every plan has everything: the family tree, records, photographs, stories, the calendar and reminders. One person pays; everyone in the family joins free. The plan follows how many living people are in your tree; ancestors don’t count.'),
       left > 0 ? h('p', { class: 'founding' }, `Founding family prices: ${left} of ${FOUNDING_PLACES} places left. Your price stays the same for 2 years.`)
         : h('p', { class: 'founding bad' }, `All ${FOUNDING_PLACES} founding places are taken. Write to hello@vatavan.com and we’ll keep your website open while we open more.`),
       seg, cards,

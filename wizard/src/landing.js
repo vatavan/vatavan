@@ -33,7 +33,7 @@ export function landingPage(go) {
   import('./canopy/front.tsx').then((m) => {
     if (!box.isConnected) return;
     front = m;
-    m.mount(box, { start, cta, traditions: TRADITIONS, borders: BORDERS });
+    m.mount(box, { start, choose: (size) => go('billing?size=' + size), member: !!(signedUp() && myFamily()), cta, traditions: TRADITIONS, borders: BORDERS });
   }).catch(() => { /* the plain welcome stays */ });
   return box;
 }

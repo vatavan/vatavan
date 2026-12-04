@@ -81,7 +81,7 @@ export function readyPage(go) {
     h('ol', {},
       h('li', {}, 'Sign in and check your own details.'),
       h('li', {}, 'Add your family, or upload our ', h('a', { href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Excel sheet'), '.'),
-      h('li', {}, 'Invite two or three close relatives, then share the link in your family’s WhatsApp group.')));
+      h('li', {}, 'Invite two or three close relatives, then send the link to the rest of the family.')));
   let last = null, timer = null;
   const draw = () => {
     const v = progressView(last);

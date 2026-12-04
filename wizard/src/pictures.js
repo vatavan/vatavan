@@ -14,7 +14,7 @@ export const PICTURES = {
   pages: { url: 'dash.cloudflare.com', brand: '#f38020', nav: ['Account home', 'Domains', 'Workers & Pages', 'Email Routing'], on: 2, title: 'Workers & Pages · Pages', button: 'Connect to Git' },
   email: { url: 'resend.com', brand: '#111111', nav: ['Emails', 'Domains', 'API Keys', 'Settings'], on: 1, title: 'Domains', button: '+ Add domain' },
   signin: { url: '%SITE%', brand: '#c84a22', nav: [], title: 'Sign in', button: 'Continue with Google', sub: 'or enter your Gmail and open the link in the email' },
-  family: { url: '%SITE%/#/admin', brand: '#c84a22', nav: ['Home', 'Family tree', 'Talk', 'Admin'], on: 3, title: 'Admin · Members & roles', button: 'Members & roles', sub: 'choose Steward for one or two people per branch' },
+  family: { url: '%SITE%/#/admin', brand: '#c84a22', nav: ['Home', 'Family tree', 'Calendar', 'Admin'], on: 3, title: 'Admin · Members & roles', button: 'Members & roles', sub: 'choose Steward for one or two people per branch' },
   extras: { url: 'github.com/…/settings/secrets/actions', brand: '#24292f', nav: ['General', 'Secrets and variables', 'Actions', 'Pages'], on: 1, title: 'Actions secrets', button: 'New repository secret', sub: 'add SUPABASE_DB_URL, SUPABASE_SERVICE_KEY, BACKUP_PASSPHRASE' },
   keys: { url: 'github.com/…/settings/secrets/actions', brand: '#24292f', nav: ['General', 'Secrets and variables', 'Actions', 'Pages'], on: 1, title: 'Actions secrets', button: 'New repository secret', sub: 'Name · Secret · Add secret' },
   run: { url: 'github.com/…/actions', brand: '#24292f', nav: ['All workflows', 'Set up my site', 'Deploy my site', 'backup'], on: 1, title: 'Set up my site', button: 'Run workflow', sub: 'Run workflow (green)' },

@@ -417,3 +417,35 @@
 .ovs-trad-borders figcaption{font-size:13px;color:var(--ovs-ink2);margin-top:6px}
 .ovs-plan-price{font-size:clamp(32px,2.7vw,44px)}
 @media (max-width:1180px){.ovs-plan-price{font-size:clamp(34px,5vw,48px)}}
+
+/* quieter type (Dec 2026): lighter display weights, a little less tight, slightly smaller */
+.ovs-h1{font-weight:300;letter-spacing:-.03em;font-size:clamp(36px,4.4vw,72px)}
+.ovs-h2{font-weight:300;letter-spacing:-.03em;font-size:clamp(30px,3.8vw,56px)}
+.ovs-man{font-weight:300;letter-spacing:-.025em;font-size:clamp(24px,3.3vw,48px)}
+.ovs-stat dd,.ovs-plan-price,.ovs-step h3,.ovs-fin-h,.ovs-svc-t{font-weight:300;letter-spacing:-.03em}
+.ovs-svc-t{font-size:clamp(22px,2.7vw,38px)}
+.ovs-step h3{font-size:clamp(28px,3vw,44px)}
+.ovs-fin-h{font-size:clamp(36px,5vw,80px)}
+.ovs-acc-item h3 button{font-weight:400}
+.ovs-news-blurb,.ovs-fin-copy>p{font-weight:400}
+.ovs-links a,.ovs-status,.ovs-kicker,.ovs-seg button{font-weight:400}
+.ovs-plan-name,.ovs-kicker-n{font-weight:500}
+.ovs-wordmark{font-weight:500}
+.ovs-btn{font-weight:500}
+/* plans: nothing may push a card wider than its column, and no tilt */
+.ovs-plans{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1180px){.ovs-plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.ovs-plans{grid-template-columns:minmax(0,1fr)}}
+.ovs-plan,.ovs-plan-in{min-width:0}
+.ovs-plan-in{padding:28px 24px}
+.ovs-plan-name{gap:10px;flex-wrap:wrap}
+.ovs-plan-name span{white-space:nowrap}
+.ovs-plan-price{flex-wrap:wrap;row-gap:2px}
+.ovs-plan .ovs-btn{white-space:nowrap;padding:0 16px}
+.ovs-plan-ring{display:none}
+.ovs-plan[data-featured] .ovs-plan-in{margin:0}
+/* the logo always sits on a soft cream pill, so it reads over the trees and the sky */
+.ovs-brand{background:rgba(255,253,248,.9);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);padding:8px 16px;border-radius:999px;box-shadow:0 1px 2px rgba(16,21,13,.08),0 6px 20px rgba(16,21,13,.08);pointer-events:auto}
+.ovs-brandlogo{height:38px}
+.ovs-root[data-scheme="dark"] .ovs-brand{background:rgba(25,21,16,.85)}
+@media (max-width:640px){.ovs-brandlogo{height:32px}.ovs-brand{padding:6px 12px}}

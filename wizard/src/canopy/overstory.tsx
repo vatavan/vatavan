@@ -2280,13 +2280,11 @@ export default function OverstoryStudioLanding({
                       data-featured={p.featured ? "" : undefined}
                       data-rv
                       onPointerMove={(e) => {
-                        if (still || e.pointerType !== "mouse") return
+                        // a soft light follows the pointer (no tilt)
                         const b = e.currentTarget.getBoundingClientRect()
-                        gsap.to(e.currentTarget, { rotateY: ((e.clientX - b.left) / b.width - 0.5) * 7, rotateX: -((e.clientY - b.top) / b.height - 0.5) * 7, duration: 0.5, ease: "power3.out", transformPerspective: 900 })
                         e.currentTarget.style.setProperty("--mx", e.clientX - b.left + "px")
                         e.currentTarget.style.setProperty("--my", e.clientY - b.top + "px")
                       }}
-                      onPointerLeave={(e) => gsap.to(e.currentTarget, { rotateY: 0, rotateX: 0, duration: 0.9, ease: "elastic.out(1,0.5)" })}
                     >
                       {p.featured ? <span className="ovs-plan-ring" aria-hidden="true" /> : null}
                       <div className="ovs-plan-in">
