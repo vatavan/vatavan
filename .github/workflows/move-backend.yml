@@ -1,0 +1,54 @@
+name: Move Vatavan's backend into the shared database
+# One-time move (Dec 2026): Vatavan's own tables (sign-ups, families, plans, payments) go from their separate Supabase
+# project into the shared project's `vatavan` schema, so Vatavan runs one database. Then the sign-up function is deployed
+# there with fresh secrets, and api.vatavan.com is pointed at it. Prints counts only.
+on:
+  workflow_dispatch:
+    inputs:
+      force: { description: 'Empty the vatavan schema and copy again', type: boolean, default: false }
+permissions: { contents: read }
+concurrency: move-backend
+jobs:
+  move:
+    if: github.repository == 'vatavan/vatavan'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+      TO: vxnzwoymzieyroduonnn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - name: Copy the tables and rows
+        env: { FORCE: "${{ inputs.force && '1' || '' }}" }
+        run: node scripts/move-backend.mjs
+      - name: Fresh secrets for the sign-up function, then deploy it
+        run: |
+          set -euo pipefail
+          SIGNUP_KEY=$(openssl rand -base64 48 | tr -d '\n/+=' | cut -c1-48); echo "::add-mask::$SIGNUP_KEY"
+          echo "SIGNUP_KEY=$SIGNUP_KEY" >> "$GITHUB_ENV"
+          domain=$(curl -sS -H "Authorization: Bearer $RESEND_API_KEY" https://api.resend.com/domains | jq -r '.data[] | select(.name=="mail.vatavan.com") | .id')
+          [ -n "$domain" ] || { echo "mail.vatavan.com isn't in Resend"; exit 1; }
+          key=$(curl -sS -X POST -H "Authorization: Bearer $RESEND_API_KEY" -H 'content-type: application/json' https://api.resend.com/api-keys \
+            -d "{\"name\":\"vatavan-signup-codes\",\"permission\":\"sending_access\",\"domain_id\":\"$domain\"}" | jq -r .token)
+          [ -n "$key" ] && [ "$key" != null ] || { echo "Resend didn't make a key"; exit 1; }
+          echo "::add-mask::$key"
+          body=$(jq -nc --arg s "$SIGNUP_KEY" --arg r "$key" --arg d "${DISPATCH_TOKEN:-}" \
+            '[{name:"SIGNUP_KEY",value:$s},{name:"RESEND_KEY",value:$r}] + (if $d == "" then [] else [{name:"GITHUB_DISPATCH_TOKEN",value:$d}] end)')
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$TO/secrets" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'content-type: application/json' -d "$body")
+          echo "Function secrets saved: HTTP $code"; [ "$code" = 200 ] || [ "$code" = 201 ]
+          cd project && supabase functions deploy vatavan --remote=$TO --no-verify-jwt --use-api --yes
+      - name: Point api.vatavan.com at it (same new key on both sides)
+        working-directory: project/api
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          printf '%s' "$SIGNUP_KEY" | npx wrangler secret put SIGNUP_KEY
+          npx wrangler deploy
