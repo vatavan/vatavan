@@ -56,9 +56,15 @@ ok('API keys ready');
 // ---- 3 · Cloudflare: R2 bucket, wildcard name, Worker ---------------------------------------------------------
 const acct = env.CLOUDFLARE_ACCOUNT_ID;
 const BUCKET = 'vatavan-family-photos';
-const buckets = await cf('GET', `/accounts/${acct}/r2/buckets`).catch((e) => { throw new Error('R2: ' + e.message + ' (the Cloudflare token needs "Workers R2 Storage: Edit")'); });
-if (!(buckets?.buckets || []).some((b) => b.name === BUCKET)) await cf('POST', `/accounts/${acct}/r2/buckets`, { name: BUCKET, locationHint: 'apac' });
-ok(`Photo storage: ${BUCKET}`);
+let r2 = true;
+try {
+  const buckets = await cf('GET', `/accounts/${acct}/r2/buckets`);
+  if (!(buckets?.buckets || []).some((b) => b.name === BUCKET)) await cf('POST', `/accounts/${acct}/r2/buckets`, { name: BUCKET, locationHint: 'apac' });
+  ok(`Photo storage: ${BUCKET}`);
+} catch (e) {
+  r2 = false;   // deploy without photos for now; add "Workers R2 Storage: Edit" to the Cloudflare token and run again
+  console.log(`::warning::Photo storage (R2) not set up: ${String(e.message).slice(0, 160)}. Give the Cloudflare token "Workers R2 Storage: Edit" and run this again.`);
+}
 const zones = await cf('GET', `/zones?name=${DOMAIN}`);
 const zone = zones?.[0]?.id; if (!zone) throw new Error('No Cloudflare zone for ' + DOMAIN);
 const recs = await cf('GET', `/zones/${zone}/dns_records?name=*.${DOMAIN}`);
@@ -108,12 +114,15 @@ let toml = readFileSync('reminders/wrangler.shared.toml', 'utf8')
   .replace(/^VAPID_PUBLIC = ".*"$/m, `VAPID_PUBLIC = "${shared.vapidPublicKey}"`)
   .replace(/^BROKER_PUBLIC_KEY = ".*"$/m, `BROKER_PUBLIC_KEY = "${brokerKey.trim()}"`);
 writeFileSync('reminders/wrangler.shared.toml', toml);
+// without R2 yet: deploy from a copy that leaves the photo binding out (the committed file keeps it)
+const deployToml = r2 ? 'wrangler.shared.toml' : 'wrangler.shared.nophotos.toml';
+if (!r2) writeFileSync('reminders/wrangler.shared.nophotos.toml', toml.replace(/\n# photo files[\s\S]*?bucket_name = "[^"]+"\n/, '\n'));
 const wenv = { ...env, CLOUDFLARE_API_TOKEN: env.CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID: acct };
-execFileSync('npx', ['wrangler', 'deploy', '-c', 'wrangler.shared.toml'], { cwd: 'reminders', stdio: 'inherit', env: wenv });
+execFileSync('npx', ['wrangler', 'deploy', '-c', deployToml], { cwd: 'reminders', stdio: 'inherit', env: wenv });
 const secrets = { SUPABASE_SERVICE_KEY: secret, RESEND_API_KEY: sendKey, SEND_EMAIL_HOOK_SECRET: hookSecret, ...(vapidPrivate ? { VAPID_PRIVATE: vapidPrivate } : {}),
   ...(env.STANDING_ROOT ? { STANDING_ROOT: env.STANDING_ROOT } : {}) };
 writeFileSync('/tmp/shared-secrets.json', JSON.stringify(secrets));
-execFileSync('npx', ['wrangler', 'secret', 'bulk', '/tmp/shared-secrets.json', '-c', 'wrangler.shared.toml'], { cwd: 'reminders', stdio: 'inherit', env: wenv });
+execFileSync('npx', ['wrangler', 'secret', 'bulk', '/tmp/shared-secrets.json', '-c', deployToml], { cwd: 'reminders', stdio: 'inherit', env: wenv });
 writeFileSync('/tmp/shared-secrets.json', '{}');
 ok('Website and Worker deployed');
 

@@ -78,6 +78,8 @@ async function sendCode(email: string, name: string, code: string) {
 const DAILY_SITES = Number(Deno.env.get('DAILY_SITES') || 20);
 // new sites are paused while Vatavan moves every family into one shared database (Dec 2026); set SIGNUPS_PAUSED=off to reopen
 const SIGNUPS_PAUSED = (Deno.env.get('SIGNUPS_PAUSED') || 'on') !== 'off';
+// the shared platform's database (docs/SHARED-DB.md): when set, new families are made there in seconds
+const SHARED = { url: Deno.env.get('SHARED_SUPABASE_URL') || '', key: Deno.env.get('SHARED_SERVICE_KEY') || '' };
 /** Start the build job now (GitHub workflow_dispatch), when a token for it is set; otherwise its 5-minute timer runs it. */
 async function wakeBuilder(inputs?: Record<string, string>) {
   const token = Deno.env.get('GITHUB_DISPATCH_TOKEN');
@@ -390,6 +392,20 @@ Deno.serve(async (req) => {
       if (error) {
         if (error.code === '23505') return reply({ error: /slug/.test(error.message) ? 'Another family has just taken that address. Please choose another.' : 'You already have a family site on the way.' }, 409);
         throw error;
+      }
+      // the shared platform (one database for every family): the site exists the moment its row does
+      if (SHARED.url && SHARED.key) {
+        const r = await fetch(`${SHARED.url}/rest/v1/rpc/create_family`, { method: 'POST', headers: { apikey: SHARED.key, ...(SHARED.key.startsWith('sb_') ? {} : { Authorization: `Bearer ${SHARED.key}` }), 'content-type': 'application/json' },
+          body: JSON.stringify({ p_slug: slug, p_name: familyName, p_community: community || '', p_admin_email: su.email, p_plan: 'free', p_quota_gb: 2 }), signal: AbortSignal.timeout(15_000) });
+        if (!r.ok) {
+          const msg = ((await r.json().catch(() => ({}))) as { message?: string }).message || '';
+          await db.from('families').delete().eq('id', fam.id);
+          return reply({ error: /taken/.test(msg) ? 'Another family has just taken that address. Please choose another.' : 'We couldn’t make your family’s website just now. Please try again in a minute.' }, /taken/.test(msg) ? 409 : 502);
+        }
+        const now = new Date().toISOString();
+        await db.from('families').update({ shared: true, status: 'ready', ready_at: now, started_at: now, updated_at: now }).eq('id', fam.id);
+        await db.from('provision_events').insert({ family_id: fam.id, status: 'ready', message: 'made on the shared platform' });
+        return reply({ ok: true, next: 'ready' });
       }
       // 14-day trial (0011), straight into the build queue; wake the build job at once if we can (else its 5-minute timer picks it up)
       await db.rpc('family_queue', { p_family: fam.id });
