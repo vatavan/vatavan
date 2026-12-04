@@ -1,0 +1,26 @@
+name: project mail key
+# Gives the sign-up function (project backend) its own send-only Resend key for 6-digit email codes:
+# made from Vatavan's Resend build key, stored straight into the function's secrets as RESEND_KEY. The key is never printed.
+# Run by hand once, and again to replace the key.
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  key:
+    if: github.repository == 'vatavan/vatavan'
+    runs-on: ubuntu-latest
+    env:
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT: hpabuhhqdguxyfjwoxik
+    steps:
+      - run: |
+          set -euo pipefail
+          domain=$(curl -sS -H "Authorization: Bearer $RESEND_API_KEY" https://api.resend.com/domains | jq -r '.data[] | select(.name=="mail.vatavan.com") | .id')
+          [ -n "$domain" ] || { echo "mail.vatavan.com isn't in Resend"; exit 1; }
+          key=$(curl -sS -X POST -H "Authorization: Bearer $RESEND_API_KEY" -H 'content-type: application/json' https://api.resend.com/api-keys \
+            -d "{\"name\":\"vatavan-signup-codes\",\"permission\":\"sending_access\",\"domain_id\":\"$domain\"}" | jq -r .token)
+          [ -n "$key" ] && [ "$key" != null ] || { echo "Resend didn't make a key"; exit 1; }
+          echo "::add-mask::$key"
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$PROJECT/secrets" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'content-type: application/json' -d "[{\"name\":\"RESEND_KEY\",\"value\":\"$key\"}]")
+          echo "Saved to the function: HTTP $code"; [ "$code" = 200 ] || [ "$code" = 201 ]
