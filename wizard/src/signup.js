@@ -109,10 +109,10 @@ export function privacyPage(go) {
       h('p', {}, 'Your browser also remembers your sign-up so you don’t have to sign up again. We set no other cookies and use no advertising or tracking tools, so there is nothing to accept or decline.')),
 
     card('Your family’s website.', ul(
-      'Each family subscribes to its own website, with its own separate database. Families never share one, and nobody outside the family can find or join it.',
+      'Each family has its own private website. Its records are walled off from every other family’s, and nobody outside the family can find or join it.',
       'Only relatives your family invites can sign in. When each relative joins, they agree for themselves to what the site keeps, and decide who sees each of their details: the whole family, close family or only them.',
       'A living relative’s details are shown to others only while their agreement stands. They can take it back at any time under My privacy on the site, and their details are hidden at once.',
-      'The family’s records (names, relationships, dates, places, photographs, stories and the notes relatives leave for each other) are stored only to run that family’s website: never sold, never used for advertising, never used to train AI.',
+      'The family’s records (names, relationships, dates, places, photographs, documents and notes on the family history) are stored only to run that family’s website: never sold, never used for advertising, never used to train AI.',
       'Our team looks at a family’s data only when the family’s admin asks us for help, or to keep the site safe and working. Every change on a family site is recorded, so the family can see who changed what.')),
 
     card('Children.', ul(
@@ -169,11 +169,11 @@ export function termsPage(go) {
     h('p', { class: 'lead' }, 'These terms are an agreement between Vatavan, India, and the person who subscribes for their family (“you”, the family’s admin).'),
     card('The service.', h('p', {}, 'Vatavan is software as a service. We build, host and maintain a private website for your family at an address like sharma.vatavan.com: a family tree, profiles, a family calendar with reminders, and storage for your family’s photographs, stories and notes. Only the relatives you invite can sign in. We provide the software and hosting; we don’t create or review your family’s content.')),
     card('Your subscription.', ul(
-      h('span', {}, 'There are three plans: Free, Family (yearly) and Lifetime (paid once). They differ only in photo space; every plan includes every feature. Current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '.'),
+      h('span', {}, 'There are three plans: Free, Family (yearly) and Lifetime (paid once). They differ only in storage; every plan includes every feature. Current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '.'),
       'Every website starts on Free. Nothing is charged unless you choose to pay.',
       'On Free you may pay what you like to support Vatavan. It is a one-time payment and changes nothing on your website.',
-      'Family and extra photo space are paid yearly in Indian rupees through our payment partner, and renew automatically until you stop them; Lifetime is paid once. No GST is added while Vatavan isn’t registered for GST.',
-      'When a yearly plan ends, the website goes back to Free. Nothing is deleted; if your photos take more space than Free gives, new photos wait until there’s room.',
+      'Family and extra storage are paid yearly in Indian rupees through our payment partner, and renew automatically until you stop them; Lifetime is paid once. No GST is added while Vatavan isn’t registered for GST.',
+      'When a yearly plan ends, the website goes back to Free. Nothing is deleted; if your records take more storage than Free gives, new uploads wait until there’s room.',
       'If we change a price, we’ll tell you at least 30 days before your next renewal. Lifetime is never charged again.')),
     card('Cancellation and refunds.', h('p', {}, 'You can stop renewing at any time; it keeps working until the end of what you have paid for, then the website goes back to Free. Payments are non-refundable once made, in full or in part, including unused time; only a mistaken or duplicate charge is refunded. See our ', h('a', { href: '/refunds.html' }, 'cancellation and refund policy'), '.')),
     card('Your web address.', h('p', {}, 'You choose your family’s web address (for example sharma.vatavan.com) once, when you set up. It can’t be renamed or changed later. A different address is a new website; payments for the old address aren’t moved, credited or refunded.')),

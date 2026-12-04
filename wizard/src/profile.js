@@ -14,7 +14,7 @@ export function planLine(r) {
   const p = r.plans || {}, plan = currentPlan(p), gb = quotaGb(plan, p.packs || 0);
   if (plan === 'family' && p.family?.status === 'past_due') return { plan: 'Family', detail: 'The last payment didn’t go through.' };
   if (plan === 'family' && p.family?.status === 'cancelling') return { plan: 'Family', detail: `Won’t renew; back to Free after ${p.family.paid_until ? day(p.family.paid_until) : 'this year'}.` };
-  return { plan: PLANS[plan].name, detail: `${gb} GB for photos.${plan === 'family' && p.family?.paid_until ? ` Renews ${day(p.family.paid_until)}.` : ''}` };
+  return { plan: PLANS[plan].name, detail: `${gb} GB of storage.${plan === 'family' && p.family?.paid_until ? ` Renews ${day(p.family.paid_until)}.` : ''}` };
 }
 
 export function profileMenu(go) {
@@ -34,7 +34,7 @@ export function profileMenu(go) {
         other ? h('p', { class: 'pm-note' }, `Its admin signs in as ${r.admin_email}.`) : null),
       h('div', { class: 'pm-sec' }, h('p', { class: 'pm-label' }, 'Plan'), h('p', {}, h('b', {}, plan.plan), plan.detail ? ' · ' + plan.detail : '')),
       h('div', { class: 'pm-sec' }, h('p', { class: 'pm-label' }, 'Billing'),
-        r?.status ? h('a', { href: '#billing', onclick: (e) => { e.preventDefault(); go('billing'); } }, r.shared ? 'Your plan, photo space and support' : 'Your plan') : h('p', {}, 'Free to start.'),
+        r?.status ? h('a', { href: '#billing', onclick: (e) => { e.preventDefault(); go('billing'); } }, r.shared ? 'Your plan, storage and support' : 'Your plan') : h('p', {}, 'Free to start.'),
         h('a', { href: 'mailto:hello@vatavan.com?subject=Billing' }, 'Questions about billing')),
       site && r?.status === 'ready' ? h('div', { class: 'pm-sec pm-links' }, h('p', { class: 'pm-label' }, 'Admin'),
         h('a', { href: `${site}/#/setup`, rel: 'noopener' }, 'Set up your family (tree, traditions, colours)'),

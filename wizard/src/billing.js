@@ -1,4 +1,4 @@
-// #billing: Free, Family (₹999 a year), Lifetime (₹9,999 once), extra photo space, and "pay what you like" support.
+// #billing: Free, Family (₹999 a year), Lifetime (₹9,999 once), extra storage, and "pay what you like" support.
 // Razorpay's own Checkout collects card / UPI / bank details; Vatavan never sees them.
 import { h } from './ui.js';
 import { billing, familyStatus, me } from './api.js';
@@ -62,7 +62,7 @@ export function billingPage(go) {
   const cancel = async (which, btn) => {
     if (btn.dataset.sure !== '1') {
       btn.dataset.sure = '1'; btn.textContent = 'Yes, stop renewing';
-      say(which === 'storage' ? 'Your extra space stays until the end of what’s paid for. After that, if your photos take more than your plan’s space, nothing is deleted, but no new photos can be added.'
+      say(which === 'storage' ? 'Your extra storage stays until the end of what’s paid for. After that, if your records take more than your plan’s storage, nothing is deleted, but new uploads wait until there’s room.'
         : 'Family stays until the end of what’s paid for, then your website goes back to Free (2 GB). Nothing is deleted.');
       return;
     }
@@ -85,8 +85,8 @@ export function billingPage(go) {
   const planCard = (id, st) => {
     const p = PLANS[id], on = st.plan === id;
     const btn = id === 'free' ? null : on ? null : h('button', { class: `btn${id === 'family' ? '' : ' ghost'}`, onclick: (e) => id === 'family'
-      ? pay(() => billing.subscribe('family', { slug, voucher }), e.currentTarget, 'Thank you. You’re on Family now: 10 GB for photos.')
-      : pay(() => billing.order('lifetime', { slug, voucher }), e.currentTarget, 'Thank you. You have Lifetime: 10 GB for photos, for good.') },
+      ? pay(() => billing.subscribe('family', { slug, voucher }), e.currentTarget, 'Thank you. You’re on Family now: 10 GB of storage.')
+      : pay(() => billing.order('lifetime', { slug, voucher }), e.currentTarget, 'Thank you. You have Lifetime: 10 GB of storage, for good.') },
       st.plan === 'free' ? `Choose ${p.name}` : id === 'lifetime' ? 'Switch to Lifetime' : `Choose ${p.name}`);
     if (id === 'family' && st.plan === 'lifetime') return null;
     return h('div', { class: `plancard${on ? ' current' : id === 'family' ? ' best' : ''}` },
@@ -102,17 +102,17 @@ export function billingPage(go) {
   };
 
   const spaceCard = (st) => {
-    if (st.plan === 'free') return h('div', { class: 'card soft' }, h('h3', {}, 'More photo space.'),
+    if (st.plan === 'free') return h('div', { class: 'card soft' }, h('h3', {}, 'More storage.'),
       h('p', {}, `With Family or Lifetime you can add ${STORAGE_PACK.gb} GB at a time for ${STORAGE_PACK.price} ${STORAGE_PACK.per}.`));
-    if (st.packs) return h('div', { class: 'card soft' }, h('h3', {}, 'More photo space.'),
+    if (st.packs) return h('div', { class: 'card soft' }, h('h3', {}, 'More storage.'),
       h('p', {}, `You have ${st.packs * STORAGE_PACK.gb} GB extra (${st.gb} GB in all).`),
-      h('button', { class: 'btn small ghost', onclick: (e) => cancel('storage', e.currentTarget) }, 'Stop renewing the extra space'));
+      h('button', { class: 'btn small ghost', onclick: (e) => cancel('storage', e.currentTarget) }, 'Stop renewing the extra storage'));
     let packs = 1;
     const sel = h('select', { name: 'packs', onchange: (e) => { packs = Number(e.target.value); } },
       ...[1, 2, 3, 5, 10].map((n) => h('option', { value: n }, `${n * STORAGE_PACK.gb} GB · ₹${(399 * n).toLocaleString('en-IN')} a year`)));
-    return h('div', { class: 'card soft' }, h('h3', {}, 'More photo space.'),
+    return h('div', { class: 'card soft' }, h('h3', {}, 'More storage.'),
       h('p', {}, `${STORAGE_PACK.price} ${STORAGE_PACK.per} for each ${STORAGE_PACK.gb} GB, on top of your plan’s ${PLANS[st.plan].gb} GB.`),
-      h('div', { class: 'row' }, sel, h('button', { class: 'btn small', onclick: (e) => pay(() => billing.subscribe('storage', { slug, packs }), e.currentTarget, 'Thank you. Your extra space is ready.') }, 'Add space')),
+      h('div', { class: 'row' }, sel, h('button', { class: 'btn small', onclick: (e) => pay(() => billing.subscribe('storage', { slug, packs }), e.currentTarget, 'Thank you. Your extra storage is ready.') }, 'Add storage')),
       h('p', { class: 'small muted' }, 'Renews every year with your plan. Stop any time.'));
   };
 
@@ -142,8 +142,8 @@ export function billingPage(go) {
     if (st.kind === 'moving') return box.replaceChildren(h('p', { class: 'lead' }, `${r.family_name}’s website is moving to the new Vatavan.`),
       h('p', {}, 'There’s nothing to pay until it has moved. We’ll email you when it’s done, with your plan choices: Free, Family or Lifetime.'));
     box.replaceChildren(...[
-      h('p', { class: 'lead' }, `${r.family_name} is on ${PLANS[st.plan].name}, with ${st.gb} GB for photos.`),
-      h('p', {}, 'Every plan has everything: the family tree, records, photographs, stories, the calendar and reminders. Everyone in the family joins free. Plans only differ in how much photo space you get.'),
+      h('p', { class: 'lead' }, `${r.family_name} is on ${PLANS[st.plan].name}, with ${st.gb} GB of storage.`),
+      h('p', {}, 'Every plan has everything: the family tree, records, the family archive, the calendar and reminders. Everyone in the family joins free. Plans only differ in how much storage you get.'),
       h('div', { class: 'plans three' }, ...ORDER.map((id) => planCard(id, st)).filter(Boolean)),
       st.plan === 'free' ? voucherBox() : null,
       spaceCard(st), supportCard(st),

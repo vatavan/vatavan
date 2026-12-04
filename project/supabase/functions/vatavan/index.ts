@@ -545,7 +545,7 @@ Deno.serve(async (req) => {
         if ((subs || []).some((x) => x.plan === 'storage_yearly' && live(x))) return reply({ error: 'You already have extra space. To change how much, cancel it and choose again, or write to hello@vatavan.com.' }, 409);
         const made = await rzp('POST', '/subscriptions', { plan_id: await planId('storage_yearly', STORAGE_PACK.amount), total_count: 30, quantity: packs, customer_notify: 1, notes: { family: fam.slug } });
         await db.from('subscriptions').insert({ family_id: fam.id, provider: 'razorpay', provider_subscription_id: made.id, plan: 'storage_yearly', status: 'created', quantity: packs, amount: STORAGE_PACK.amount * packs });
-        return reply({ ...base, subscription_id: made.id, label: `${packs * STORAGE_PACK.gb} GB more, ₹${(STORAGE_PACK.amount * packs / 100).toLocaleString('en-IN')} a year` });
+        return reply({ ...base, subscription_id: made.id, label: `${packs * STORAGE_PACK.gb} GB more storage, ₹${(STORAGE_PACK.amount * packs / 100).toLocaleString('en-IN')} a year` });
       }
       if (path === '/billing/order' && (what === 'lifetime' || what === 'support')) {
         if (what === 'lifetime' && now.plan === 'lifetime') return reply({ already: true, message: 'You already have Lifetime.' });
