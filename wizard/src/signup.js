@@ -112,7 +112,7 @@ export function privacyPage(go) {
       'Each family has its own private website. Its records are walled off from every other family’s, and nobody outside the family can find or join it.',
       'Only relatives your family invites can sign in. When each relative joins, they agree for themselves to what the site keeps, and decide who sees each of their details: the whole family, close family or only them.',
       'A living relative’s details are shown to others only while their agreement stands. They can take it back at any time under My privacy on the site, and their details are hidden at once.',
-      'The family’s records (names, relationships, dates, places, photographs, documents and notes on the family history) are stored only to run that family’s website: never sold, never used for advertising, never used to train AI.',
+      'The family’s records (names, relationships, dates, places, photographs and notes on the family history) are stored only to run that family’s website: never sold, never used for advertising, never used to train AI.',
       'Our team looks at a family’s data only when the family’s admin asks us for help, or to keep the site safe and working. Every change on a family site is recorded, so the family can see who changed what.')),
 
     card('Children.', ul(

@@ -21,7 +21,7 @@ export function aboutPage(go) {
       'A website of your family’s own, at an address like sharma.vatavan.com, ready in a minute.',
       'Your family tree across generations, with each person’s details, dates and places.',
       'A family calendar of birthdays, anniversaries, remembrance days and the festivals your family keeps, with reminders by email.',
-      'A private archive for your family’s photographs, documents and history, seen only by the relatives you invite.',
+      'A private archive for your family’s photographs and history, seen only by the relatives you invite.',
       'Menus and family words in Indian languages, for 27 traditions.')),
     card('How it works.', ul(
       'You sign up, choose your address and agree to our terms.',
@@ -53,7 +53,7 @@ export function pricingPage(go) {
     card('Included in every plan.', ul(
       'Your family’s own private website and web address, hosted and kept up to date by us.',
       'Family tree, profiles, family calendar and email reminders.',
-      'A private archive of photographs, documents and family history, for invited relatives only.',
+      'A private archive of photographs and family history, for invited relatives only.',
       'Daily backups, security updates and help by email.',
       'Your family’s records emailed to the admin if the website is ever deleted.')),
     card('Paying.', ul(
