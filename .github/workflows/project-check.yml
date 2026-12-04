@@ -30,6 +30,13 @@ jobs:
             API="${HELPER%/}"
           else API="$DIRECT"; fi
           post() { curl -sS -m 20 -X POST "$API$1" -H 'content-type: application/json' -H 'origin: https://vatavan.com' -d "$2" -w '\n%{http_code}'; }
+          if [ "$VIA" = direct ]; then
+            # straight to supabase.co: public paths are refused (only the helper may call them); the build job's paths need its own proof
+            out=$(post /signup '{"name":"x","email":"x@vatavan-check.test","consent":true}'); c=$(echo "$out" | tail -1); echo "sign-up not through the helper: $c"; [ "$c" = 404 ]
+            out=$(post /admin/stats '{"key":"x"}'); c=$(echo "$out" | tail -1); echo "admin not through the helper: $c"; [ "$c" = 404 ]
+            out=$(post /progress '{"slug":"x","status":"working"}'); c=$(echo "$out" | tail -1); echo "setup report without the token: $c"; [ "$c" = 403 ]
+            echo "All good via direct."; exit 0
+          fi
           email="check-$(date +%s)-$RANDOM@vatavan-check.test"
           out=$(post /signup "{\"name\":\"Made-up Check\",\"email\":\"$email\",\"community\":\"hindi\",\"country\":\"India\",\"consent\":true}")
           code=$(echo "$out" | tail -1); body=$(echo "$out" | head -n -1); echo "signup: $code"
