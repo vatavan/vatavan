@@ -1,16 +1,20 @@
-// Vatavan's own running costs per family site (shown on #admin). Plain data, tested in tests/progress.test.mjs.
-// What one family's site costs Vatavan (estimate, Dec 2026 prices; change here when a bill or a plan changes).
-// Per site: its own Supabase database (Micro compute, billed by the hour). Shared by every live site: the Supabase Pro plan,
-// the sign-up backend's own database, less the monthly compute credit; and the vatavan.com domain.
-// Free today: Cloudflare (website, helper, writing help), Resend (email, free plan), GitHub Actions (builds: public repository).
-export const COSTS = { usdInr: 96, perSiteUsd: 10, sharedUsd: 25 + 10 - 10 + 10.46 / 12,
-  free: ['Cloudflare website, helper and writing help (free tier)', 'Resend email (free plan)', 'GitHub build minutes (public repository)'] };
-/** { month, toDate, parts } in rupees for one site, sharing the common costs across the live sites. */
-export function siteCost(r, live, now = Date.now()) {
-  const share = COSTS.sharedUsd / Math.max(1, live), month = (COSTS.perSiteUsd + share) * COSTS.usdInr;
-  const months = Math.max(0, (now - new Date(r.created_at).getTime()) / (30.44 * 86_400_000));
-  return { month, toDate: month * months, parts: [['Its database (Supabase)', COSTS.perSiteUsd * COSTS.usdInr], [`Its share of Supabase plan, sign-up backend and domain (1 of ${Math.max(1, live)})`, share * COSTS.usdInr], ...COSTS.free.map((x) => [x, 0])] };
+// Vatavan's running costs (shown on #admin). Plain data, tested in tests/progress.test.mjs.
+// Since Dec 2026 every family lives in one shared Supabase project, so the bill no longer grows with each family:
+// the Supabase Pro plan (its compute credit covers the one project) and the vatavan.com domain; photos in Cloudflare R2
+// are free up to 10 GB, then $0.015 a GB-month. Free today: Cloudflare Workers and Pages, Resend (free plan), GitHub builds.
+export const COSTS = { usdInr: 96, fixedUsd: 25 + 10.46 / 12, r2FreeGb: 10, r2UsdPerGb: 0.015,
+  free: ['Websites, helper and writing help (Cloudflare, free tier)', 'Email (Resend, free plan)', 'Builds (GitHub, public repository)'] };
+const GB = 1024 ** 3;
+/** the whole month in rupees: fixed costs plus photo storage past R2's free 10 GB */
+export function monthlyCost(photoBytes = 0) {
+  const storage = Math.max(0, photoBytes / GB - COSTS.r2FreeGb) * COSTS.r2UsdPerGb;
+  return { month: (COSTS.fixedUsd + storage) * COSTS.usdInr, parts: [['Supabase Pro plan (one shared database for every family)', 25 * COSTS.usdInr],
+    ['vatavan.com domain', (10.46 / 12) * COSTS.usdInr], [`Photo storage past the free ${COSTS.r2FreeGb} GB (Cloudflare R2)`, storage * COSTS.usdInr], ...COSTS.free.map((x) => [x, 0])] };
 }
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** One family's site as a card: name, address, state, traditions (choose them here when the sign-up didn't), timings. */
+/** one family's share of the month: an equal share of the fixed costs, plus its own photos' storage */
+export function familyShare(photoBytes, live, totalBytes = photoBytes) {
+  const m = monthlyCost(totalBytes);
+  const storage = Math.max(0, totalBytes / GB - COSTS.r2FreeGb) * COSTS.r2UsdPerGb * COSTS.usdInr;
+  const own = totalBytes ? storage * (photoBytes / totalBytes) : 0;
+  return (m.month - storage) / Math.max(1, live) + own;
+}
