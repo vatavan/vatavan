@@ -75,6 +75,9 @@ export const LOG = ['Carving out a private vault, just for your family', 'Writin
   'Claiming your own address on the internet', 'Teaching it to tap phones on the shoulder', 'Locking the front door: invitation only',
   'Training the family postman', 'Asking Google, Microsoft and Yahoo to vouch for you', 'Posting a guard at the gate',
   'Weaving your website, thread by thread', 'Switching on the padlock and opening the doors'];
+// the shared platform: a family's site exists the moment it's made, so the console tells that short story instead
+export const INSTANT_LOG = ['Giving your family its own private space', 'Writing the house rules: only family gets in',
+  'Handing you the master key (you’re the admin)', 'Claiming your own address on the internet', 'Switching on the padlock and opening the doors'];
 const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); const m = Math.floor(s / 60); return `${m < 60 ? String(m).padStart(2, '0') : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}`}:${String(s % 60).padStart(2, '0')}`; };
 
 const RING = 2 * Math.PI * 54;          // the ring's circumference (r = 54)
@@ -125,6 +128,7 @@ export function readyPage(go) {
   // the console: every step as a line, done ones ticked, the current one typing, the rest waiting
   let clock = null;
   const console_ = (v, site) => {
+    if (last?.shared && v.kind === 'ready') return instant(site);
     const n = v.kind === 'ready' ? LOG.length : v.kind === 'queued' ? 0 : Math.min(LOG.length - 1, Number(last?.step) || 0);
     const started = last?.started_at ? new Date(last.started_at).getTime() : null;
     const ended = v.kind === 'ready' && last?.ready_at ? new Date(last.ready_at).getTime() : null;
@@ -144,6 +148,22 @@ export function readyPage(go) {
         h('span', { class: 'rp-title' }, `build · ${site}`), h('span', { class: 'rp-state' }, state), time),
       h('div', { class: 'rp-meta' }, h('span', {}, `${Math.min(n, LOG.length)}/${LOG.length} steps`), h('span', {}, 'dedicated database'), h('span', {}, 'encrypted in transit'), h('span', {}, 'your own address')),
       h('ol', { class: 'rp-log' }, lines));
+  };
+
+  // shared families: every step done at once, typed out quickly, with the real time it took
+  const instant = (site) => {
+    const took = last?.ready_at && last?.requested_at ? Math.max(1, Math.round((new Date(last.ready_at) - new Date(last.requested_at)) / 1000)) : null;
+    const lines = INSTANT_LOG.map((text, i) => {
+      const li = h('li', { class: 'ok' }, h('span', { class: 'rp-tag' }, '[ ok ]'), h('span', { class: 'rp-step' }, String(i + 1).padStart(2, '0')), h('span', { class: 'rp-text' }, text));
+      li.style.setProperty('--i', String(i)); return li;
+    });
+    const end = h('li', { class: 'end' }, h('span', { class: 'rp-tag' }, '[ ✓  ]'), h('span', { class: 'rp-step' }, '>>'), h('span', { class: 'rp-text' }, `All locked in. ${site} is live, and it’s all yours.`));
+    end.style.setProperty('--i', String(INSTANT_LOG.length));
+    return h('div', { class: 'rp-console complete instant' },
+      h('div', { class: 'rp-bar' }, h('span', { class: 'rp-dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
+        h('span', { class: 'rp-title' }, `setup · ${site}`), h('span', { class: 'rp-state' }, 'complete'), h('span', { class: 'rp-clock' }, took && took < 120 ? `${took}s` : 'done')),
+      h('div', { class: 'rp-meta' }, h('span', {}, 'ready in seconds'), h('span', {}, 'private to your family'), h('span', {}, 'encrypted in transit'), h('span', {}, 'your own address')),
+      h('ol', { class: 'rp-log' }, lines, end));
   };
 
   const leaves = () => h('div', { class: 'rp-leaves', 'aria-hidden': 'true' }, Array.from({ length: 14 }, () => h('i')));
@@ -172,7 +192,7 @@ export function readyPage(go) {
             h('p', {}, 'One by one on the site, or fill in our ', sheet(), ' and upload it under Set up your family.'))),
           h('li', {}, h('span', { class: 'rp-n' }, '3'), h('div', {}, h('h3', {}, 'Invite two or three close relatives.'),
             h('p', {}, 'Once they’re in, send the link to the rest of the family.')))),
-        h('h2', { class: 'rp-h' }, 'How it was built.'),
+        h('h2', { class: 'rp-h' }, last?.shared ? 'What we just set up.' : 'How it was built.'),
         console_(v, site),
         h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => go('') }, 'Back to the start')));
       return;
