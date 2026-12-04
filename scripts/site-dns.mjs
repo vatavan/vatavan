@@ -3,7 +3,7 @@
 // Idempotent; run by .github/workflows/site-dns.yml with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Prints no secrets.
 // Steps: Pages custom domain vatavan.com → apex CNAME to vatavan-site.pages.dev (proxied, replacing GitHub's A records)
 // → www to the same → CAA (only the certificate authorities Cloudflare and GitHub use, reports to security@)
-// → root SPF -all → DNSSEC on.
+// → root SPF -all → DMARC quarantine → DNSSEC on.
 const { CLOUDFLARE_API_TOKEN: TOKEN, CLOUDFLARE_ACCOUNT_ID: ACCOUNT } = process.env;
 const ZONE_NAME = 'vatavan.com', PROJECT = 'vatavan-site', TARGET = `${PROJECT}.pages.dev`;
 const DRY = process.argv.includes('--dry');
@@ -47,7 +47,14 @@ for (const [tag, value] of CAA) {
 // 5. SPF: the root domain sends no mail of its own (Resend sends from mail.vatavan.com)
 const spf = find('TXT', ZONE_NAME).find((r) => /v=spf1/.test(r.content));
 if (spf && /~all/.test(spf.content)) { say('SPF ~all → -all'); if (!DRY) await cf('PATCH', `${Z}/dns_records/${spf.id}`, { content: spf.content.replace('~all', '-all') }); }
-// 6. DNSSEC
+// 6. DMARC: quarantine mail that pretends to be from vatavan.com (Resend's mail from mail.vatavan.com is DKIM-aligned);
+//    keeps Cloudflare's report address (DMARC Management)
+const dmarc = find('TXT', '_dmarc.' + ZONE_NAME)[0];
+if (dmarc && /p=none/.test(dmarc.content)) {
+  const v = dmarc.content.replace(/^"|"$/g, '').replace('p=none', 'p=quarantine');
+  say('DMARC p=none → p=quarantine'); if (!DRY) await cf('PATCH', `${Z}/dns_records/${dmarc.id}`, { content: v });
+}
+// 7. DNSSEC
 try {
   const d = await cf('GET', `${Z}/dnssec`);
   if (d.status !== 'active' && d.status !== 'pending') { say('Turning DNSSEC on'); if (!DRY) await cf('PATCH', `${Z}/dnssec`, { status: 'active' }); }
