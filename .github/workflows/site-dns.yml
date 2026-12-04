@@ -1,0 +1,19 @@
+name: vatavan.com hosting and DNS
+# By hand: serve vatavan.com from Cloudflare Pages and harden its DNS (scripts/site-dns.mjs). "dry" lists what would change.
+on:
+  workflow_dispatch:
+    inputs:
+      dry: { description: 'Only show what would change', type: boolean, default: true }
+permissions: { contents: read }
+jobs:
+  dns:
+    if: github.repository == 'vatavan/vatavan'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/site-dns.mjs ${{ inputs.dry && '--dry' || '' }}
