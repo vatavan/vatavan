@@ -33,6 +33,8 @@ const TOKEN_GRANTS = ['refresh_token', 'id_token', 'pkce'];
 export function allowed(method: string, path: string, search: URLSearchParams): boolean {
   const m = method === 'OPTIONS' ? null : method;
   if (path.startsWith('/rest/v1/')) return true;
+  // photo files only (the website never lists a folder; list/ would answer signed-out callers with [])
+  if (path.startsWith('/storage/v1/object/list/')) return false;
   if (path.startsWith('/storage/v1/object/')) return true;
   // 2-step sign-in for admins (0046): set up, challenge, verify, remove an unfinished set-up
   if (path === '/auth/v1/factors') return !m || m === 'POST';
@@ -44,12 +46,18 @@ export function allowed(method: string, path: string, search: URLSearchParams): 
   return true;
 }
 
-export async function proxy(req: Request, supabaseUrl: string, token?: string): Promise<Response> {
+/** CORS only for the family's own addresses (security review, Dec 2026): Supabase answers `*`, we narrow it. */
+function cors(origin: string | null, origins?: string[]): Record<string, string> {
+  if (!origin || (origins && !origins.includes(origin))) return {};
+  return { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' };
+}
+
+export async function proxy(req: Request, supabaseUrl: string, token?: string, origins?: string[]): Promise<Response> {
   const u = new URL(req.url);
   if (!allowed(req.method, u.pathname, u.searchParams)) {
     const origin = req.headers.get('origin');
     return new Response(JSON.stringify({ message: 'Not found' }), { status: 404, headers: {
-      'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff', ...(origin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {}),
+      'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff', ...cors(origin, origins),
     } });
   }
   // asking for a code with create_user:false answers differently for registered and unknown addresses (an
@@ -59,7 +67,7 @@ export async function proxy(req: Request, supabaseUrl: string, token?: string): 
     try {
       if ((JSON.parse(text) as { create_user?: unknown }).create_user === false) {
         const origin = req.headers.get('origin');
-        return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json', ...(origin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {}) } });
+        return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json', ...cors(origin, origins) } });
       }
     } catch { /* not JSON: Supabase will refuse it */ }
   }
@@ -76,6 +84,16 @@ export async function proxy(req: Request, supabaseUrl: string, token?: string): 
   });
   const out = new Headers(res.headers);
   out.delete('set-cookie');
+  if (origins) {
+    // only the family's own site may read answers in a browser
+    const allow = cors(req.headers.get('origin'), origins);
+    if (!allow['Access-Control-Allow-Origin']) {
+      for (const k of [...out.keys()]) if (k.startsWith('access-control-')) out.delete(k);
+    } else {
+      out.set('Access-Control-Allow-Origin', allow['Access-Control-Allow-Origin']);
+      out.append('Vary', 'Origin');
+    }
+  }
   out.set('X-Content-Type-Options', 'nosniff');
   if (u.pathname.startsWith('/storage/v1/object/')) out.set('Content-Security-Policy', "default-src 'none'; sandbox");
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });

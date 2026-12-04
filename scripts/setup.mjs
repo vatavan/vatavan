@@ -19,7 +19,7 @@
 
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createHash, createHmac, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkConfig, applyToWrangler } from './lib/config.mjs';
@@ -210,6 +210,14 @@ export async function setup(io, { seed } = {}) {
   const secretKey = mask(keys.find((k) => k.type === 'secret')?.api_key);
   if (!publishable || !secretKey) throw new StepError('Could not read the Supabase API keys. Open Project Settings → API Keys once, then run this again.');
   ok('Read the Supabase keys (the secret key goes only into the Worker)');
+
+  // 0047: the data API answers only requests that came through the site's helper. Register the helper's proof
+  // (its hash, derived from the secret key exactly as reminders/src/keys.ts does) and switch the check on, so
+  // supabase.co can't be called directly (outside security test, Dec 2026: hosted sites had it off).
+  const proof = createHmac('sha256', secretKey).update('fam-proxy-v1').digest('hex');
+  await sql(`select public.proxy_token_set('${createHash('sha256').update(proof).digest('hex')}')`);
+  await sql(`alter role authenticator set pgrst.db_pre_request = 'private.check_request'; notify pgrst, 'reload config'`);
+  io.log('✓ The database answers only through the site\'s helper');
 
   // ---- 4. Cloudflare: domain or workers.dev ------------------------------------------------------------
   let zone = null;

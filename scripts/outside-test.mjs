@@ -108,7 +108,13 @@ for (const p of ['/ops/health', '/weekly', '/standing', '/?date=2026-01-01']) {
 }
 
 // ---------- 5. going around the helper, straight to the database ----------
-const ref = (bundle.match(/https:\/\/([a-z]{20})\.supabase\.co/) || [])[1] || process.env.FAMILY_REF;
+let ref = (bundle.match(/https:\/\/([a-z]{20})\.supabase\.co/) || [])[1] || process.env.FAMILY_REF;
+if (!ref && process.env.SUPABASE_ACCESS_TOKEN) {
+  // the bundle no longer names the database, so look it up the way only Vatavan can (and keep it out of the log)
+  const list = await fetch('https://api.supabase.com/v1/projects', { headers: { authorization: 'Bearer ' + process.env.SUPABASE_ACCESS_TOKEN } }).then((r) => r.json()).catch(() => []);
+  ref = (Array.isArray(list) ? list : []).find((p) => p.name === `vatavan-${SLUG}`)?.id;
+  if (ref && process.env.GITHUB_ACTIONS) console.log(`::add-mask::${ref}`);
+}
 if (ref) {
   const DB = `https://${ref}.supabase.co`;
   const r = await hit(`${DB}/rest/v1/persons?select=id&limit=1`, { headers: kh });

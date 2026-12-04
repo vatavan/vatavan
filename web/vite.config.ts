@@ -43,6 +43,21 @@ const BANYAN: [string, string][] = [['icon-192.png', 'icon-192.png'], ['icon-512
   ['apple-touch-icon.png', 'apple-touch-icon.png'], ['favicon-32.png', 'icons/favicon-32.png'], ['favicon-64.png', 'icons/favicon-64.png'], ['icon-192.png', 'icons/icon-192.png']];
 const useBanyan = !SOUTH.includes((cfg as { community?: string }).community || '');
 
+/** the bundle never names the database (security review, Dec 2026): site.config.json reaches the browser without
+ *  supabaseProjectUrl; the app talks only to the API address. Dev builds may still use VITE_SUPABASE_URL. */
+function hideDatabaseAddress(): Plugin {
+  return {
+    name: 'hide-database-address',
+    enforce: 'pre',
+    load(id) {
+      if (!id.replace(/\\/g, '/').endsWith('/site.config.json')) return null;
+      const c = JSON.parse(readFileSync(id, 'utf8'));
+      delete c.supabaseProjectUrl;
+      return JSON.stringify(c);
+    },
+  };
+}
+
 function familySettings(): Plugin {
   let outDir = 'dist';
   return {
@@ -92,7 +107,7 @@ function templates(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), dropDemoData(), familySettings(), templates()],
+  plugins: [hideDatabaseAddress(), react(), dropDemoData(), familySettings(), templates()],
   build: { sourcemap: false },
   server: { fs: { allow: ['..'] } },
   test: { environment: 'node' },

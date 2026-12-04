@@ -66,4 +66,17 @@ describe('the pass-through', () => {
     expect(r.headers.get('x-content-type-options')).toBe('nosniff');
     expect(r.headers.get('set-cookie')).toBeNull();
   });
+  it('opens CORS only to the family\'s own site', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { headers: { 'access-control-allow-origin': '*', 'access-control-allow-credentials': 'true' } })));
+    const SITES = ['https://ourfamily.example'];
+    const evil = await proxy(new Request('https://api.ourfamily.example/rest/v1/persons', { headers: { origin: 'https://evil.example' } }), 'https://example-project.supabase.co', 't', SITES);
+    expect(evil.headers.get('access-control-allow-origin')).toBeNull();
+    expect(evil.headers.get('access-control-allow-credentials')).toBeNull();
+    const own = await proxy(new Request('https://api.ourfamily.example/rest/v1/persons', { headers: { origin: 'https://ourfamily.example' } }), 'https://example-project.supabase.co', 't', SITES);
+    expect(own.headers.get('access-control-allow-origin')).toBe('https://ourfamily.example');
+  });
+  it('never lists a photo folder', () => {
+    expect(allowed('POST', '/storage/v1/object/list/photos', new URLSearchParams())).toBe(false);
+    expect(allowed('GET', '/storage/v1/object/sign/photos/a.jpg', new URLSearchParams())).toBe(true);
+  });
 });

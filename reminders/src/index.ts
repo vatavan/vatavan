@@ -31,6 +31,7 @@ import { groupByPerson, mentionEmail, type MentionRow } from './mentions';
 import { newsEmail, type NewsRow } from './news';
 import { hasNews, upcoming, weeklyEmail, type WeeklyData } from './weekly';
 import { proxy, PROXY_HOST } from './proxy';
+import { SITE_URLS } from './site';
 import { oauth } from './oauth';
 import { ai } from './ai';
 import { healthPass, rpcAs, runChecks } from './health';
@@ -375,7 +376,7 @@ export default {
       if (stopped) { ctx?.waitUntil(noteStopped(env, stopped, req)); return tooMany(req.headers.get('origin')); }
       // hosted: a plan that lapsed past its 7 days' grace pauses the family's records (sign-in still works, so the app can say why)
       if (/^\/(rest|storage)\/v1\//.test(u.pathname) && req.method !== 'OPTIONS' && isPaused(await getStanding(env))) return pausedResponse(req.headers.get('origin'));
-      return proxy(req, env.SUPABASE_URL, await proxyToken(env.SUPABASE_SERVICE_KEY));
+      return proxy(req, env.SUPABASE_URL, await proxyToken(env.SUPABASE_SERVICE_KEY), SITE_URLS);
     }
     if (!(await checkKeyTries(req, env))) return new Response('Too many tries. Wait a minute.', { status: 429 });
     const key = u.searchParams.get('key') || '';

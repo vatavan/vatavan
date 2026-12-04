@@ -43,6 +43,8 @@ function world({ free = false, hosted = false, orgs = [{ id: 'org1', slug: 'rao'
         if (q.includes('count(*)')) return reply(201, [{ n: s.persons }]);
         if (q === '-- setup') { s.tables = true; s.setupRuns = (s.setupRuns || 0) + 1; return reply(201, []); }
         if (q === '-- seed') { s.persons = 7; return reply(201, []); }
+        if (q.startsWith('select public.proxy_token_set(')) { s.proxyHash = q.match(/'([0-9a-f]{64})'/)?.[1]; return reply(201, []); }
+        if (q.startsWith('alter role authenticator set pgrst.db_pre_request')) { s.preRequest = true; return reply(201, []); }
         if (q.startsWith('insert into public.invitations')) { s.inviteSql = q; if (s.invites.length) return reply(201, []); s.invites.push(q); return reply(201, [{ code: 'abc123def456' }]); }
       }
       if (p.endsWith('/api-keys') && method === 'GET') return reply(200, s.keys);
@@ -107,6 +109,10 @@ test('own domain, first run: creates everything and fills in the settings', asyn
   assert.equal(s.created.organization_id, 'org1');
   assert.ok(s.created.db_pass.length >= 24);
   assert.equal(s.tables, true);
+  // the database answers only through the helper: its proof is registered (as the Worker derives it) and the check is on
+  const { createHash, createHmac } = await import('node:crypto');
+  assert.equal(s.proxyHash, createHash('sha256').update(createHmac('sha256', 'sb_secret_SHH').update('fam-proxy-v1').digest('hex')).digest('hex'));
+  assert.equal(s.preRequest, true);
   const cfg = JSON.parse(s.files['site.config.json']);
   assert.equal(cfg.supabaseProjectUrl, `https://${REF}.supabase.co`);
   assert.equal(cfg.supabasePublishableKey, 'sb_publishable_pub');

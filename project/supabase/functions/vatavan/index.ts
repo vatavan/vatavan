@@ -382,7 +382,7 @@ Deno.serve(async (req) => {
     if (path === '/family/standing') {
       // a family site's own helper asks (server to server) with that site's key: trial / active / grace / paused, nothing else
       const slug = text(b.slug, 40).toLowerCase();
-      if (slugProblem(slug) || limited('s' + ip, 120) || !Deno.env.get('SIGNUP_KEY')) return reply({ state: null });
+      if (slugProblem(slug) || limited('s' + ip, 120) || !Deno.env.get('SIGNUP_KEY')) return reply({ state: null }, 400);
       if (!(await same(req.headers.get('x-standing-key') || '', await standingKey(slug)))) return reply({ state: null }, 403);
       const { data } = await db.rpc('family_standing', { p_slug: slug });
       // while payments are closed nobody can pay, so no site is paused: the site keeps working and the banner says so
