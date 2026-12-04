@@ -22,7 +22,7 @@
  *   CALLMEBOT_PHONE       optional: admin's WhatsApp number with country code
  *   CALLMEBOT_APIKEY      optional: the key CallMeBot sends on WhatsApp
  */
-import { standing } from './standing';
+import { getStanding, isPaused, pausedResponse, standing } from './standing';
 import { proxyToken, serverHeaders } from './keys';
 import { emailReady } from './mail';
 import { dailyMessages, monthlyMessage, todayIST, ymd, type FeedRow } from './messages';
@@ -45,6 +45,8 @@ import { layout } from './brand';
 export interface Env extends LimitEnv {
   /** hosted sites: Vatavan's address (shared sign-in, plan standing) */
   AUTH_BROKER?: string;
+  /** hosted sites: this site's own key for asking Vatavan how its plan stands (made by the build, a Worker secret) */
+  STANDING_KEY?: string;
   /** hosted sites: one every-minute trigger runs all three jobs by the clock (Cloudflare allows 250 triggers per account) */
   ONE_CRON?: string;
   SUPABASE_URL: string;
@@ -323,6 +325,11 @@ async function onSchedule(c: ScheduledController, env: Env, ctx: ExecutionContex
       return;
     }
     const record = (job: string, ok: boolean, detail: string) => rpcAs(env, 'ops_record', { job, ok, detail }).catch((e) => console.error('ops_record', String(e)));
+    // hosted and paused: no emails or phone notifications go out; only the nightly clean-up keeps running
+    if (env.AUTH_BROKER && isPaused(await getStanding(env))) {
+      if (c.cron === DAILY) ctx.waitUntil(rpcAs(env, 'retention_run').catch((e) => console.error('retention', String(e))));
+      return;
+    }
     if (c.cron === PUSH) { ctx.waitUntil(sendPushes(env).then((l) => { if (l.length) console.log(l.join('; ')); }).catch((e) => console.error('push job', String(e)))); return; }
     if (c.cron === DAILY) ctx.waitUntil(loadBorders(env).then(() => run(env, todayIST(), { send: true }))
       .then(async (r) => { console.log(`sent ${r.count} for ${r.day}`); const bad = r.log.filter((l) => /failed/i.test(l)); await record('digest', !bad.length, bad.join('; ') || `${r.count} message(s)`); })
@@ -366,6 +373,8 @@ export default {
       if (u.pathname === '/standing') return standing(req, env);
       const stopped = await checkApi(req, env);
       if (stopped) { ctx?.waitUntil(noteStopped(env, stopped, req)); return tooMany(req.headers.get('origin')); }
+      // hosted: a plan that lapsed past its 7 days' grace pauses the family's records (sign-in still works, so the app can say why)
+      if (/^\/(rest|storage)\/v1\//.test(u.pathname) && req.method !== 'OPTIONS' && isPaused(await getStanding(env))) return pausedResponse(req.headers.get('origin'));
       return proxy(req, env.SUPABASE_URL, await proxyToken(env.SUPABASE_SERVICE_KEY));
     }
     if (!(await checkKeyTries(req, env))) return new Response('Too many tries. Wait a minute.', { status: 429 });

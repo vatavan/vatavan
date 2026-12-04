@@ -84,6 +84,13 @@ export function supabaseApi(): Api {
 
   return {
     demo: false,
+    async planStanding() {
+      const { data } = await sb.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) return null;
+      const r = await fetch(API_PROXY + '/standing', { headers: { Authorization: `Bearer ${token}` } });
+      return r.ok ? r.json() : null;
+    },
     configured,
     async currentEmail() {
       await pending;

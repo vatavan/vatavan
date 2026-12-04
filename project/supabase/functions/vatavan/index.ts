@@ -109,6 +109,11 @@ async function runToken(slug: string, exp = Date.now() + 45 * 60_000) {
   const sig = [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${slug}.${exp}`)))].map((x) => x.toString(16).padStart(2, '0')).join('');
   return `run.${slug}.${exp}.${sig}`;
 }
+// each hosted site's own key for asking how its plan stands (given to its build, kept as a Worker secret)
+async function standingKey(slug: string) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('vatavan-standing:' + (Deno.env.get('SIGNUP_KEY') || '')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(slug)));
+}
 async function runTokenOk(token: string, slug: string) {
   const [tag, s, exp] = token.split('.');
   if (tag !== 'run' || s !== slug || !(Number(exp) > Date.now()) || !Deno.env.get('SIGNUP_KEY')) return false;
@@ -158,7 +163,7 @@ Deno.serve(async (req) => {
   if (origin && !ORIGINS.includes(origin)) return reply({ error: 'Not allowed' }, 403);
   const path = new URL(req.url).pathname.replace(/^.*\/vatavan/, '') || '/';
   // Razorpay, the build job and the sign-in helper prove themselves in their own way; everything else must come through the helper
-  const OWN_PROOF = ['/billing/webhook', '/progress', '/provision/next', '/signup/verified'];
+  const OWN_PROOF = ['/billing/webhook', '/progress', '/provision/next', '/provision/standing-key', '/signup/verified'];
   const viaHelper = await same(req.headers.get('x-vatavan-helper') || '', await helperKey());
   if (!OWN_PROOF.includes(path) && !viaHelper) return reply({ error: 'Not found' }, 404);
   // the visitor's address: set by the helper from Cloudflare's own header, so it can be trusted here
@@ -375,11 +380,21 @@ Deno.serve(async (req) => {
     }
 
     if (path === '/family/standing') {
-      // a family site's own helper asks (server to server): trial / active / grace / paused, nothing else
+      // a family site's own helper asks (server to server) with that site's key: trial / active / grace / paused, nothing else
       const slug = text(b.slug, 40).toLowerCase();
-      if (slugProblem(slug) || limited('s' + ip, 120)) return reply({ state: null });
+      if (slugProblem(slug) || limited('s' + ip, 120) || !Deno.env.get('SIGNUP_KEY')) return reply({ state: null });
+      if (!(await same(req.headers.get('x-standing-key') || '', await standingKey(slug)))) return reply({ state: null }, 403);
       const { data } = await db.rpc('family_standing', { p_slug: slug });
+      // while payments are closed nobody can pay, so no site is paused: the site keeps working and the banner says so
+      if (data && !RZP.id && (data.state === 'grace' || data.state === 'paused')) return reply({ ...data, hold: true });
       return reply(data || { state: null });
+    }
+
+    if (path === '/provision/standing-key') {
+      // the build run for this family (its own 45-minute pass) collects the site's standing key for the Worker
+      const slug = text(b.slug, 40).toLowerCase();
+      if (slugProblem(slug) || !(await runTokenOk(bearerOf(req), slug))) return reply({ error: 'Not allowed' }, 403);
+      return reply({ key: await standingKey(slug) });
     }
 
     if (path === '/progress') {
@@ -417,7 +432,8 @@ Deno.serve(async (req) => {
       const { data: have } = await db.from('admin_key').select('id').maybeSingle();
       if (have) return reply({ error: 'An admin password is already set. Sign in with it.' }, 409);
       // only the owner can set it: a one-time setup code, kept only as a fingerprint and used up here
-      const { data: used } = await db.from('admin_setup_code').delete().eq('hash', await sha256('vatavan-setup:' + text(b.code, 100))).select('hash');
+      // setup codes work for 7 days
+      const { data: used } = await db.from('admin_setup_code').delete().eq('hash', await sha256('vatavan-setup:' + text(b.code, 100))).gte('created_at', new Date(Date.now() - 7 * 86_400_000).toISOString()).select('hash');
       if (!used?.length) return reply({ error: 'That setup code is not right. Check it, or ask for a new one.' }, 403);
       await db.from('admin_key').insert({ hash: await hashPassword(key) });
       return reply({ ok: true });

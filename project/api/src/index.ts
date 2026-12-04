@@ -52,7 +52,7 @@ export default {
     const body = req.method === 'POST' ? await req.text() : undefined;
     if (body && body.length > 4000) return new Response('Too large', { status: 413, headers: SECURITY });
     const headers = new Headers();
-    for (const h of ['content-type', 'origin', 'access-control-request-method', 'access-control-request-headers']) {
+    for (const h of ['content-type', 'origin', 'access-control-request-method', 'access-control-request-headers', 'x-standing-key']) {
       const v = req.headers.get(h); if (v) headers.set(h, v);
     }
     headers.set('x-forwarded-for', req.headers.get('cf-connecting-ip') || '');

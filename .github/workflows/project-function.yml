@@ -1,0 +1,23 @@
+name: Project function
+# Deploys the project backend's Edge Function (project/supabase/functions/vatavan) when it changes.
+on:
+  push:
+    branches: [main]
+    paths: ['project/supabase/functions/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: project-function
+jobs:
+  deploy:
+    if: github.repository == 'vatavan/vatavan'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - name: Deploy
+        working-directory: project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy vatavan --project-ref hpabuhhqdguxyfjwoxik --no-verify-jwt --use-api

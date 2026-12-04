@@ -80,6 +80,7 @@ export function App() {
   if (!api.configured) return <NotConfigured />;
   if (email === undefined) return <Loading text="" />;
   if (email === null) { rememberDeepLink(); return <Login api={api} />; }
+  if (error === 'VATAVAN_PAUSED' && !snap) return <Paused api={api} />;
   if (error && !snap) return <div className="gate"><div className="gate-card"><h1 className="headline" style={{ fontSize: 36 }}>Couldn’t load the family.</h1><p className="subhead" style={{ fontSize: 17 }}>{error}</p><div className="ctas"><button className="pill" onClick={reload}>Try again</button></div></div></div>;
   if (!snap) return <Loading />;
   if (!snap.me || snap.me.status !== 'active') return <NotInvited api={api} email={email} />;
@@ -203,5 +204,20 @@ function Shell({ email }: { email: string }) {
       {!askConsent && <GetTheApp />}
       {!askConsent && <Tour auto={!!snap.me && route.page === 'home'} />}
     </>
+  );
+}
+
+/** hosted site whose plan has lapsed: nothing is deleted, the website just waits for a plan */
+function Paused({ api }: { api: Api }) {
+  return (
+    <div className="gate"><div className="gate-card">
+      <h1 className="headline" style={{ fontSize: 34 }}>This family’s website is resting.</h1>
+      <p className="subhead" style={{ fontSize: 17 }}>The plan has ended, so the website is paused for now. Every record, photograph and story is kept safe. When a family admin renews, everything opens again just as it was.</p>
+      <div className="ctas">
+        <a className="pill" href="https://vatavan.com/#billing" target="_blank" rel="noopener">Renew at vatavan.com</a>
+        <button className="tlink" onClick={() => api.signOut()}>Sign out</button>
+      </div>
+      <p className="hint" style={{ marginTop: 12 }}>Not the admin? Ask the person who set up your family’s website.</p>
+    </div></div>
   );
 }

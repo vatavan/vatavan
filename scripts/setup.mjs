@@ -316,6 +316,16 @@ export async function setup(io, { seed } = {}) {
   else if (env.GMAIL_USER && env.GMAIL_APP_PASSWORD) { secrets.GMAIL_USER = env.GMAIL_USER; secrets.GMAIL_APP_PASSWORD = mask(env.GMAIL_APP_PASSWORD); }
   if (env.GOOGLE_CLIENT_SECRET) secrets.GOOGLE_CLIENT_SECRET = env.GOOGLE_CLIENT_SECRET;
   if (vapidPrivate) secrets.VAPID_PRIVATE = vapidPrivate;
+  // hosted: this site's own key for asking Vatavan how its plan stands (collected with this run's pass)
+  if (hosted && env.VATAVAN_PROGRESS_URL && env.VATAVAN_PROGRESS_TOKEN) {
+    try {
+      const r = await io.fetch(env.VATAVAN_PROGRESS_URL.replace(/\/progress$/, '/provision/standing-key'), { method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${env.VATAVAN_PROGRESS_TOKEN}` }, body: JSON.stringify({ slug: env.VATAVAN_SLUG }) });
+      const j = r && r.ok ? await r.json() : null;
+      if (j?.key) secrets.STANDING_KEY = mask(j.key);
+      else todo.push('Couldn’t collect the plan key: the family\'s plan banner stays hidden until the next build.');
+    } catch { todo.push('Couldn’t collect the plan key: the family\'s plan banner stays hidden until the next build.'); }
+  }
   const dir = mkdtempSync(join(tmpdir(), 'vatavan-'));
   try {
     const file = join(dir, 'secrets.json');

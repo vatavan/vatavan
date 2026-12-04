@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store';
-import { API_URL } from '../lib/site';
 import { LIMITS, SIZE_NAME, outgrown, sizeFor, type Size } from '../lib/plans';
 type Fit = Size | 'bigger';
 
@@ -30,23 +29,25 @@ export function planMessage(s: Standing, now = Date.now(), living = 0): { text: 
       ? `Your family has grown past the Clan plan (${LIMITS.clan} living people; you have ${living}). Write to hello@vatavan.com and we’ll find the right plan. Nothing changes until then.`
       : `Your family has grown past the ${SIZE_NAME[s.size!]} plan (${LIMITS[s.size!]} living people; you have ${living}). Choose ${SIZE_NAME[need]} before your next renewal. Nothing changes until then.`, urgent: false, size: need };
   }
-  if (s.state === 'grace') return { text: `Your free trial ended on ${day(s.trial_ends_at)}. Choose a plan by ${day(s.grace_ends_at)} to keep the website open for the family.`, urgent: true, size: fits };
-  if (s.state === 'paused') return { text: 'Your free trial has ended. Choose a plan to keep the website open for the family.', urgent: true, size: fits };
+  if (s.state === 'grace') return { text: s.trial_ends_at && !s.size
+    ? `Your free trial ended on ${day(s.trial_ends_at)}. Choose a plan by ${day(s.grace_ends_at)} to keep the website open for the family.`
+    : `Your plan has ended or a payment didn’t go through. Renew by ${day(s.grace_ends_at)} to keep the website open for the family.`, urgent: true, size: s.size ?? fits };
+  if (s.state === 'paused') return { text: s.size ? 'Your plan has ended. Renew to keep the website open for the family.' : 'Your free trial has ended. Choose a plan to keep the website open for the family.', urgent: true, size: s.size ?? fits };
   return null;
 }
 const HIDE = 'fam.plan.hidden';
 const hiddenToday = () => { try { return localStorage.getItem(HIDE) === new Date().toDateString(); } catch { return false; } };
 
 export function PlanBanner() {
-  const { isAdmin, snap } = useStore();
+  const { isAdmin, snap, api } = useStore();
   const living = snap.persons.filter((p) => p.is_living).length;
   const [s, setS] = useState<Standing | null>(null);
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isAdmin || !api.planStanding) return;
     let gone = false;
-    fetch(`${API_URL}/standing`).then((r) => r.json()).then((j) => { if (!gone) setS(j); }).catch(() => {});
+    api.planStanding().then((j) => { if (!gone && j) setS(j as Standing); }).catch(() => {});
     return () => { gone = true; };
-  }, [isAdmin]);
+  }, [isAdmin, api]);
   const [hidden, setHidden] = useState(hiddenToday);
   const msg = isAdmin && s ? planMessage(s, Date.now(), living) : null;
   if (!msg || (hidden && !msg.urgent)) return null;

@@ -21,6 +21,8 @@ export interface Api {
   /** Google Identity Services: exchange Google's ID token for a session */
   signInWithGoogleToken(token: string, nonce: string): Promise<void>;
   signOut(): Promise<void>;
+  /** hosted sites: how the family's plan stands (admins only; null on self-hosted sites or when unknown) */
+  planStanding?(): Promise<unknown>;
   /** signs this account out on every phone and computer */
   signOutEverywhere(): Promise<void>;
   /** 0046, admins: is an authenticator app set up, and did this session pass its code? */
@@ -164,6 +166,7 @@ export class ApiError extends Error {
 /** Turn backend errors into sentences a relative can act on. */
 export function friendly(e: unknown): string {
   const msg = (e as { message?: string })?.message || String(e);
+  if (/VATAVAN_PAUSED/.test(msg)) return 'VATAVAN_PAUSED';
   if (/row-level security|permission denied|not allowed/i.test(msg)) return 'You don’t have permission to change this. Ask a family admin if you think you should.';
   if (/consent can only be withdrawn/i.test(msg)) return msg;
   if (/Failed to fetch|NetworkError|network/i.test(msg)) return 'Couldn’t reach the server. Check your connection and try again.';
