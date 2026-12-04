@@ -50,9 +50,12 @@ if (spf && /~all/.test(spf.content)) { say('SPF ~all → -all'); if (!DRY) await
 // 6. DMARC: quarantine mail that pretends to be from vatavan.com (Resend's mail from mail.vatavan.com is DKIM-aligned);
 //    keeps Cloudflare's report address (DMARC Management)
 const dmarc = find('TXT', '_dmarc.' + ZONE_NAME)[0];
-if (dmarc && /p=none/.test(dmarc.content)) {
-  const v = dmarc.content.replace(/^"|"$/g, '').replace('p=none', 'p=quarantine');
-  say('DMARC p=none → p=quarantine'); if (!DRY) await cf('PATCH', `${Z}/dns_records/${dmarc.id}`, { content: v });
+// after a clean week of reports, --dmarc-reject takes it the last step (p=quarantine → p=reject)
+const DMARC_TO = process.argv.includes('--dmarc-reject') ? 'reject' : 'quarantine';
+const dmarcNow = dmarc && (dmarc.content.match(/p=(none|quarantine|reject)/) || [])[1];
+if (dmarc && dmarcNow && dmarcNow !== 'reject' && dmarcNow !== DMARC_TO) {
+  const v = dmarc.content.replace(/^"|"$/g, '').replace('p=' + dmarcNow, 'p=' + DMARC_TO);
+  say(`DMARC p=${dmarcNow} → p=${DMARC_TO}`); if (!DRY) await cf('PATCH', `${Z}/dns_records/${dmarc.id}`, { content: v });
 }
 // 7. TLS: 1.2 or newer only, 1.3 on, every http request sent to https
 for (const [id, value] of [['min_tls_version', '1.2'], ['tls_1_3', 'on'], ['always_use_https', 'on'], ['automatic_https_rewrites', 'on']]) {

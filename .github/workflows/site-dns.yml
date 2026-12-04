@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       dry: { description: 'Only show what would change', type: boolean, default: true }
+      dmarc_reject: { description: 'Move DMARC from quarantine to reject (after a clean week of reports)', type: boolean, default: false }
 permissions: { contents: read }
 jobs:
   dns:
@@ -16,4 +17,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/site-dns.mjs ${{ inputs.dry && '--dry' || '' }}
+      - run: node scripts/site-dns.mjs ${{ inputs.dry && '--dry' || '' }} ${{ inputs.dmarc_reject && '--dmarc-reject' || '' }}
