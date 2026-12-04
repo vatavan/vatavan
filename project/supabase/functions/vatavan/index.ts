@@ -468,26 +468,26 @@ Deno.serve(async (req) => {
         }
         return reply({ removed: (old || []).length });
       }
-      // nothing closes, and nobody is warned, while families can't pay
-      if (!RZP.id) return reply({ hold: true });
+      // while families can't pay, only Vatavan's own test families (made-up data) are warned or closed
+      const testOnly = !RZP.id;
       if (path === '/closing/next') {
         let warned = 0;
-        const { data: due } = await db.rpc('closing_warn_due');
-        for (const w of (due || []) as { slug: string; family_name: string; admin_email: string; grace_ends_at: string }[]) {
+        const { data: due } = await db.rpc('closing_warn_due', { p_test_only: testOnly });
+        for (const w of (due || []) as { slug: string; family_name: string; admin_email: string; trial_ends_at: string }[]) {
           const a = await adminOf(w.slug); if (!a) continue;
-          const site = `https://${w.slug}.vatavan.com`, until = longDay(w.grace_ends_at);
+          const site = `https://${w.slug}.vatavan.com`, until = longDay(w.trial_ends_at);
           try {
-            await mail(w.admin_email, `Your free trial has ended: ${w.slug}.vatavan.com stays open until ${until}`, [
+            await mail(w.admin_email, `Your free trial ends on ${until}: choose a plan to keep ${w.slug}.vatavan.com`, [
               `Hello ${escH(a.first)},`,
-              `The 14-day free trial for <b>${escH(w.family_name)}</b> has ended. Your website, <a href="${site}">${w.slug}.vatavan.com</a>, stays open for 7 more days, until ${until}.`,
-              `To keep it, <a href="https://vatavan.com/#billing">choose a plan</a> before then. If no plan is chosen, on ${until} we’ll email you your family’s records (the family tree file, a printable tree and every photograph) and close the website.`,
+              `The 14-day free trial for <b>${escH(w.family_name)}</b> ends on ${until}. To keep your website, <a href="${site}">${w.slug}.vatavan.com</a>, <a href="https://vatavan.com/#billing">choose a plan</a> before then.`,
+              `If no plan is chosen, on ${until} we’ll email you your family’s records (the family tree file, a printable tree and every photograph) and close the website.`,
               WHY, 'Thank you for trying Vatavan.']);
             await db.from('families').update({ closing_warned_at: new Date().toISOString() }).eq('slug', w.slug);
             warned++;
           } catch (e) { console.error('warn', w.slug, String(e)); }
         }
-        const { data: pick } = await db.rpc('closing_pick');
-        return reply({ warned, family: pick || null });
+        const { data: pick } = await db.rpc('closing_pick', { p_test_only: testOnly });
+        return reply({ warned, family: pick || null, test_only: testOnly });
       }
       const slug = text(b.slug, 40);
       const a = await adminOf(slug);
@@ -521,7 +521,7 @@ Deno.serve(async (req) => {
         const link = `https://api.vatavan.com/download/${token}`;
         await mail(a.admin_email, `Your family’s records from Vatavan: ${a.family_name}`, [
           `Hello ${escH(a.first)},`,
-          `No plan was chosen after the free trial, so today we’re closing <b>${escH(a.family_name)}</b>’s website (${slug}.vatavan.com). Before we do, here is everything your family put in it.`,
+          `Your 14-day free trial has ended without a plan, so today we’re closing <b>${escH(a.family_name)}</b>’s website (${slug}.vatavan.com). Before we do, here is everything your family put in it.`,
           `<b>Attached:</b> your family tree file (<i>.ged</i>, it opens in any family-tree app) and a printable family tree to keep.`,
           photos ? `<b>Your ${photos} photograph${photos === 1 ? '' : 's'}:</b> <a href="${link}">download them here</a>. The link works for 30 days, until ${longDay(expires)}; after that we delete this copy too.` : `There were no shared photographs to send.`,
           WHY,

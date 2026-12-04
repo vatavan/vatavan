@@ -91,7 +91,7 @@ async function close() {
   };
   await call('/closing/expire').then((j) => j.removed && console.log(`Removed ${j.removed} expired download(s).`));
   const next = await call('/closing/next');
-  if (next.hold) { console.log('Payments are closed: no warnings, no closing.'); return; }
+  if (next.test_only) console.log('Payments are closed: only test families are warned or closed.');
   if (next.warned) console.log(`Told ${next.warned} family admin(s) that their trial has ended.`);
   const f = next.family;
   if (!f) { console.log('No site to close.'); return; }

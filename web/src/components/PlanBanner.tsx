@@ -20,7 +20,7 @@ export function planMessage(s: Standing, now = Date.now(), living = 0): { text: 
   if (s.state === 'trial' && s.trial_ends_at) {
     const left = Math.max(0, Math.ceil((new Date(s.trial_ends_at).getTime() - now) / 86_400_000));
     const when = left <= 1 ? 'ends tomorrow' : `has ${left} days left`;
-    return { text: `Your free trial ${left === 0 ? 'ends today' : when}, until ${day(s.trial_ends_at)}.${living ? fitsText : ''} Choose a plan to keep your family’s website.`, urgent: left <= 3, size: fits };
+    return { text: `Your free trial ${left === 0 ? 'ends today' : when}, until ${day(s.trial_ends_at)}.${living ? fitsText : ''} Choose a plan to keep your family’s website${left <= 3 ? '; if not, on the last day we’ll email you the family’s records and close it' : ''}.`, urgent: left <= 3, size: fits };
   }
   if (s.state === 'active') {
     const need = outgrown(s.size, living);
@@ -30,7 +30,7 @@ export function planMessage(s: Standing, now = Date.now(), living = 0): { text: 
       : `Your family has grown past the ${SIZE_NAME[s.size!]} plan (${LIMITS[s.size!]} living people; you have ${living}). Choose ${SIZE_NAME[need]} before your next renewal. Nothing changes until then.`, urgent: false, size: need };
   }
   if (s.state === 'grace') return { text: s.trial_ends_at && !s.size
-    ? `Your free trial ended on ${day(s.trial_ends_at)}. Choose a plan by ${day(s.grace_ends_at)} to keep the website open. If not, we’ll email you the family’s records and close it.`
+    ? `Your free trial ended on ${day(s.trial_ends_at)}. We’re emailing you the family’s records and closing the website.`
     : `Your plan has ended or a payment didn’t go through. Renew by ${day(s.grace_ends_at)} to keep the website open for the family.`, urgent: true, size: s.size ?? fits };
   if (s.state === 'paused') return { text: s.size ? 'Your plan has ended. Renew to keep the website open for the family.' : 'Your free trial has ended. Choose a plan to keep the website open for the family.', urgent: true, size: s.size ?? fits };
   return null;

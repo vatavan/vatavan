@@ -11,7 +11,8 @@ describe('plan banner for admins of hosted sites', () => {
   });
   it('gets urgent in the last 3 days and after the trial', () => {
     expect(planMessage({ state: 'trial', trial_ends_at: '2026-12-05T10:00:00+05:30' }, now)!.urgent).toBe(true);
-    expect(planMessage({ state: 'grace', trial_ends_at: '2026-12-01', grace_ends_at: '2026-12-08' }, now)!.text).toMatch(/Choose a plan by/);
+    expect(planMessage({ state: 'trial', trial_ends_at: '2026-12-05T10:00:00+05:30' }, now)!.text).toMatch(/email you the family’s records/);
+    expect(planMessage({ state: 'grace', trial_ends_at: '2026-12-01', grace_ends_at: '2026-12-08' }, now)!.text).toMatch(/emailing you the family’s records/);
     expect(planMessage({ state: 'paused' }, now)!.urgent).toBe(true);
   });
   it('says nothing once a plan is chosen, or on self-hosted sites', () => {

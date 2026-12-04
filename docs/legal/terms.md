@@ -75,7 +75,7 @@ the law, puts other families' sites at risk, or if payment has stopped as in 4.3
 7.2 When you cancel, or 60 days after a site is paused for non-payment, we delete your family's database, photos and
 backups. Backups are gone within a further 30 days. We'll confirm by email.
 
-7.3 If no plan is chosen within 7 days of the free trial ending, we email the admin the family's records (family tree
+7.3 If no plan is chosen by the end of the 14-day free trial, we email the admin the family's records (family tree
 file, printable tree and photographs), keep that copy available to download for 30 days, and delete the site.
 
 7.3 We keep only what the law requires us to keep: invoices and payment records, not your family's data.
