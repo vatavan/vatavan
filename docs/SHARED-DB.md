@@ -44,3 +44,28 @@ sends the header; jobs never query raw tables across families.
    lists every definer function and fails unless owned by family_owner.
 3. Run all ~800 existing checks with one family, then again with a second family loaded alongside.
 4. Two-family tests per table and per function (see the plan doc, section 5).
+
+## Progress
+
+- **Done (5 Dec):** `0059_shared_database.sql`, plus all ~800 existing privacy checks passing with one family. `tests/shared/two_family.sql` runs after them in `tests/run_rls_tests.sh`. It covers:
+  - the guard (every table walled, every definer function behind the wall);
+  - no, malformed or unknown family header shows nothing;
+  - one login in two families with different people, details, Talk and family page;
+  - an admin of one family is nobody in the other and can't add to, change or delete its rows;
+  - links can't cross families;
+  - change logs and signed-in lists stay inside the family;
+  - welcome jobs stay per family;
+  - a new login from the sign-in server joins only the family whose invitation it accepted.
+- **Trusted functions working outside a family's request** name the family with `set_config('fam.family', …, true)`. Only `accept_invitation` does this today.
+
+## Still to do in phase 1
+
+- `approve_join_replacing` deletes the old auth user. In a shared database that removes them from every family. It should delete only this family's member row, and delete the login only when it belongs to no other family.
+- `note_first_signin` marks "joined" in every family the login belongs to. It should mark only families where the person was invited.
+- The storage policies (photo bucket) aren't family-aware yet. They're replaced by R2 in phase 3; until then, keep one family per project.
+- `families` needs plan, status, settings (name, traditions, theme, menu language) and the old slugs. Move `family_info` defaults there or keep both.
+- **One account, many family trees (Venkat, 5 Dec):**
+  - The database already allows one login in many families.
+  - Still needed: vatavan.com sign-ups owning several families (drop "one family per sign-up"), each family with its own plan and billing.
+  - A **Your families** switcher in each site's menu (links to each `<slug>.vatavan.com` the login belongs to), backed by a `my_families()` function that returns only slugs and names.
+- More two-family tests: messages, photos and tags, invitations and join requests, under-18 drafts, bell (`recent_joins`, announcements), events, push and mention queues, exports, retention counts.

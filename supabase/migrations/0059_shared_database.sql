@@ -20,7 +20,11 @@ insert into public.families (slug, name) select 'family', null where not exists 
 create or replace function public.current_family() returns uuid
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare h text := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json ->> 'x-fam-family'; f uuid;
+        own text := nullif(current_setting('fam.family', true), '');
 begin
+  -- a trusted function working on one family's rows outside that family's request (accept_invitation, run by the
+  -- sign-in server) names it for the length of its transaction; nothing a visitor sends can set this
+  if own is not null then return own::uuid; end if;
   if h ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
     select id into f from families where id = h::uuid;
     return f;                                              -- unknown id: null, so nothing is visible
@@ -292,6 +296,7 @@ language plpgsql security definer set search_path = public as $$
 declare inv invitations%rowtype;
 begin
   for inv in select * from invitations where email = lower(addr) and accepted_at is null and approved_at is not null loop
+    perform set_config('fam.family', inv.family_id::text, true);   -- the welcome, audit and notice triggers belong to that family
     insert into members(family_id, user_id, person_id, role, invited_by)
     values (inv.family_id, uid, inv.person_id, inv.role, inv.invited_by)
     on conflict (family_id, user_id) do update set person_id = coalesce(members.person_id, excluded.person_id),
@@ -299,6 +304,7 @@ begin
                                                      then 'admin'::member_role else 'member'::member_role end;
     update invitations set accepted_at = now() where id = inv.id;
   end loop;
+  perform set_config('fam.family', '', true);
 end $$;
 revoke all on function public.accept_invitation(uuid, text) from public, anon, authenticated;
 
