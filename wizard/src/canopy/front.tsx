@@ -17,7 +17,7 @@ const SERVICES: OvsService[] = [
   { title: 'Birthdays and festivals', art: 'calendar', time: 'Free', text: 'Birthdays, anniversaries and remembrance days, with the festivals your family keeps. A gentle reminder by email.', tags: ['Calendar', 'Reminders', 'Remembrance days', 'Festivals'] },
   { title: 'Family archive', art: 'photos', time: 'Free: 2 GB', text: 'Old photographs and the family’s history, kept safely in one private place. Nobody is named in a photograph without their consent.', tags: ['Photographs', 'Family history', 'Remembrance', 'Consent first'] },
   { title: 'Private by design', art: 'privacy', time: 'Always', text: 'Only invited family can sign in. Each person decides who sees each detail. Children are protected, and each family’s records are walled off from every other family’s.', tags: ['Invited family only', 'Per-detail privacy', 'Children protected', 'No ads, no tracking'] },
-  { title: 'Easy for elders', art: 'elders', time: 'Free', text: 'Large text, menus in their language and a QR code to join. Sign in with Google, Microsoft, Yahoo or an email link, with no passwords to remember.', tags: ['Large text', 'Their language', 'QR code to join', 'No passwords'] },
+  { title: 'Easy for elders', art: 'elders', time: 'Free', text: 'Large text, menus in their language and a QR code to join. On the Family plan, AI turns what they say, in any language, into neat written words, and polishes what they type.', tags: ['Large text', 'Their language', 'AI voice to text', 'AI writing help'] },
 ];
 
 const STEPS: OvsStep[] = [
@@ -30,7 +30,7 @@ const STEPS: OvsStep[] = [
 const FAQ: OvsFaq[] = [
   { q: 'Who can see our family’s details?', a: 'Only relatives you invite can sign in. Each person chooses who sees each of their details: the whole family, close family, or only themselves. We never sell your data, show ads or look at your family’s details.' },
   { q: 'Do we need anything technical?', a: 'No. We build and run the website for you. You fill in a spreadsheet of your family, and relatives sign in with Google, Microsoft, Yahoo or an email link.' },
-  { q: 'Which plan do we need?', a: 'Free has the tree, records, calendar and reminders for as many relatives as you have. Family (₹999 a year) or Lifetime (₹4,999 once) add family events, writing help, speaking instead of typing, tree downloads, themes and 10 GB of storage.' },
+  { q: 'Which plan do we need?', a: 'Free has the tree, records, calendar and reminders for as many relatives as you have. Family (₹999 a year) or Lifetime (₹4,999 once) add family events, AI writing help, AI voice to text, tree downloads, themes and 10 GB of storage.' },
   { q: 'Which languages and traditions?', a: 'Choose from the traditions on our front page, from Hindi and Tamil to Khasi and Goan Catholic. Every relative can pick their own, with family words, festivals and menus to match.' },
   { q: 'What if we stop paying?', a: 'Your website goes back to Free. Nothing is deleted: if your records take more than 2 GB, they all stay, but new uploads wait until there’s room. If the admin ever deletes the website, we email them the family’s records first, then keep no copy.' },
   { q: 'Can we change our web address later?', a: 'No. The address you choose is permanent. A different address is a new website.' },
@@ -39,7 +39,7 @@ const FAQ: OvsFaq[] = [
 function plans(member: boolean): OvsPlan[] {
   const feats: Record<string, string[]> = {
     free: ['Family tree, records and calendar', 'Reminders and family notes', '2 GB of storage'],
-    family: ['Everything in Free', 'Family events with replies', 'Writing help and voice to text', 'Tree downloads and themes', '10 GB of storage'],
+    family: ['Everything in Free', 'Family events with replies', 'AI writing help and AI voice to text', 'Tree downloads and themes', '10 GB of storage'],
     lifetime: ['Everything in Family', 'Pay once: about five years of Family', '10 GB of storage, for life'],
   };
   return ORDER.map((id) => {
