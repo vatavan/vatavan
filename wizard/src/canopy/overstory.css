@@ -467,3 +467,5 @@
 .ovs-hero-logo img{display:block;width:clamp(220px,32vw,440px);height:auto}
 .ovs-root[data-still] .ovs-hero-logo{display:none}
 @media (max-width:640px){.ovs-hero-logo img{width:62vw}}
+/* inside the solid header the logo needs no frame of its own */
+.ovs-root[data-solid] .ovs-brand{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
