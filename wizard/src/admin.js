@@ -62,7 +62,7 @@ const BUILD_STEPS = 13;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** One family's site as a card: name, address, state, traditions (choose them here when the sign-up didn't), timings. */
-function familyCard(r, i, { key, refresh }) {
+function familyCard(r, i, { key, refresh, compute }) {
   const [label, tone] = STATUS[r.status] || [r.status, 'wait'];
   const stuck = r.status === 'failed' || (r.status === 'provisioning' && r.attempts >= 3);
   const say = h('small', { class: 'fsay', role: 'status', 'aria-live': 'polite' });
@@ -91,6 +91,7 @@ function familyCard(r, i, { key, refresh }) {
       h('div', {}, h('dt', {}, 'Traditions'), h('dd', {}, trad)),
       h('div', {}, h('dt', {}, 'Asked'), h('dd', {}, when(r.created_at))),
       h('div', {}, h('dt', {}, r.status === 'queued' ? 'Promised' : 'Ready in'), h('dd', {}, r.status === 'queued' && r.eta_at ? when(r.eta_at) : r.minutes != null ? `${r.minutes} min` : '–')),
+      h('div', {}, h('dt', {}, 'Build compute'), h('dd', {}, (() => { const c = compute?.by_family?.[r.slug]; return c ? `${c.minutes} min · ${c.builds} build${c.builds === 1 ? '' : 's'}` : '–'; })())),
       h('div', {}, h('dt', {}, 'Plan'), h('dd', {}, r.demo ? 'Demo · never expires' : r.subscription === 'active' ? (r.plan || 'Paid') : r.trial_ends_at ? `Trial to ${fmt(r.trial_ends_at)}` : '–'))),
     h('footer', {}, say, stuck ? again : null));
 }
@@ -106,17 +107,18 @@ function intake(hs, ctx) {
   const paint = (q = '') => {
     const want = q.trim().toLowerCase();
     const rows = all.filter((r) => !want || [r.family_name, r.slug, NAME[r.community], STATUS[r.status]?.[0]].some((x) => String(x || '').toLowerCase().includes(want)));
-    list.replaceChildren(...(rows.length ? rows.map((r, i) => familyCard(r, i, ctx)) : [h('p', { class: 'muted' }, all.length ? 'No family matches that.' : 'No family has asked for a site yet.')]));
+    list.replaceChildren(...(rows.length ? rows.map((r, i) => familyCard(r, i, { ...ctx, compute: hs.compute })) : [h('p', { class: 'muted' }, all.length ? 'No family matches that.' : 'No family has asked for a site yet.')]));
   };
   paint();
   return h('div', { class: 'intake' },
     h('div', { class: 'stats' },
       tile(t.signups || 0, 'sign-ups today', 0), tile(t.requests || 0, 'site requests today', 1), tile(t.ready || 0, 'sites ready today', 2),
-      tile(m.median == null ? '–' : m.median, 'minutes from request to ready, typically', 3),
+      tile(m.median == null ? '–' : m.median, 'minutes to ready, typically', 3),
       tile(m.measured ? pct(m.under60, m.measured) : '–', 'ready within 60 minutes', 4),
-      tile(tr.active || 0, 'free trials running', 5), tile(tr.ending3 || 0, 'trials ending in 3 days', 6), tile(tr.paid || 0, 'paying families', 7)),
+      tile(tr.active || 0, 'free trials running', 5), tile(tr.ending3 || 0, 'trials ending soon', 6), tile(tr.paid || 0, 'paying families', 7)),
     h('div', { class: 'card rise', style: '--i:3' },
       h('div', { class: 'row spread' }, h('h3', {}, `Family sites`, h('span', { class: 'count' }, String(all.length))),
+        hs.compute ? h('span', { class: 'compute', title: 'GitHub Actions build time, every attempt counted. Free on a public repository.' }, `Build compute, all sites: ${hs.compute.minutes} min over ${hs.compute.builds} builds`) : null,
         all.length > 3 ? h('input', { type: 'search', class: 'fsearch', placeholder: 'Find a family, address or tradition', 'aria-label': 'Find a family', oninput: (e) => paint(e.target.value) }) : null),
       list),
     h('div', { class: 'grid2' },

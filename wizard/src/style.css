@@ -537,3 +537,7 @@ code { background: var(--cream2); }
   .admin .rise, .admin .chart .bar, .live i, .badge.pulse, .askel .sk, .btn.spin .ricon { animation: none !important; }
   .admin .track .fill, .admin .progress .fill, .atabs .tind, .fcard, .admin .stat { transition: none !important; }
 }
+/* admin tiles: even rows (4 across, 2 on phones), never one left alone */
+.admin .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 760px) { .admin .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.compute { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink2); }
