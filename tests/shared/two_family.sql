@@ -15,7 +15,7 @@ select t.ok(not exists (
   select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef
     and pg_get_userbyid(p.proowner) <> 'family_owner'
     and p.proname not in ('current_family', 'accept_invitation', 'on_auth_user_created', 'note_first_signin', 'auth_user_guard',
-      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run')
+      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run', 'families_for_worker', 'families_with_work')
 ), 'every security-definer function runs behind the wall (apart from the listed cross-family ones)');
 select t.ok(not (select rolbypassrls from pg_roles where rolname = 'family_owner'), 'the function owner does not bypass the wall');
 
@@ -239,6 +239,22 @@ reset role;
 select t.ok((:'mfa'::jsonb) ? 'family' and (:'mfa'::jsonb) ? 'second', 'the 2-step reminder job runs once for each family');
 select t.ok(not exists (select 1 from dm_messages m join dm_conversations c on c.id = m.conversation_id where m.family_id <> c.family_id), 'every message sits in its own conversation''s family');
 select t.ok(not exists (select 1 from push_queue q where not exists (select 1 from members m where m.user_id = q.user_id and m.family_id = q.family_id)), 'every phone notice goes only to a member of the family it is about');
+select set_config('request.headers', '{}', false);
+
+-- ---------------------------------------------------------------- the shared Worker's view
+set role service_role;
+select set_config('request.headers', '{}', false);
+select t.ok((select count(*) from families_for_worker()) = 2, 'the Worker lists every family');
+select t.ok(exists (select 1 from families_with_work() where family_id = :'f2' and emails > 0), 'and knows which families have emails waiting');
+select set_config('request.headers', :'h2', false);
+select t.ok((select array_agg(e) from family_admin_emails() e) = array['second.admin@x.in'], 'a family''s admin emails come only from that family');
+reset role;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select t.refused($$select * from families_for_worker()$$, 'members cannot list families');
+select t.refused($$select * from family_admin_emails()$$, 'or read admin emails');
+reset role;
+select t.as_user('');
 select set_config('request.headers', '{}', false);
 
 \echo ALL TWO-FAMILY TESTS PASSED
