@@ -1,0 +1,30 @@
+name: Move a family to the shared platform
+# Copies one older per-family site (its own Supabase project) into the shared database (docs/SHARED-DB.md, Phase 6).
+# A practice run (rolled back) unless "for_real" is ticked. Prints counts only: the repository is public.
+on:
+  workflow_dispatch:
+    inputs:
+      slug: { description: 'Family web address (e.g. sathyamangalam)', required: true }
+      source_ref: { description: "The family's own Supabase project ref", required: true }
+      shared_ref: { description: 'The shared Supabase project ref', required: true, default: 'vxnzwoymzieyroduonnn' }
+      plan: { description: 'Plan on the shared platform (blank: lifetime for demo sites, else free)', required: false, default: '' }
+      for_real: { description: 'Commit the move (otherwise a practice run)', type: boolean, default: false }
+permissions: { contents: read }
+concurrency: move-family
+jobs:
+  move:
+    if: github.repository == 'vatavan/vatavan'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Move
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SLUG: ${{ inputs.slug }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+          SHARED_REF: ${{ inputs.shared_ref }}
+          PLAN: ${{ inputs.plan }}
+          MOVE_FOR_REAL: ${{ inputs.for_real && '1' || '' }}
+        run: node scripts/move-family.mjs
