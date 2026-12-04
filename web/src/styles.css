@@ -2340,9 +2340,9 @@ html[data-mode=dark][data-theme=playful] .chip.on{background-color:var(--blue)}
 html[data-mode=dark][data-theme=vatavan]{--fill-btn:#b84a1d}
 
 /* "Made with vatavan" (menu foot and sign-in page) */
-.madewith{display:inline-flex;align-items:center;gap:6px;color:var(--text3);font-size:12px;text-decoration:none;opacity:.85}
+.madewith{display:inline-flex;align-items:center;gap:8px;color:var(--text2);font-size:12px;text-decoration:none}
 .madewith:hover{opacity:1;color:var(--text2)}
-.madewith img{height:22px;width:auto;display:block}
+.madewith img{height:30px;width:auto;display:block}
 .nav-madewith{margin:14px 12px 4px;align-self:flex-start}
 .gate-madewith{display:flex;justify-content:center;margin:10px auto 0;width:max-content}
 .madewith .mw-dark{display:none}

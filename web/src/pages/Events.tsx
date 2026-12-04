@@ -233,7 +233,7 @@ export function EventSheet({ event, onClose }: { event?: FamilyEvent; onClose: (
   return (
     <Sheet title={event ? 'Edit event.' : 'Plan an event.'} onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : event ? 'Save' : 'Plan it'}</button></>}>
-      <label className="field"><span>What is it?</span><input value={title} maxLength={120} onChange={(x) => setTitle(x.target.value)} placeholder="Arav’s upanayanam" autoFocus /></label>
+      <label className="field"><span>What is it?</span><input value={title} maxLength={120} onChange={(x) => setTitle(x.target.value)} placeholder="Ravi and Meera’s wedding" autoFocus /></label>
       <label className="field"><span>Kind</span><select value={kind} onChange={(x) => setKind(x.target.value as EventKind)}>
         {(Object.keys(KIND_LABEL) as EventKind[]).map((k) => <option key={k} value={k}>{KIND_ICON[k]} {KIND_LABEL[k]}</option>)}</select></label>
       <div className="field-row">
@@ -244,9 +244,9 @@ export function EventSheet({ event, onClose }: { event?: FamilyEvent; onClose: (
         <label className="field"><span>Ends (optional)</span><input type="date" value={endDate} min={date} onChange={(x) => setEndDate(x.target.value)} /></label>
         <label className="field"><span>End time</span><input type="time" value={endTime} onChange={(x) => setEndTime(x.target.value)} /></label>
       </div>
-      <label className="field"><span>Place</span><input value={place} maxLength={200} onChange={(x) => setPlace(x.target.value)} placeholder="Sri Krishna Kalyana Mandapam, Chennai" /></label>
+      <label className="field"><span>Place</span><input value={place} maxLength={200} onChange={(x) => setPlace(x.target.value)} placeholder="Hall or home, and the town" /></label>
       <label className="field"><span>Map link (optional)</span><input value={map} maxLength={500} onChange={(x) => setMap(x.target.value)} placeholder="https://maps.app.goo.gl/…" inputMode="url" /></label>
-      <label className="field"><span>Details (optional)</span><textarea rows={4} value={details} maxLength={4000} onChange={(x) => setDetails(x.target.value)} placeholder="Muhurtham 9:15 am. Lunch after. Stay arranged at…" /></label>
+      <label className="field"><span>Details (optional)</span><textarea rows={4} value={details} maxLength={4000} onChange={(x) => setDetails(x.target.value)} placeholder="Timings, food, what to wear, who to call if you’re lost." /></label>
       <label className="field"><span>Please answer by (optional)</span><input type="date" value={rsvpBy} max={date || undefined} onChange={(x) => setRsvpBy(x.target.value)} /></label>
       <div className="field"><span>Who’s invited</span>
         <div className="seg" role="group" aria-label="Who’s invited">

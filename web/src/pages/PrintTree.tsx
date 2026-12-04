@@ -135,7 +135,7 @@ export function PrintTree({ startId }: { startId?: string }) {
         <label className="toggle"><input type="checkbox" checked={livingYears} onChange={(e) => setLivingYears(e.target.checked)} />
           <span><b>Show living relatives’ birth years</b><small>Off, only ancestors who have passed away show their years.</small></span></label>
 
-        <div className="printpreview" aria-label="Preview">
+        <div className="printpreview" aria-label="Preview" role="region" tabIndex={0}>
           {checkFailed ? <p className="emptyhint">Couldn’t check who asked to be left out of family books, so nothing can be printed or saved right now. Please try again later.</p>
             : !layout ? <p className="emptyhint">Getting the tree ready…</p>
             : mode === 'chart' ? <TreeSvg layout={layout} /> : <TreeList rows={rows} label={label} nameOf={nameOf} />}
