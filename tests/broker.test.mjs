@@ -40,3 +40,11 @@ test('the build job writes a family config with no addresses or keys of its own'
   assert.equal(c.familyName, 'Kumar Parivar'); assert.equal(c.admin.shortName, 'Asha'); assert.equal(c.community, 'tamil');
   assert.ok(!JSON.stringify(c).includes('asha@gmail.com'));
 });
+
+test('a long family name is shortened for the home screen, never refused', async () => {
+  const { shortName, familyConfig } = await import('../scripts/hosted-job.mjs');
+  assert.equal(shortName('Sharmas'), 'Sharmas');
+  assert.equal(shortName('Ramachandrapuram Kutumba'), 'Ramachandrapu…');
+  assert.equal(shortName('Rao Family of Mysuru'), 'Rao');
+  assert.ok([...familyConfig({ admin: {} }, { family_name: 'Ramachandrapuram', admin_name: 'A' }).appName].length <= 14);
+});

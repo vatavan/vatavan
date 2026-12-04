@@ -18,6 +18,7 @@ on:
     - cron: '*/5 * * * *'
 permissions:
   contents: read
+  actions: write    # starts the next run at once when more families are waiting (GitHub's timer is often an hour late)
   id-token: write   # proves to Vatavan's backend that this is the real build job (no shared password)
 concurrency: { group: provision, cancel-in-progress: false }
 jobs:
@@ -63,3 +64,7 @@ jobs:
       - name: Tell the family's page it stopped
         if: failure() && steps.next.outputs.found == 'true'
         run: node scripts/hosted-job.mjs failed
+      - name: Next family in the queue, without waiting for the timer
+        if: always() && steps.next.outputs.found == 'true'
+        run: gh workflow run provision.yml --ref main
+        env: { GH_TOKEN: '${{ github.token }}' }
