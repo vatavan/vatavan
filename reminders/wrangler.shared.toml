@@ -25,13 +25,13 @@ crons = ["* * * * *"]   # one trigger; the minute decides the jobs (src/index.ts
 [vars]
 SHARED = "1"
 BASE_DOMAIN = "vatavan.com"
-SUPABASE_URL = "https://SHARED-PROJECT.supabase.co"
+SUPABASE_URL = "https://vxnzwoymzieyroduonnn.supabase.co"
 SHARED_EMAIL_FROM = "family@mail.vatavan.com"
 SHARED_PRIVACY_EMAIL = "privacy@vatavan.com"
 SHARED_COMMUNITY = "english"
 AUTH_BROKER = "https://api.vatavan.com"
-BROKER_PUBLIC_KEY = ""
-VAPID_PUBLIC = ""
+BROKER_PUBLIC_KEY = "{"kty":"OKP","crv":"Ed25519","x":"iXZcnYHK2RSLdq3-7t-otVjKmHmkuiu_GAmhP1AD6FY"}"
+VAPID_PUBLIC = "BO3qE1x_Pevl2kpS1sLkOu8MPFBCoc2WL4yYn73plKEaXf0dv4LlYcM8jJ6M5yhJ_jJt4YcSRehk5EVp6aHxoVs"
 
 [ai]
 binding = "AI"

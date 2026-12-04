@@ -1,6 +1,6 @@
 {
   "note": "Public values of the shared family platform (written by scripts/shared-setup.mjs). No secrets here.",
-  "supabaseRef": "",
-  "supabasePublishableKey": "",
-  "vapidPublicKey": ""
+  "supabaseRef": "vxnzwoymzieyroduonnn",
+  "supabasePublishableKey": "sb_publishable_dEROSTWxc5zEooJjhl0lLQ_QxvO2TIz",
+  "vapidPublicKey": "BO3qE1x_Pevl2kpS1sLkOu8MPFBCoc2WL4yYn73plKEaXf0dv4LlYcM8jJ6M5yhJ_jJt4YcSRehk5EVp6aHxoVs"
 }
