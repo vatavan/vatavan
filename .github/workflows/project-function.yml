@@ -20,4 +20,4 @@ jobs:
         working-directory: project
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy vatavan --project-ref hpabuhhqdguxyfjwoxik --no-verify-jwt --use-api
+        run: supabase functions deploy vatavan --remote=hpabuhhqdguxyfjwoxik --no-verify-jwt --use-api --yes
