@@ -143,7 +143,7 @@ export function billingPage(go) {
       h('p', {}, 'There’s nothing to pay until it has moved. We’ll email you when it’s done, with your plan choices: Free, Family or Lifetime.'));
     box.replaceChildren(...[
       h('p', { class: 'lead' }, `${r.family_name} is on ${PLANS[st.plan].name}, with ${st.gb} GB of storage.`),
-      h('p', {}, 'Free has the family tree, records, calendar, reminders and family notes. Family and Lifetime add private notes, family events, writing help, speaking instead of typing, tree downloads, themes and more storage. Everyone in the family joins free.'),
+      h('p', {}, 'Free has the family tree, records, calendar, reminders and family notes. Family and Lifetime add family events, writing help, speaking instead of typing, tree downloads, themes and more storage. Everyone in the family joins free.'),
       h('div', { class: 'plans three' }, ...ORDER.map((id) => planCard(id, st)).filter(Boolean)),
       h('div', { class: 'card soft' }, h('h3', {}, 'What Family and Lifetime add.'), h('ul', {}, PAID_FEATURES.map((f) => h('li', {}, f)))),
       st.plan === 'free' ? voucherBox() : null,
