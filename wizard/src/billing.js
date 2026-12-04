@@ -57,7 +57,7 @@ export function billingPage(go) {
   };
 
   const cancel = async (btn) => {
-    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Yes, stop renewing'; say('Your website stays open until the end of what’s paid for. Your family’s data is kept safe, and you can download it.'); return; }
+    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Yes, stop renewing'; say('Your website stays open until the end of what’s paid for. If you don’t renew, we email you your family’s records 7 days after it ends, then delete the website.'); return; }
     btn.disabled = true;
     try { await billing.cancel(); say('Done. Your plan won’t renew.'); load(); } catch (e) { say(e.message, true); btn.disabled = false; }
   };

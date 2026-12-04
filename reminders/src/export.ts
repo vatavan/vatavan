@@ -1,8 +1,8 @@
 // Hosted sites (Vatavan): when a site closes because no plan was chosen after the trial, Vatavan's backend asks this
 // helper (POST /export/run, with the site's own STANDING_KEY) to copy the family's records out before the site is deleted:
 // the family tree file (GEDCOM), a printable family tree (HTML) and every shared photograph with its caption.
-// Each piece goes straight into Vatavan's private closing-exports bucket through one-off upload addresses the backend
-// gives out (nothing passes through anyone else). Called again and again with a cursor until everything is copied.
+// Each piece goes into Vatavan's private closing-exports bucket through one-off upload addresses the backend gives out,
+// only long enough to be emailed to the admin; the backend deletes it as soon as the last email is sent. Called again and again with a cursor until everything is copied.
 // The same rules as Print or save: never contact details or horoscope notes; living people only by name, and
 // "Private" for anyone whose consent says no to family books and backups.
 import { toGedcom } from '../../web/src/lib/gedcom';
@@ -83,7 +83,7 @@ export async function exportRun(req: Request, env: ExportEnv, fetcher: typeof fe
   if (!/^[0-9a-f-]{36}$/.test(exportId)) return json({ error: 'No export id' }, 400);
   const cursor = Math.max(0, Number(b.cursor) || 0);
   const slug = new URL(SITE_URL).hostname.split('.')[0];
-  const files: { path: string; caption?: string | null; year?: number | null; kind: string }[] = [];
+  const files: { path: string; caption?: string | null; year?: number | null; kind: string; size?: number }[] = [];
   // every photograph the family shared, then the home page's family photos
   const album = await rest<Photo[]>(env, 'photos?select=path,caption,taken_year&order=created_at.asc');
   const info = await rest<{ hero_photos: { path: string; caption?: string }[] | null }[]>(env, 'family_info?select=hero_photos&limit=1').catch(() => []);
@@ -111,8 +111,9 @@ export async function exportRun(req: Request, env: ExportEnv, fetcher: typeof fe
     for (let k = 0; k < batch.length; k++) {
       const src = await fetch(`${env.SUPABASE_URL}/storage/v1/object/photos/${batch[k].path.split('/').map(encodeURIComponent).join('/')}`, { headers: serverHeaders(env.SUPABASE_SERVICE_KEY), signal: AbortSignal.timeout(60_000) });
       if (!src.ok) continue;   // a missing file is skipped, never stops the copy
-      await put(urls[names[k]], await src.arrayBuffer(), src.headers.get('content-type') || 'image/jpeg', fetcher);
-      files.push({ path: names[k], caption: batch[k].caption, year: batch[k].taken_year, kind: 'photo' });
+      const bytes = await src.arrayBuffer();
+      await put(urls[names[k]], bytes, src.headers.get('content-type') || 'image/jpeg', fetcher);
+      files.push({ path: names[k], caption: batch[k].caption, year: batch[k].taken_year, kind: 'photo', size: bytes.byteLength });
     }
   }
   const next = cursor + batch.length;

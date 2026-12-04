@@ -461,3 +461,8 @@
 .ovs-svc-row:hover .ovs-svc-n i,.ovs-svc-row[data-open] .ovs-svc-n i{opacity:1;transform:scale(1.45);box-shadow:0 0 0 5px color-mix(in srgb,var(--ovs-accent) 18%,transparent)}
 .ovs-svc-prev{display:none!important}
 @media (prefers-reduced-motion:reduce){.ovs-svc-n i{transition:none}}
+/* Vatavan: the front page opens on the logo alone; the headline arrives on scroll */
+.ovs-hero-logo{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:none}
+.ovs-hero-logo img{width:clamp(220px,34vw,460px);height:auto;padding:clamp(18px,2.4vw,30px) clamp(26px,3.4vw,44px);border-radius:999px;background:rgba(255,253,248,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 50px -18px rgba(0,0,0,.35);box-sizing:content-box}
+.ovs-root[data-still] .ovs-hero-logo{display:none}
+@media (max-width:640px){.ovs-hero-logo img{width:62vw}}

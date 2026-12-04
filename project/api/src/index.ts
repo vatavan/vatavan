@@ -44,22 +44,6 @@ export default {
       for (const [k, v] of Object.entries(SECURITY)) if (!out.has(k)) out.set(k, v);
       return new Response(null, { status: res.status, headers: out });
     }
-    // a closed family's records (30 days): a page of their photographs and files, behind a long random link
-    const dl = url.pathname.match(/^\/download\/([a-f0-9]{64})(?:\/(\d{1,5}))?$/);
-    if (dl && req.method === 'GET') {
-      if (await tooMany(env, req, '/download')) return slowDown();
-      const headers = new Headers({ 'content-type': 'application/json', 'x-forwarded-for': req.headers.get('cf-connecting-ip') || '' });
-      if (env.SIGNUP_KEY) headers.set('x-vatavan-helper', await helperKey(env.SIGNUP_KEY));
-      const res = await fetch((env.FUNCTION_URL || FUNCTION_URL) + '/download', { method: 'POST', headers,
-        body: JSON.stringify({ token: dl[1], n: dl[2] === undefined ? null : Number(dl[2]), save: url.searchParams.get('save') === '1' }) });
-      const out = new Headers();
-      for (const h of ['content-type', 'content-disposition']) { const v = res.headers.get(h); if (v) out.set(h, v); }
-      for (const [k, v] of Object.entries(SECURITY)) out.set(k, v);
-      out.set('cache-control', 'private, no-store');
-      // the page shows its own pictures and nothing else
-      out.set('content-security-policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
-      return new Response(res.body, { status: res.status, headers: out });
-    }
     if (!PATHS.has(url.pathname) || !['POST', 'OPTIONS'].includes(req.method)) return new Response('Not found', { status: 404, headers: SECURITY });
     // only the Vatavan site (or a server check with no Origin) may call this
     const origin = req.headers.get('origin');

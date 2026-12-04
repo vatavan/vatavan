@@ -104,7 +104,14 @@ async function close() {
       if (i === 399) throw new Error('The copy didn\'t finish; it carries on next run.');
     }
   }
-  if (!f.mailed) { const j = await call('/closing/mail', { slug: f.slug }); console.log(`  emailed the admin the records (${j.photos ?? 0} photographs behind a 30-day link)`); }
+  if (!f.mailed) {
+    for (let i = 0; i < 200; i++) {
+      const j = await call('/closing/mail', { slug: f.slug });
+      console.log(`  emailed the admin part ${j.sent ?? '?'} of ${j.total ?? '?'} of the records`);
+      if (j.done) break;
+      if (i === 199) throw new Error('The emails didn\'t finish; they carry on next run.');
+    }
+  }
   const { closeSite } = await import('./setup.mjs');
   const io = { env: { ...env, VATAVAN_DOMAIN: env.VATAVAN_DOMAIN || 'vatavan.com' }, fetch: (...a) => fetch(...a), log: (l) => console.log('  ' + l) };
   await closeSite(io, { slug: f.slug, buildName: f.build_name, oldSlugs: f.old_slugs || [] });

@@ -32,7 +32,7 @@ const FAQ: OvsFaq[] = [
   { q: 'Do we need anything technical?', a: 'No. We build and run the website for you. You fill in a spreadsheet of your family, and relatives sign in with Google, Microsoft, Yahoo or an email link.' },
   { q: 'Which plan do we need?', a: 'Plans go by the number of living people in your tree; ancestors are free. Every plan has every feature. You can try everything free for 14 days before you choose.' },
   { q: 'Which languages and traditions?', a: 'Choose from the traditions on our front page, from Hindi and Tamil to Khasi and Goan Catholic. Every relative can pick their own, with family words, festivals and menus to match.' },
-  { q: 'What if we stop paying?', a: 'Nothing is charged during the trial. If no plan is chosen by the end of the 14 days, we email you your family’s records (the family tree file, a printable tree and every photograph) and close the website. If a paid plan ends, the website rests for 60 days so you can renew, then closes the same way.' },
+  { q: 'What if we stop paying?', a: 'Nothing is charged during the trial. If no plan is chosen by the end of the 14 days, we email you your family’s records (the family tree file, a printable tree and every photograph) and close the website. If a paid plan ends, you have 7 days to renew; then it closes the same way. We keep no copy.' },
   { q: 'Can we change our web address later?', a: 'No. The address you choose is permanent. A different address is a new website with its own subscription.' },
 ];
 
@@ -90,10 +90,10 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
       onBook={(from) => { const m = /^plan:(.+)$/.exec(from); const z = m && ORDER.find((k) => SIZES[k as keyof typeof SIZES].name === m[1]); if (z && member) choose(z); else start(); }}
       status="14-day free trial · nothing to install"
       links={[{ label: 'What you get', href: '#services' }, { label: 'How it works', href: '#process' }, { label: 'Pricing', href: '#pricing' }, { label: 'Questions', href: '#faq' }]}
-      hero={{ lead: 'One banyan for', words: ['every generation.', 'every tradition.', 'every language.', 'every cousin.'], tail: '', cue: 'Scroll to rise above the banyan',
+      hero={{ lead: 'One banyan for', words: ['every generation.', 'every tradition.', 'every language.', 'every cousin.'], tail: '', cue: 'Scroll to rise above the banyan', logo: '/brand/logo.webp',
         meaning: <><b>Vatavan</b> = <span lang="hi">वट</span> (<i>vaṭa</i>), banyan + <span lang="hi">वन</span> (<i>van</i>), forest</> }}
       logos={[]}
-      manifesto={{ kicker: 'Why Vatavan', text: 'Every family is a banyan: roots in one village, branches across cities and countries. Vatavan gives yours one private place [team] for the tree, the stories and the festivals, in the words your elders use, seen only by your family.' }}
+      manifesto={{ kicker: 'Why Vatavan', text: 'Vatavan is वट (vaṭa), the banyan, and वन (van), a forest: a forest of banyans. Every family is a banyan: roots in one village, branches across cities and countries. Vatavan gives yours one private place for the tree, the stories and the festivals, in the words your elders use, seen only by your family.' }}
       stats={[
         { value: count, label: 'traditions to choose from' },
         { value: 14, suffix: ' days', label: 'free trial, nothing charged' },

@@ -44,7 +44,7 @@ describe('plan banner for admins of hosted sites', () => {
     const g = planMessage({ state: 'grace', size: 'medium', grace_ends_at: '2026-12-09T10:00:00+05:30' }, now, 40)!;
     expect(g.text).toMatch(/plan has ended or a payment/);
     expect(g.size).toBe('medium');
-    expect(planMessage({ state: 'paused', size: 'small' }, now)!.text).toMatch(/plan has ended/);
-    expect(planMessage({ state: 'paused' }, now)!.text).toMatch(/free trial/);
+    expect(planMessage({ state: 'paused', size: 'small' }, now)!.text).toMatch(/closing/);
+    expect(planMessage({ state: 'paused' }, now)!.text).toMatch(/family’s records/);
   });
 });

@@ -6,7 +6,7 @@ import { SIZES, ORDER, FOUNDING_PLACES } from './plans.js';
 export const BUSINESS = {
   name: 'Vatavan',
   what: 'Vatavan is subscription software (software as a service) that builds and hosts a private website for one family: its family tree, records, calendar and reminders.',
-  city: 'Bengaluru, Karnataka, India',
+  city: 'India',
   hello: 'hello@vatavan.com', privacy: 'privacy@vatavan.com', security: 'security@vatavan.com',
 };
 const mail = (a) => h('a', { href: 'mailto:' + a }, a);
@@ -54,7 +54,8 @@ export function pricingPage(go) {
       'Your family’s own private website and web address, hosted and kept up to date by us.',
       'Family tree, profiles, family calendar and email reminders.',
       'Photo storage and family notes, for invited relatives only.',
-      'Daily backups, security updates and help by email.')),
+      'Daily backups, security updates and help by email.',
+      'Your family’s records emailed to the admin whenever the website closes.')),
     card('Free trial and payment.', ul(
       '14 days free. No card is needed to start, and nothing is charged during the trial.',
       'Choose a plan any time during the trial; the first payment is taken when the trial ends.',
@@ -67,7 +68,7 @@ export function pricingPage(go) {
 
 export function refundsPage(go) {
   return page('Cancellation and refunds.', 'Try Vatavan free for 14 days. Once you pay, the payment isn’t refundable. Here is exactly what happens.',
-    card('Free trial.', h('p', {}, 'Your first 14 days are free and nothing is charged. Use them to try everything before you decide. If you don’t choose a plan, nothing is ever charged. If no plan is chosen by the end of the 14-day free trial, we email the admin the family’s records (the family tree file, a printable tree and every photograph) and delete the website. We keep that one copy for the admin to download for 30 days, then delete it too.')),
+    card('Free trial.', h('p', {}, 'Your first 14 days are free and nothing is charged. Use them to try everything before you decide. If you don’t choose a plan, nothing is ever charged: on the trial’s last day we email the admin the family’s records (the family tree file, a printable tree and every photograph) and delete the website. We keep no copy.')),
     card('Payments are non-refundable.', ul(
       'Each family gets its own dedicated database and servers, set up and paid for by us when you subscribe. That cost can’t be recovered, so we don’t refund payments once they are made, in full or in part.',
       'This applies to yearly and monthly plans, to unused time, and to a website closed before the end of a paid period.',
@@ -75,10 +76,10 @@ export function refundsPage(go) {
     card('Cancelling.', ul(
       'Stop renewing at any time from Your plan on vatavan.com, or write to ' + BUSINESS.hello + '.',
       'Your website keeps working until the end of the period you have paid for. You won’t be charged again.',
-      'You can also delete your family’s website yourself (Privacy → Delete your family’s website). We email you the family’s records first; payments already made aren’t refunded.')),
+      'You can also delete your family’s website yourself (Privacy → Delete your family’s website). We email the admin the family’s records first; payments already made aren’t refunded.')),
     card('Your web address is permanent.', ul(
       'The web address you choose (for example sharma.vatavan.com) can’t be renamed or changed later.',
       'If you want a different address, that is a new website with its own subscription, paid in full. Payments made for the old address aren’t moved, credited or refunded.')),
-    card('If your plan ends.', h('p', {}, 'We keep your family’s website for 60 days after a plan ends, so you can come back or take a copy, then delete it.')),
+    card('If your plan ends.', h('p', {}, 'When a plan ends (a payment fails, or you stopped renewing and the paid period is over), we email the admin and keep the website open for 7 more days to renew. If it isn’t renewed, we email the admin the family’s records (the family tree file, a printable tree and every photograph) and delete the website, its database and its backups. We keep no copy.')),
     back(go));
 }

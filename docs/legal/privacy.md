@@ -48,11 +48,10 @@ Each is bound by its own terms to protect the data and use it only to provide it
 
 ## How long we keep it
 
-- A family's data: while the subscription lasts. After cancelling, or 60 days after a site is paused for non-payment,
-  it's deleted; backups are gone within a further 30 days.
-- A site whose 14-day free trial ends without a plan: on its last day the admin is emailed the family's records (family
-  tree file, printable tree and photographs), the site is deleted, and that one copy is kept for the admin to download
-  for 30 days, then deleted.
+- A family's data: while its trial or plan lasts. When a site closes (the 14-day trial ends without a plan, a plan ends
+  and isn't renewed within 7 days, or the admin deletes it), the admin is emailed the family's records (family tree
+  file, printable tree and photographs as attachments) and the site, its database and its backups are deleted.
+  Vatavan keeps no copy.
 - Each family site deletes some things sooner on its own (for example, decided requests to join after 90 days, the
   change log after 3 years); its privacy page lists them.
 - Billing records: as long as tax law requires.

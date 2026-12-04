@@ -31,8 +31,8 @@ export function planMessage(s: Standing, now = Date.now(), living = 0): { text: 
   }
   if (s.state === 'grace') return { text: s.trial_ends_at && !s.size
     ? `Your free trial ended on ${day(s.trial_ends_at)}. We’re emailing you the family’s records and closing the website.`
-    : `Your plan has ended or a payment didn’t go through. Renew by ${day(s.grace_ends_at)} to keep the website open for the family.`, urgent: true, size: s.size ?? fits };
-  if (s.state === 'paused') return { text: s.size ? 'Your plan has ended. Renew to keep the website open for the family.' : 'Your free trial has ended. Choose a plan to keep the website open for the family.', urgent: true, size: s.size ?? fits };
+    : `Your plan has ended or a payment didn’t go through. Renew by ${day(s.grace_ends_at)} to keep the website; if not, we’ll email you the family’s records and delete it.`, urgent: true, size: s.size ?? fits };
+  if (s.state === 'paused') return { text: 'This website is closing. We’re emailing you the family’s records, then the website is deleted.', urgent: true, size: s.size ?? fits };
   return null;
 }
 const HIDE = 'fam.plan.hidden';

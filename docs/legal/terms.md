@@ -72,15 +72,15 @@ the law, puts other families' sites at risk, or if payment has stopped as in 4.3
 
 7.1 You can download your family's data at any time (the tree, details, photos and conversations) in an open format.
 
-7.2 When you cancel, or 60 days after a site is paused for non-payment, we delete your family's database, photos and
-backups. Backups are gone within a further 30 days. We'll confirm by email.
+7.2 When a plan ends (a payment fails, or you stop renewing and the paid period is over) and isn't renewed within 7 days,
+we email the admin the family's records and delete your family's database, photos and backups. We keep no copy.
 
 7.4 The admin can delete the family's website at any time from vatavan.com (Privacy → Delete your family's website),
 confirmed by a code sent to the admin's email. The records are emailed first; renewal stops; payments already made aren't
 refunded.
 
 7.3 If no plan is chosen by the end of the 14-day free trial, we email the admin the family's records (family tree
-file, printable tree and photographs), keep that copy available to download for 30 days, and delete the site.
+file, printable tree and photographs) and delete the site. We keep no copy.
 
 7.3 We keep only what the law requires us to keep: invoices and payment records, not your family's data.
 

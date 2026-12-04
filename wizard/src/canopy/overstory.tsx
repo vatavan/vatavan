@@ -100,6 +100,8 @@ export interface OverstoryStudioLandingProps {
     trusted?: string
     /** One quiet line under the headline (Vatavan: what the name means). */
     meaning?: React.ReactNode
+    /** Open on this logo alone; the headline arrives as the visitor scrolls. */
+    logo?: string
     cue?: string
   }
   logos?: OvsLogo[]
@@ -1573,13 +1575,19 @@ export default function OverstoryStudioLanding({
           return () => r.removeAttribute("data-still")
         }
 
-        /* 1. arrival: words rise, then the trees close in around the sky */
+        /* 1. arrival: words rise (or, with a hero logo, the logo alone), then the trees close in around the sky */
+        const logoFirst = q("[data-hero] .ovs-hero-logo").length > 0
         const intro = gsap.timeline({ defaults: { ease: "expo.out" } })
-        intro
-          .fromTo(q(".ovs-nav-in"), { y: -28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2 }, 0.2)
+        intro.fromTo(q(".ovs-nav-in"), { y: -28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2 }, 0.2)
+        if (logoFirst) {
+          intro.fromTo(q("[data-hero] .ovs-hero-logo"), { scale: 0.9, autoAlpha: 0, filter: "blur(10px)" }, { scale: 1, autoAlpha: 1, filter: "blur(0px)", duration: 1.8, clearProps: "filter" }, 0.3)
+          gsap.set(q("[data-hero] .ovs-status, [data-hero] .ovs-meaning"), { autoAlpha: 0, y: 16 })
+          gsap.set(q("[data-hero] .ovs-line > span"), { yPercent: 115, rotate: 2.5 })
+        } else intro
           .fromTo(q("[data-hero] .ovs-status"), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1 }, 0.25)
           .fromTo(q("[data-hero] .ovs-line > span"), { yPercent: 115, rotate: 2.5 }, { yPercent: 0, rotate: 0, duration: 1.5, stagger: 0.12 }, 0.3)
           .fromTo(q("[data-hero] .ovs-trusted, [data-hero] .ovs-meaning"), { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1 }, 0.9)
+        intro
           .fromTo(q("[data-hero] .ovs-logos .ovs-logo"), { y: 22, autoAlpha: 0, filter: "blur(8px)" }, { y: 0, autoAlpha: 1, filter: "blur(0px)", duration: 1.1, stagger: 0.07, clearProps: "filter" }, 1.0)
           .fromTo(q("[data-hero] .ovs-cue"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, 1.6)
         gsap.set(heroLayers, { autoAlpha: 0 })
@@ -1613,8 +1621,13 @@ export default function OverstoryStudioLanding({
           heroZoom.forEach((z, i) => rise.to(z, { scale: zs[i], rotate: rs[i], ease: "power2.in", duration: 1 }, 0))
           rise.to(q("[data-hero] [data-sky] canvas"), { scale: 1.22, ease: "none", duration: 1 }, 0)
         }
+        if (logoFirst) rise
+          // the logo steps back and the words arrive, then everything lifts away as before
+          .to(q("[data-hero] .ovs-hero-logo"), { autoAlpha: 0, scale: 0.82, y: () => -window.innerHeight * 0.06, ease: "power1.in", duration: 0.12 }, 0)
+          .to(q("[data-hero] .ovs-status, [data-hero] .ovs-meaning"), { autoAlpha: 1, y: 0, ease: "power2.out", duration: 0.12 }, 0.08)
+          .to(q("[data-hero] .ovs-line > span"), { yPercent: 0, rotate: 0, ease: "power2.out", duration: 0.14, stagger: 0.02 }, 0.07)
         rise
-          .to(q("[data-hero] .ovs-copy"), { y: () => -window.innerHeight * 0.16, scale: 0.92, autoAlpha: 0, filter: "blur(10px)", ease: "power1.in", duration: 0.5 }, 0.05)
+          .to(q("[data-hero] .ovs-copy"), { y: () => -window.innerHeight * 0.16, scale: 0.92, autoAlpha: 0, filter: "blur(10px)", ease: "power1.in", duration: logoFirst ? 0.3 : 0.5 }, logoFirst ? 0.3 : 0.05)
           .to(q("[data-hero] .ovs-cue"), { autoAlpha: 0, duration: 0.1 }, 0)
           .fromTo(q("[data-hero] .ovs-veil"), { yPercent: 50 }, { yPercent: -50, ease: "power1.inOut", duration: 0.55 }, 0.45)
           .fromTo(q("[data-hero] .ovs-above"), { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.25 }, 0.62)
@@ -1937,6 +1950,11 @@ export default function OverstoryStudioLanding({
                 </span>
               ))}
             </div>
+            {H.logo ? (
+              <div className="ovs-hero-logo">
+                <img src={H.logo} alt={brand} />
+              </div>
+            ) : null}
             <div className="ovs-copy">
               {status ? (
                 <p className="ovs-status">

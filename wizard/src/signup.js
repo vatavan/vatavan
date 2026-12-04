@@ -94,7 +94,7 @@ export function privacyPage(go) {
   const s = me();
   const msg = h('p', { class: 'good', role: 'status' });
   return doc('Privacy notice.',
-    h('p', { class: 'lead' }, 'Vatavan is subscription software that builds and hosts a private website for one family: its family tree, records, calendar and reminders. This page says, in plain words, what we keep about you, why, who helps us, how long we keep it, and what you can ask us to do. We ask for your agreement before we keep anything, and you can take it back as easily as you gave it.'),
+    h('p', { class: 'lead' }, 'Vatavan is subscription software that builds and hosts a private website for one family: its family tree, records, calendar and reminders. This page says, in plain words, what we keep about you, why, how it runs, how long we keep it, and what you can ask us to do. We ask for your agreement before we keep anything, and you can take it back as easily as you gave it.'),
 
     card('Who we are.', h('p', {}, 'Vatavan, India, provides the software and hosting, decides how the details on this page are used and is responsible for them. Questions, requests or complaints go to our grievance officer at ', mail(), '. Ask us and we’ll send you this notice in Hindi, Tamil or any other language of the Indian Constitution’s Eighth Schedule.')),
 
@@ -128,9 +128,8 @@ export function privacyPage(go) {
 
     card('How long we keep it.', ul(
       'Sign-ups that never became a family website: deleted automatically two years after your last visit, or straight away if you delete them below.',
-      'A website whose 14-day free trial ends without a plan: on its last day we email the admin the family’s records (family tree file, printable tree and photographs) and delete the website. We keep that copy for the admin to download for 30 days, then delete it.',
-      'A family’s website: while your family uses it. If your family leaves or your plan ends, we keep it for 60 days so you can come back or take a copy of your tree, then delete it. Backups are gone within a further 30 days.',
-      'If the family’s admin deletes the website: we email the admin the family’s records and delete the website the same day. Payments already made aren’t refunded.',
+      'A family’s website: while its trial or plan lasts.',
+      'When it closes (the 14-day trial ends without a plan, a plan ends and isn’t renewed within 7 days, or the admin deletes it), we email the admin the family’s records (the family tree file, a printable tree and every photograph) and delete the website, its database and its backups. We keep no copy.',
       'A family site clears some things sooner on its own, such as decided requests to join after 90 days; its own privacy page lists them.',
       'Payment records: as long as tax law requires, usually eight years.')),
 
@@ -143,7 +142,7 @@ export function privacyPage(go) {
       h('p', {}, 'Write to ', mail(), ' from the email you signed up with. On a family site, My privacy does most of this for you, or you can ask the family’s admin. We reply within 7 days and settle every request within 30.'),
       h('p', {}, 'If you aren’t happy with our answer, you can complain to the Data Protection Board of India.')),
 
-    card('Keeping it safe.', h('p', {}, 'Encrypted connections everywhere; no passwords kept (you sign in with Google, Microsoft, Yahoo or an email link); 2-step sign-in for admins; photos in private storage reached only through short-lived links; rate limits against attacks; automatic health checks; and nightly encrypted backups.'),
+    card('Keeping it safe.', h('p', {}, 'Encrypted connections everywhere; no passwords kept (you sign in with Google, Microsoft, Yahoo or an email link); 2-step sign-in for admins; photos in private storage reached only through short-lived links; rate limits against attacks; automatic health checks; and daily encrypted backups of each family’s database.'),
       h('p', {}, 'If your details are ever seen by someone who shouldn’t have seen them, we’ll tell you without delay: what happened, what it could mean for you, what we’re doing about it and what you can do. We’ll also report it to the authorities as required. Found a security problem? Write to ', mail('security@vatavan.com'), '.')),
 
     card('Delete your sign-up.',
@@ -172,11 +171,11 @@ export function termsPage(go) {
     card('Your subscription.', ul(
       h('span', {}, 'Plans are priced by how many living people are in your family tree; current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '. Every plan includes every feature.'),
       'New websites start with a 14-day free trial. Nothing is charged during the trial.',
-      'If no plan is chosen by the end of the 14-day free trial, we email the admin the family’s records (the family tree file, a printable tree and every photograph) and delete the website. We keep that one copy for the admin to download for 30 days, then delete it too.',
+      'If no plan is chosen by the end of the 14-day free trial, we email the admin the family’s records (the family tree file, a printable tree and every photograph) and delete the website. We keep no copy.',
       'Plans are paid yearly or monthly in Indian rupees through our payment partner, and renew automatically until you stop them. No GST is added while Vatavan isn’t registered for GST.',
       'If your family grows past its plan, we’ll tell you, and you move to the bigger plan at your next renewal.',
       'If we change a price, we’ll tell you at least 30 days before your next renewal. Founding prices stay the same for 2 years.')),
-    card('Cancellation and refunds.', h('p', {}, 'You can stop renewing at any time; your website keeps working until the end of what you have paid for. Each family gets its own dedicated database and servers, so payments are non-refundable once made, in full or in part, including unused time; only a mistaken or duplicate charge is refunded. See our ', h('a', { href: '/refunds.html' }, 'cancellation and refund policy'), '. If a payment fails and isn’t fixed within 7 days of the renewal date, we may pause your website until it is paid.')),
+    card('Cancellation and refunds.', h('p', {}, 'You can stop renewing at any time; your website keeps working until the end of what you have paid for. Each family gets its own dedicated database and servers, so payments are non-refundable once made, in full or in part, including unused time; only a mistaken or duplicate charge is refunded. See our ', h('a', { href: '/refunds.html' }, 'cancellation and refund policy'), '. If a plan ends (a payment fails, or you stop renewing and the paid period is over) and isn’t renewed within 7 days, we email the admin the family’s records and delete the website.')),
     card('Your web address.', h('p', {}, 'You choose your family’s web address (for example sharma.vatavan.com) once, when you set up. It can’t be renamed or changed later. A different address is a new website and a new subscription, paid in full; payments for the old address aren’t moved, credited or refunded.')),
     card('What you agree to.', ul(
       'You’re setting this up for your own family, not for a business, organisation or the public.',
@@ -187,7 +186,7 @@ export function termsPage(go) {
       'You don’t try to break into, overload, copy or reverse-engineer the service, or reach data that isn’t yours.')),
     card('Your family’s content.', h('p', {}, 'Everything your family adds belongs to your family and to the people who added it. You allow us only to store it and show it to the people your family allows, so we can run your website. You can download your family tree at any time.')),
     card('Our part.', h('p', {}, 'We keep the website running, backed up, secure and up to date, and help by email. We aim for it to be available all the time but can’t promise it will never be down. We may suspend a website that breaks these terms or puts others at risk; we’ll tell the admin why, except where the law stops us.')),
-    card('Leaving.', h('p', {}, 'You can delete your family’s website at any time yourself, from Privacy on vatavan.com (Delete your family’s website); we email you the family’s records first. Payments already made aren’t refunded. You can also write to us. We’ll give you a copy of your family tree first if you ask, then delete everything within 30 days. Backups are gone within 30 more days. If a plan ends unpaid, we keep the website for 60 days before deleting it.')),
+    card('Leaving.', h('p', {}, 'You can delete your family’s website at any time yourself, from Privacy on vatavan.com (Delete your family’s website), or by writing to us. Whenever a website closes, we first email the admin the family’s records (the family tree file, a printable tree and every photograph), then delete the website, its database and its backups. We keep no copy. Payments already made aren’t refunded.')),
     card('Liability.', h('p', {}, 'To the extent the law allows, our total liability is limited to the fees you paid us in the 12 months before the claim, and we aren’t liable for indirect losses or for anything one family member does with what another shares. Nothing here limits rights you have under Indian consumer law.')),
     card('Law and disputes.', h('p', {}, 'These terms are governed by the laws of India. Let’s talk first: write to ', mailto('hello@vatavan.com'), '. If we can’t settle it, the courts of Bengaluru decide.')),
     card('Changes.', h('p', {}, 'If we change these terms in a way that matters, we’ll email the admin at least 30 days before.')),
@@ -215,6 +214,6 @@ function deleteFamilyCard() {
     go.disabled = false;
   } }, 'Email me a code');
   return card('Delete your family’s website.',
-    h('p', {}, `This deletes ${fam.slug}.vatavan.com for everyone in your family. First we email you the family’s records (the family tree file, a printable tree and every photograph, kept for you to download for 30 days); then the website, its database and everything in it are deleted. This can’t be undone. Renewal stops, and payments already made aren’t refunded.`),
+    h('p', {}, `This deletes ${fam.slug}.vatavan.com for everyone in your family. First we email you the family’s records (the family tree file, a printable tree and every photograph, as attachments); then the website, its database and everything in it are deleted, and we keep no copy. This can’t be undone. Renewal stops, and payments already made aren’t refunded.`),
     h('div', { class: 'row' }, addr, code, go), say);
 }

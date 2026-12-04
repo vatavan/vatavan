@@ -136,7 +136,7 @@ async function mail(to: string, subject: string, paras: string[], extra: Record<
   if (!r.ok) throw new Error('mail ' + r.status + ' ' + (await r.text()).slice(0, 120));
 }
 async function adminOf(slug: string) {
-  const { data: f } = await db.from('families').select('id, slug, family_name, admin_email, signup_id, export_id, export_cursor, export_done_at, closed_mail_at, status, close_reason').eq('slug', slug).maybeSingle();
+  const { data: f } = await db.from('families').select('id, slug, family_name, admin_email, signup_id, export_id, export_cursor, export_done_at, closed_mail_at, status, close_reason, mail_cursor').eq('slug', slug).maybeSingle();
   if (!f) return null;
   const { data: su } = await db.from('signups').select('name').eq('id', f.signup_id).maybeSingle();
   return { ...f, first: String(su?.name || '').trim().split(/\s+/)[0] || 'there' };
@@ -501,9 +501,11 @@ Deno.serve(async (req) => {
     if (path.startsWith('/closing/') && path !== '/closing/upload-urls') {
       if (!(await isBuildJob(bearerOf(req)))) return reply({ error: 'Not allowed' }, 403);
       if (path === '/closing/expire') {
-        const { data: old } = await db.from('closing_exports').select('id, export_id, files, family_id').lt('expires_at', new Date().toISOString());
+        // leftovers of a closing that stopped halfway, older than 2 days (normally the copy is deleted straight after the last email)
+        const { data: old } = await db.from('closing_exports').select('id, export_id, files, family_id').lt('created_at', new Date(Date.now() - 2 * 86_400_000).toISOString());
         for (const e of old || []) {
-          const { data: f } = await db.from('families').select('slug').eq('id', e.family_id).maybeSingle();
+          const { data: f } = await db.from('families').select('slug, status').eq('id', e.family_id).maybeSingle();
+          if (f?.status === 'closing') continue;
           const paths = ((e.files || []) as { path: string }[]).map((x) => exportPath(f?.slug || '', e.export_id, x.path));
           for (let i = 0; i < paths.length; i += 100) await db.storage.from(EXPORTS).remove(paths.slice(i, i + 100));
           await db.from('closing_exports').delete().eq('id', e.id);
@@ -515,16 +517,17 @@ Deno.serve(async (req) => {
       if (path === '/closing/next') {
         let warned = 0;
         const { data: due } = await db.rpc('closing_warn_due', { p_test_only: testOnly });
-        for (const w of (due || []) as { slug: string; family_name: string; admin_email: string; trial_ends_at: string }[]) {
+        for (const w of (due || []) as { kind: string; slug: string; family_name: string; admin_email: string; ends_at: string }[]) {
           const a = await adminOf(w.slug); if (!a) continue;
-          const site = `https://${w.slug}.vatavan.com`, until = longDay(w.trial_ends_at);
+          const site = `https://${w.slug}.vatavan.com`, until = longDay(w.ends_at), trial = w.kind === 'trial';
           try {
-            await mail(w.admin_email, `Your free trial ends on ${until}: choose a plan to keep ${w.slug}.vatavan.com`, [
+            await mail(w.admin_email, trial ? `Your free trial ends on ${until}: choose a plan to keep ${w.slug}.vatavan.com` : `Your plan has ended: renew by ${until} to keep ${w.slug}.vatavan.com`, [
               `Hello ${escH(a.first)},`,
-              `The 14-day free trial for <b>${escH(w.family_name)}</b> ends on ${until}. To keep your website, <a href="${site}">${w.slug}.vatavan.com</a>, <a href="https://vatavan.com/#billing">choose a plan</a> before then.`,
-              `If no plan is chosen, on ${until} we’ll email you your family’s records (the family tree file, a printable tree and every photograph) and close the website.`,
-              WHY, 'Thank you for trying Vatavan.']);
-            await db.from('families').update({ closing_warned_at: new Date().toISOString() }).eq('slug', w.slug);
+              trial ? `The 14-day free trial for <b>${escH(w.family_name)}</b> ends on ${until}. To keep your website, <a href="${site}">${w.slug}.vatavan.com</a>, <a href="https://vatavan.com/#billing">choose a plan</a> before then.`
+                : `The plan for <b>${escH(w.family_name)}</b> has ended (a payment didn’t go through, or it was cancelled). To keep your website, <a href="${site}">${w.slug}.vatavan.com</a>, <a href="https://vatavan.com/#billing">renew</a> by ${until}.`,
+              `If not, on ${until} we’ll email you your family’s records (the family tree file, a printable tree and every photograph) and delete the website. After that we keep no copy.`,
+              trial ? WHY : 'Thank you for being with Vatavan.']);
+            await db.from('families').update(trial ? { closing_warned_at: new Date().toISOString() } : { lapse_warned_at: new Date().toISOString() }).eq('slug', w.slug);
             warned++;
           } catch (e) { console.error('warn', w.slug, String(e)); }
         }
@@ -546,33 +549,50 @@ Deno.serve(async (req) => {
         return reply({ done: !!j.done, next: j.next, total: j.total });
       }
       if (path === '/closing/mail') {
+        // the records as email attachments (no copy kept): the tree files and the first photos, then more emails for
+        // the rest (under ~17 MB each, so every inbox accepts them); the working copy is deleted after the last one
         if (!a.export_done_at) return reply({ error: 'Not copied yet' }, 409);
-        if (a.closed_mail_at) return reply({ ok: true, already: true });
+        if (a.closed_mail_at) return reply({ ok: true, done: true });
         const { data: ex } = await db.from('closing_exports').select('id, files').eq('export_id', a.export_id).single();
-        const files = (ex?.files || []) as { path: string; kind: string }[];
-        const attach = [];
-        for (const f of files.filter((x) => x.kind !== 'photo')) {
-          const { data: blob } = await db.storage.from(EXPORTS).download(exportPath(slug, a.export_id, f.path));
-          if (blob) attach.push({ filename: `${slug}-${f.path}`, content: b64(new Uint8Array(await blob.arrayBuffer())) });
+        const files = (ex?.files || []) as { path: string; kind: string; size?: number; caption?: string | null }[];
+        const trees = files.filter((x) => x.kind !== 'photo'), photos = files.filter((x) => x.kind === 'photo');
+        const LIMIT = 17_000_000;
+        const parts: typeof photos[] = [[]];
+        let used = 0;
+        for (const ph of photos) {
+          const n = ph.size || 3_000_000;
+          if (used + n > LIMIT && parts[parts.length - 1].length) { parts.push([]); used = 0; }
+          parts[parts.length - 1].push(ph); used += n;
         }
-        if (attach.length < 2) return reply({ error: 'The family tree files are missing' }, 409);
-        const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
-        const expires = new Date(Date.now() + 30 * 86_400_000);
-        const photos = files.filter((x) => x.kind === 'photo').length;
-        await db.from('closing_exports').update({ token_hash: await sha256(token), expires_at: expires.toISOString() }).eq('id', ex!.id);
-        const link = `https://api.vatavan.com/download/${token}`;
-        const asked = a.close_reason === 'admin';
-        await mail(a.admin_email, `Your family’s records from Vatavan: ${a.family_name}`, [
-          `Hello ${escH(a.first)},`,
-          asked ? `As you asked, today we’re deleting <b>${escH(a.family_name)}</b>’s website (${slug}.vatavan.com). Before we do, here is everything your family put in it.`
-            : `Your 14-day free trial has ended without a plan, so today we’re closing <b>${escH(a.family_name)}</b>’s website (${slug}.vatavan.com). Before we do, here is everything your family put in it.`,
-          `<b>Attached:</b> your family tree file (<i>.ged</i>, it opens in any family-tree app) and a printable family tree to keep.`,
-          photos ? `<b>Your ${photos} photograph${photos === 1 ? '' : 's'}:</b> <a href="${link}">download them here</a>. The link works for 30 days, until ${longDay(expires)}; after that we delete this copy too.` : `There were no shared photographs to send.`,
-          asked ? 'Renewal has stopped, so you won’t be charged again. Payments already made aren’t refunded.' : WHY,
-          `If you’d like your family’s website again, you can start a new one any time at <a href="https://vatavan.com">vatavan.com</a>. Thank you for trying Vatavan.`],
-          { attachments: attach });
-        await db.from('families').update({ closed_mail_at: new Date().toISOString() }).eq('id', a.id);
-        return reply({ ok: true, photos });
+        const k = a.mail_cursor || 0, total = parts.length;
+        const load = async (f: { path: string }) => {
+          const { data: blob } = await db.storage.from(EXPORTS).download(exportPath(slug, a.export_id, f.path));
+          return blob ? { filename: `${slug}-${f.path.replace('/', '-')}`, content: b64(new Uint8Array(await blob.arrayBuffer())) } : null;
+        };
+        const attach = (await Promise.all([...(k === 0 ? trees : []), ...parts[k]].map(load))).filter(Boolean);
+        if (k === 0 && attach.length < trees.length) return reply({ error: 'The family tree files are missing' }, 409);
+        const why = a.close_reason;
+        const first = why === 'admin'
+          ? `As you asked, today we’re deleting <b>${escH(a.family_name)}</b>’s website (${slug}.vatavan.com). Here is everything your family put in it.`
+          : why === 'ended'
+            ? `Your plan for <b>${escH(a.family_name)}</b> has ended and wasn’t renewed, so today we’re closing the website (${slug}.vatavan.com). Here is everything your family put in it.`
+            : `Your 14-day free trial has ended without a plan, so today we’re closing <b>${escH(a.family_name)}</b>’s website (${slug}.vatavan.com). Here is everything your family put in it.`;
+        const subject = `Your family’s records from Vatavan: ${a.family_name}${total > 1 ? ` (${k + 1} of ${total})` : ''}`;
+        const paras = k === 0 ? [
+          `Hello ${escH(a.first)},`, first,
+          `<b>Attached:</b> your family tree file (<i>.ged</i>, it opens in any family-tree app), a printable family tree${photos.length ? ` and ${parts[0].length === photos.length ? `all ${photos.length}` : `the first ${parts[0].length} of ${photos.length}`} photographs` : ''}.${total > 1 ? ` The other photographs follow in ${total - 1} more email${total > 2 ? 's' : ''}.` : ''}`,
+          'Please save them now: once these emails are sent, we keep no copy of anything.',
+          why === 'admin' ? 'Renewal has stopped, so you won’t be charged again. Payments already made aren’t refunded.' : WHY,
+          `If you’d like your family’s website again, you can start a new one any time at <a href="https://vatavan.com">vatavan.com</a>. Thank you for trying Vatavan.`]
+          : [`Hello ${escH(a.first)},`, `Here are more of <b>${escH(a.family_name)}</b>’s photographs (email ${k + 1} of ${total}). Please save them: we keep no copy.`];
+        await mail(a.admin_email, subject, paras, attach.length ? { attachments: attach } : {});
+        if (k + 1 < total) { await db.from('families').update({ mail_cursor: k + 1 }).eq('id', a.id); return reply({ ok: true, done: false, sent: k + 1, total }); }
+        // the last email has gone: delete the working copy now
+        const paths = files.map((x) => exportPath(slug, a.export_id, x.path));
+        for (let i = 0; i < paths.length; i += 100) await db.storage.from(EXPORTS).remove(paths.slice(i, i + 100));
+        await db.from('closing_exports').delete().eq('id', ex!.id);
+        await db.from('families').update({ closed_mail_at: new Date().toISOString(), mail_cursor: total }).eq('id', a.id);
+        return reply({ ok: true, done: true, sent: total, total, photos: photos.length });
       }
       if (path === '/closing/done') {
         if (!a.closed_mail_at) return reply({ error: 'The records haven’t been sent yet' }, 409);
@@ -598,36 +618,6 @@ Deno.serve(async (req) => {
         urls[x] = data.signedUrl;
       }
       return reply({ urls });
-    }
-
-    if (path === '/download') {
-      // a closed family's download page and files, through api.vatavan.com (30 days)
-      const token = text(b.token, 80);
-      if (!/^[a-f0-9]{64}$/.test(token) || limited('dl' + ip, 120)) return new Response('Not found', { status: 404 });
-      const { data: ex } = await db.from('closing_exports').select('export_id, files, expires_at, family_id').eq('token_hash', await sha256(token)).maybeSingle();
-      if (!ex || !ex.expires_at || new Date(ex.expires_at) < new Date()) return new Response('This download has expired.', { status: 410, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-      const { data: fam } = await db.from('families').select('slug, family_name').eq('id', ex.family_id).single();
-      const files = (ex.files || []) as { path: string; kind: string; caption?: string | null; year?: number | null }[];
-      if (b.n !== undefined && b.n !== null) {
-        const f = files[Number(b.n)];
-        if (!f) return new Response('Not found', { status: 404 });
-        const { data: blob } = await db.storage.from(EXPORTS).download(exportPath(fam!.slug, ex.export_id, f.path));
-        if (!blob) return new Response('Not found', { status: 404 });
-        const name = `${fam!.slug}-${f.path.replace('/', '-')}`;
-        return new Response(blob.stream(), { headers: { 'content-type': blob.type || 'application/octet-stream', 'content-disposition': `${b.save ? 'attachment' : 'inline'}; filename="${name}"`, 'cache-control': 'private, no-store' } });
-      }
-      const items = files.map((f, i) => ({ ...f, i }));
-      const pics = items.filter((f) => f.kind === 'photo');
-      const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>${escH(fam!.family_name)} · your records</title><style>body{font:16px/1.5 Georgia,serif;color:#3b1e0e;background:#fff8ee;max-width:1000px;margin:auto;padding:20px}
-h1{font-weight:400}a{color:#b8461c}.files a{display:inline-block;margin:0 14px 8px 0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
-figure{margin:0;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(110,60,20,.12)}img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
-figcaption{padding:8px 10px;font-size:14px}figcaption a{font-size:13px}</style></head><body>
-<h1>${escH(fam!.family_name)}</h1><p>Your family’s records, kept here until ${longDay(ex.expires_at)}. Save what you’d like to keep.</p>
-<p class="files">${items.filter((f) => f.kind !== 'photo').map((f) => `<a href="${token}/${f.i}?save=1">${f.kind === 'gedcom' ? 'Family tree file (.ged)' : 'Printable family tree'}</a>`).join('')}</p>
-${pics.length ? `<h2>${pics.length} photograph${pics.length === 1 ? '' : 's'}</h2><div class="grid">${pics.map((f) => `<figure><a href="${token}/${f.i}"><img loading="lazy" src="${token}/${f.i}" alt="${escH(f.caption || 'Family photograph')}"></a><figcaption>${escH(f.caption || '')}${f.year ? ` · ${f.year}` : ''} <a href="${token}/${f.i}?save=1">Save</a></figcaption></figure>`).join('')}</div>` : ''}
-<p><small>Made by Vatavan · hello@vatavan.com</small></p></body></html>`;
-      return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store' } });
     }
 
     if (path === '/admin/community') {

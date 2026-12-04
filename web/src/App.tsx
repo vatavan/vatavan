@@ -208,12 +208,12 @@ function Shell({ email }: { email: string }) {
   );
 }
 
-/** hosted site whose plan has lapsed: nothing is deleted, the website just waits for a plan */
+/** hosted site whose trial or plan has ended: it is about to close (the admin gets the family's records by email) */
 function Paused({ api }: { api: Api }) {
   return (
     <div className="gate"><div className="gate-card">
-      <h1 className="headline" style={{ fontSize: 34 }}>This family’s website is resting.</h1>
-      <p className="subhead" style={{ fontSize: 17 }}>The plan has ended, so the website is paused for now. Every record, photograph and story is kept safe. When a family admin renews, everything opens again just as it was.</p>
+      <h1 className="headline" style={{ fontSize: 34 }}>This family’s website is closing.</h1>
+      <p className="subhead" style={{ fontSize: 17 }}>The trial or plan has ended and wasn’t renewed. The family’s admin is being emailed the family’s records (the family tree file, a printable tree and every photograph), and then the website is deleted.</p>
       <div className="ctas">
         <a className="pill" href="https://vatavan.com/#billing" target="_blank" rel="noopener">Renew at vatavan.com</a>
         <button className="tlink" onClick={() => api.signOut()}>Sign out</button>
