@@ -33,8 +33,12 @@ export default defineConfig({
         .replace(/(<meta property="og:title" content=")[^"]*/, `$1${title}`)
         .replace(/(<meta property="og:url" content=")[^"]*/, `$1https://vatavan.com${path}`)
         .replace(/(<link rel="canonical" href=")[^"]*/, `$1https://vatavan.com${path}`));
-      page('privacy.html', 'Privacy · Vatavan', 'What Vatavan keeps about you and your family, why, for how long, and your rights under India’s DPDP Act.', '/privacy.html');
-      page('terms.html', 'Terms · Vatavan', 'The terms for using Vatavan, the private family website service.', '/terms.html');
+      page('privacy.html', 'Privacy · Vatavan', 'What Vatavan keeps about you and your family, why, for how long, and what you can ask us to do.', '/privacy.html');
+      page('about.html', 'About · Vatavan', 'Vatavan is subscription software that builds and hosts a private website for one family: family tree, records, calendar and reminders.', '/about.html');
+      page('contact.html', 'Contact · Vatavan', 'How to reach Vatavan: help, billing, privacy and security.', '/contact.html');
+      page('pricing.html', 'Pricing · Vatavan', 'Vatavan plans by family size, from ₹2,990 a year, with a 14-day free trial.', '/pricing.html');
+      page('refunds.html', 'Cancellation and refunds · Vatavan', 'How to cancel your Vatavan subscription and when we refund.', '/refunds.html');
+      page('terms.html', 'Terms · Vatavan', 'The terms for Vatavan, subscription software that builds and hosts a private website for your family.', '/terms.html');
       writeFileSync(`${out}/404.html`, html.replace(/<title>[^<]*<\/title>/, '<title>Page not found · Vatavan</title>')
         .replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n  <meta name="viewport"'));
     },

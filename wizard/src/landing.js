@@ -19,7 +19,7 @@ const FEATURES = [
   ['🌳', 'saffron', 'Your family tree', 'Every generation, and the families you married into. Relatives find themselves in a tap.'],
   ['🪔', 'marigold', 'Your traditions', 'Family words in your language: Chacha, Athai, Mama, Pishi. Gotra, kuldevi and your own festivals.'],
   ['📅', 'leaf', 'Birthdays and festivals', 'Birthdays, anniversaries and remembrance days, with the festivals your family keeps.'],
-  ['💬', 'pink', 'Talk and photos', 'Family conversations, old photographs, private messages. Nobody is tagged without saying yes.'],
+  ['📷', 'pink', 'Photos and stories', 'Keep old photographs and family stories on your website, with notes from relatives. Nobody is tagged without saying yes.'],
   ['🔒', 'maroon', 'Private by design', 'Only invited family can sign in. Each person decides who sees each detail. Children are protected.'],
   ['👵', 'royal', 'Easy for elders', 'Large text, menus in their language, a QR code to join. Sign in with Google or an email link, no passwords.'],
 ];
@@ -50,7 +50,7 @@ export function landingPage(go) {
       h('div', { class: 'hero-in' },
         h('h1', { class: 'sr' }, 'Vatavan'), logo(false, 'hero-logo'),
         h('p', { class: 'tagline' }, 'A banyan for your whole family: every generation, one tree.'),
-        h('p', { class: 'sub' }, 'Your family tree, your traditions and your festivals, in your own languages. Private to your family. Ready in a day, with nothing technical to do.'),
+        h('p', { class: 'sub' }, 'Vatavan builds and hosts a private website for your family: your family tree, traditions and festivals, in your own languages. A yearly or monthly subscription, usually ready within the hour, with nothing technical to do.'),
         h('div', { class: 'row center' },
           h('button', { class: 'btn big', onclick: start }, cta),
           h('a', { class: 'btn ghost big', href: '#how' , onclick: (e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); } }, 'How it works')),
@@ -64,7 +64,7 @@ export function landingPage(go) {
 
     h('section', { class: 'band warm' },
       h('h2', {}, 'For every Indian family.'),
-      h('p', { class: 'lead center' }, 'Nineteen traditions to choose from, and every relative can pick their own. Each comes with its family words, festivals and a woven border from its own dress.'),
+      h('p', { class: 'lead center' }, `${TRADITIONS.filter((t) => t[0] !== 'english').length} traditions to choose from, and every relative can pick their own. Each comes with its family words, festivals and a woven border from its own dress.`),
       h('div', { class: 'chips' }, TRADITIONS.map(([id, name, native]) => h('span', { class: 'chip' }, name, native ? h('span', { class: 'native', lang: '' }, ' ' + native) : null))),
       h('div', { class: 'borders' }, BORDERS.map(([id, name]) => h('figure', {}, h('img', { src: `/files/borders/${id}.png`, alt: '', loading: 'lazy', width: 580, height: 46 }), h('figcaption', {}, name))))),
 

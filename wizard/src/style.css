@@ -367,3 +367,5 @@ main:has(> .admin) { max-width: 1240px; }
   .how.walk .walkpic { grid-row: 1 / span 3; margin: 0; border-width: 4px; border-radius: 14px; }
 }
 @media (prefers-reduced-motion: no-preference) { .walkpic { transition: transform .2s ease; } .walkpic:hover { transform: translateY(-3px); } }
+
+.legal table.prices { width: 100%; border-collapse: collapse; margin: 6px 0 10px; } .legal .prices th, .legal .prices td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line, #eadfce); } .legal .prices th { font-size: 14px; color: var(--muted, #6b5b4b); font-weight: 600; }

@@ -94,9 +94,9 @@ export function privacyPage(go) {
   const s = me();
   const msg = h('p', { class: 'good', role: 'status' });
   return doc('Privacy notice.',
-    h('p', { class: 'lead' }, 'Vatavan builds private websites for Indian families. This page says, in plain words, what we keep about you, why, who helps us, how long we keep it, and what you can ask us to do. We ask for your agreement before we keep anything, and you can take it back as easily as you gave it.'),
+    h('p', { class: 'lead' }, 'Vatavan is subscription software that builds and hosts a private website for one family: its family tree, records, calendar and reminders. This page says, in plain words, what we keep about you, why, who helps us, how long we keep it, and what you can ask us to do. We ask for your agreement before we keep anything, and you can take it back as easily as you gave it.'),
 
-    card('Who we are.', h('p', {}, 'Vatavan, Bengaluru, India, decides how the details on this page are used and is responsible for them. Questions, requests or complaints go to our grievance officer at ', mail(), '. Ask us and we’ll send you this notice in Hindi, Tamil or any other language of the Indian Constitution’s Eighth Schedule.')),
+    card('Who we are.', h('p', {}, 'Vatavan, Bengaluru, India, provides the software and hosting, decides how the details on this page are used and is responsible for them. Questions, requests or complaints go to our grievance officer at ', mail(), '. Ask us and we’ll send you this notice in Hindi, Tamil or any other language of the Indian Constitution’s Eighth Schedule.')),
 
     card('What we keep when you sign up, and why.',
       h('ul', {},
@@ -109,10 +109,10 @@ export function privacyPage(go) {
       h('p', {}, 'Your browser also remembers your sign-up so you don’t have to sign up again. We set no other cookies and use no advertising or tracking tools, so there is nothing to accept or decline.')),
 
     card('Your family’s website.', ul(
-      'Each family gets its own website and its own database. Families never share one.',
+      'Each family subscribes to its own website, with its own separate database. Families never share one, and nobody outside the family can find or join it.',
       'Only relatives your family invites can sign in. When each relative joins, they agree for themselves to what the site keeps, and decide who sees each of their details: the whole family, close family or only them.',
       'A living relative’s details are shown to others only while their agreement stands. They can take it back at any time under My privacy on the site, and their details are hidden at once.',
-      'What a family adds (names, relationships, dates, places, photos, conversations, messages) is used only to run that family’s site: never sold, never used for advertising, never used to train AI.',
+      'The family’s records (names, relationships, dates, places, photographs, stories and the notes relatives leave for each other) are stored only to run that family’s website: never sold, never used for advertising, never used to train AI.',
       'Our team looks at a family’s data only when the family’s admin asks us for help, or to keep the site safe and working. Every change on a family site is recorded, so the family can see who changed what.')),
 
     card('Children.', ul(
@@ -169,25 +169,29 @@ export function privacyPage(go) {
 }
 
 export function termsPage(go) {
+  const mailto = (a) => h('a', { href: 'mailto:' + a }, a);
   return doc('Terms of service.',
-    card('The short version.', ul(
-      'Vatavan builds and runs a private website for your family.',
-      'Use it for your own family, add only relatives, and respect what each person chooses to share.',
-      'Your family’s content stays yours. We look after it, never sell it, and delete it if you leave.',
-      'Free during early access. If that changes, we’ll tell you at least 30 days before, and you can leave or take your data with you.')),
-    card('Your family’s site.', h('p', {}, 'The person who sets up the site is its admin and agrees to these terms for the family. The admin decides who is invited and can appoint other admins and helpers. Each relative who joins controls their own details and can leave at any time.')),
+    h('p', { class: 'lead' }, 'These terms are an agreement between Vatavan, Bengaluru, India, and the person who subscribes for their family (“you”, the family’s admin).'),
+    card('The service.', h('p', {}, 'Vatavan is subscription software (software as a service). For a subscription fee we build, host and maintain a private website for your family at an address like sharma.vatavan.com: a family tree, profiles, a family calendar with reminders, and storage for your family’s photographs, stories and notes. Only the relatives you invite can sign in. We provide the software and hosting; we don’t create or review your family’s content.')),
+    card('Your subscription.', ul(
+      h('span', {}, 'Plans are priced by how many living people are in your family tree; current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '. Every plan includes every feature.'),
+      'New websites start with a 14-day free trial. Nothing is charged during the trial.',
+      'Plans are paid yearly or monthly in Indian rupees through our payment partner, and renew automatically until you stop them. No GST is added while Vatavan isn’t registered for GST.',
+      'If your family grows past its plan, we’ll tell you, and you move to the bigger plan at your next renewal.',
+      'If we change a price, we’ll tell you at least 30 days before your next renewal. Founding prices stay the same for 2 years.')),
+    card('Cancellation and refunds.', h('p', {}, 'You can stop renewing at any time; your website keeps working until the end of what you have paid for. Refunds follow our ', h('a', { href: '/refunds.html' }, 'cancellation and refund policy'), '. If a payment fails and isn’t fixed within 7 days of the renewal date, we may pause your website until it is paid.')),
     card('What you agree to.', ul(
-      'You’re setting this up for your own family, not a business or an organisation.',
+      'You’re setting this up for your own family, not for a business, organisation or the public.',
       'You add only people you’re related to, and only details you believe they’re comfortable sharing with the family.',
       'For anyone under 18, you add only their name and place in the family until a parent joins and agrees.',
       'You keep your sign-in safe, turn on 2-step sign-in as an admin, and don’t share admin access.',
-      'You don’t upload anything unlawful, hateful, sexual, or that belongs to someone else without permission, and you don’t use the site to harass anyone.',
+      'You don’t upload anything unlawful, hateful, sexual or that belongs to someone else without permission, and you don’t use the website to harass anyone.',
       'You don’t try to break into, overload, copy or reverse-engineer the service, or reach data that isn’t yours.')),
-    card('Your content.', h('p', {}, 'Everything your family adds (names, photos, stories, messages) belongs to your family and to the people who added it. You give us permission only to store it and show it to the people your family allows, so we can run your site. You can download your family tree at any time.')),
-    card('Our part.', h('p', {}, 'We keep the site running, backed up and up to date, and we take security seriously. We aim for the site to be available all the time, but we can’t promise it will never be down. We may suspend a site that breaks these terms or puts others at risk; we’ll tell the admin why, except where the law stops us.')),
-    card('Leaving.', h('p', {}, 'You can close your family’s site at any time by writing to us. We’ll give you a copy of your family tree first if you ask, then delete everything within 30 days. Backups roll off within 30 more days.')),
-    card('Liability.', h('p', {}, 'Vatavan is provided as it is. To the extent the law allows, we aren’t liable for indirect losses, or for anything one family member does with what another shares. Nothing here limits rights you have under Indian consumer law.')),
-    card('Law and disputes.', h('p', {}, 'These terms are governed by the laws of India. Let’s talk first: write to ', h('a', { href: 'mailto:hello@vatavan.com' }, 'hello@vatavan.com'), '. If we can’t settle it, the courts of Bengaluru decide.')),
+    card('Your family’s content.', h('p', {}, 'Everything your family adds belongs to your family and to the people who added it. You allow us only to store it and show it to the people your family allows, so we can run your website. You can download your family tree at any time.')),
+    card('Our part.', h('p', {}, 'We keep the website running, backed up, secure and up to date, and help by email. We aim for it to be available all the time but can’t promise it will never be down. We may suspend a website that breaks these terms or puts others at risk; we’ll tell the admin why, except where the law stops us.')),
+    card('Leaving.', h('p', {}, 'You can close your family’s website at any time by writing to us. We’ll give you a copy of your family tree first if you ask, then delete everything within 30 days. Backups are gone within 30 more days. If a plan ends unpaid, we keep the website for 60 days before deleting it.')),
+    card('Liability.', h('p', {}, 'To the extent the law allows, our total liability is limited to the fees you paid us in the 12 months before the claim, and we aren’t liable for indirect losses or for anything one family member does with what another shares. Nothing here limits rights you have under Indian consumer law.')),
+    card('Law and disputes.', h('p', {}, 'These terms are governed by the laws of India. Let’s talk first: write to ', mailto('hello@vatavan.com'), '. If we can’t settle it, the courts of Bengaluru decide.')),
     card('Changes.', h('p', {}, 'If we change these terms in a way that matters, we’ll email the admin at least 30 days before.')),
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go('') }, 'Back to the start')),
   );

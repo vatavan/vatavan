@@ -18,6 +18,7 @@ import { readyPage } from './progress.js';
 import { landingPage } from './landing.js';
 import { signupPage, privacyPage, termsPage, SIGNIN_ERRORS } from './signup.js';
 import { adminPage } from './admin.js';
+import { aboutPage, contactPage, pricingPage, refundsPage } from './pages.js';
 
 // Never run inside another site's frame (GitHub Pages can't send frame headers): hide and break out.
 if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.self.location.href; } catch { /* cross-origin: stay hidden */ } }
@@ -70,12 +71,13 @@ const PAGES = [
   { id: 'accounts', n: 4, title: 'Accounts' },
 ];
 const WIZARD = PAGES.map((p) => p.id);
-const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', privacy: 'Privacy', terms: 'Terms', admin: 'Admin numbers', billing: 'Your plan', notfound: 'Page not found' };
+const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', privacy: 'Privacy', terms: 'Terms', about: 'About', contact: 'Contact', pricing: 'Pricing', refunds: 'Cancellation and refunds', admin: 'Admin numbers', billing: 'Your plan', notfound: 'Page not found' };
 const ANCHORS = ['how'];   // places on the front page
 export const nextPage = () => (myFamily() ? 'ready' : 'start');
 // Real addresses for the pages search engines and Google's sign-in review should find; everything else lives after #.
 // GitHub Pages serves 404.html (this same app) for any other address, which then shows "page not found".
-const PATHS = { '/': '', '/index.html': '', '/privacy.html': 'privacy', '/privacy': 'privacy', '/terms.html': 'terms', '/terms': 'terms' };
+const PATHS = { '/': '', '/index.html': '', '/privacy.html': 'privacy', '/privacy': 'privacy', '/terms.html': 'terms', '/terms': 'terms',
+  '/about.html': 'about', '/about': 'about', '/contact.html': 'contact', '/contact': 'contact', '/pricing.html': 'pricing', '/pricing': 'pricing', '/refunds.html': 'refunds', '/refunds': 'refunds' };
 const atRoot = () => PATHS[location.pathname] === '';
 const current = () => {
   const id = location.hash.replace(/^#\/?/, '').replace(/^billing\?.*$/, 'billing');
@@ -119,6 +121,10 @@ function render() {
     : page === 'ready' ? readyPage(go)
     : page === 'privacy' ? privacyPage(go)
     : page === 'terms' ? termsPage(go)
+    : page === 'about' ? aboutPage(go)
+    : page === 'contact' ? contactPage(go)
+    : page === 'pricing' ? pricingPage(go)
+    : page === 'refunds' ? refundsPage(go)
     : page === 'billing' ? billingPage(go)
     : page === 'admin' ? adminPage()
     : page === 'notfound' ? notFoundPage()
@@ -128,9 +134,9 @@ function render() {
     h('header', { class: 'bar' },
       h('a', { href: '/', class: 'brandlink', 'aria-label': 'Vatavan home' }, logo(false, 'bar-logo')),
       h('nav', { class: 'barnav', 'aria-label': 'Site' },
-        h('a', { href: '/privacy.html' }, 'Privacy'),
-        h('a', { href: '/terms.html' }, 'Terms'),
-        ['', 'privacy', 'terms', 'notfound'].includes(page) ? h('button', { class: 'btn small', onclick: () => go(signedUp() ? nextPage() : 'signup') }, signedUp() ? 'Continue' : 'Set up your family') : null,
+        h('a', { href: '/pricing.html' }, 'Pricing'),
+        h('a', { href: '/about.html' }, 'About'),
+        ['', 'privacy', 'terms', 'notfound', 'about', 'contact', 'pricing', 'refunds'].includes(page) ? h('button', { class: 'btn small', onclick: () => go(signedUp() ? nextPage() : 'signup') }, signedUp() ? 'Continue' : 'Set up your family') : null,
         signedUp() ? profileMenu(go) : null)),
     wizard ? h('div', { class: 'wizhead' },
       h('h1', {}, 'Set up your family website.'),
@@ -144,9 +150,10 @@ function render() {
       people('people foot-people'),
       h('div', { class: 'footin' },
         logo(true, 'foot-logo'),
-        h('p', {}, 'A private home online for every Indian family. Your family’s details are seen only by your family.'),
+        h('p', {}, 'Vatavan builds and hosts a private website for every Indian family. Your family’s details are seen only by your family.'),
         h('p', { class: 'footlinks' },
-          h('a', { href: '/privacy.html' }, 'Privacy'), ' · ', h('a', { href: '/terms.html' }, 'Terms'), ' · ', h('a', { href: 'mailto:security@vatavan.com' }, 'Report a security problem'),
+          h('a', { href: '/about.html' }, 'About'), ' · ', h('a', { href: '/pricing.html' }, 'Pricing'), ' · ', h('a', { href: '/contact.html' }, 'Contact'), ' · ',
+          h('a', { href: '/privacy.html' }, 'Privacy'), ' · ', h('a', { href: '/terms.html' }, 'Terms'), ' · ', h('a', { href: '/refunds.html' }, 'Cancellation and refunds'), ' · ', h('a', { href: 'mailto:security@vatavan.com' }, 'Report a security problem'),
           wizard ? [' · ', h('button', { class: 'link light', onclick: () => { if (confirm('Forget your settings and ticks on this computer?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Clear my settings on this computer')] : null))),
   ].filter(Boolean));
   toast = ''; signinNotice = '';
