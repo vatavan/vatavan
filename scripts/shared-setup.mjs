@@ -122,13 +122,21 @@ const deployToml = r2 ? 'wrangler.shared.toml' : 'wrangler.shared.nophotos.toml'
 if (!r2) writeFileSync('reminders/wrangler.shared.nophotos.toml', toml.replace(/\n# photo files[\s\S]*?bucket_name = "[^"]+"\n/, '\n'));
 const wenv = { ...env, CLOUDFLARE_API_TOKEN: env.CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID: acct };
 execFileSync('npx', ['wrangler', 'deploy', '-c', deployToml], { cwd: 'reminders', stdio: 'inherit', env: wenv });
+// a fresh root for the per-family plan-status keys, given to both sides in this run (Worker + project function)
+const standingRoot = mask(env.STANDING_ROOT || randomBytes(32).toString('base64url'));
 const secrets = { SUPABASE_SERVICE_KEY: secret, RESEND_API_KEY: sendKey, SEND_EMAIL_HOOK_SECRET: hookSecret, ...(vapidPrivate ? { VAPID_PRIVATE: vapidPrivate } : {}),
-  ...(env.STANDING_ROOT ? { STANDING_ROOT: env.STANDING_ROOT } : {}) };
+  STANDING_ROOT: standingRoot };
 writeFileSync('/tmp/shared-secrets.json', JSON.stringify(secrets));
 execFileSync('npx', ['wrangler', 'secret', 'bulk', '/tmp/shared-secrets.json', '-c', deployToml], { cwd: 'reminders', stdio: 'inherit', env: wenv });
 writeFileSync('/tmp/shared-secrets.json', '{}');
 for (const k of oldKeys) await rs('DELETE', `/api-keys/${k.id}`).catch(() => {});   // the Worker now has the new one
 ok('Website and Worker deployed');
+// the project backend makes new families here and asks the shared Worker for exports: keep its secrets in step
+const PROJECT_REF = env.PROJECT_REF || 'hpabuhhqdguxyfjwoxik';
+await sb('POST', `/v1/projects/${PROJECT_REF}/secrets`, [
+  { name: 'SHARED_SUPABASE_URL', value: `https://${REF}.supabase.co` }, { name: 'SHARED_SERVICE_KEY', value: secret },
+  { name: 'SHARED_STANDING_ROOT', value: standingRoot }]);
+ok('Vatavan.com can now make families on the shared platform');
 
 // ---- 5 · 0047: only our Worker may call the data API -----------------------------------------------------------
 const proof = createHmac('sha256', secret).update('fam-proxy-v1').digest('hex');

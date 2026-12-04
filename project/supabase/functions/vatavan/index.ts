@@ -108,9 +108,15 @@ async function runToken(slug: string, exp = Date.now() + 45 * 60_000) {
   return `run.${slug}.${exp}.${sig}`;
 }
 // each hosted site's own key for asking how its plan stands (given to its build, kept as a Worker secret)
-async function standingKey(slug: string) {
-  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('vatavan-standing:' + (Deno.env.get('SIGNUP_KEY') || '')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+async function standingKey(slug: string, root = 'vatavan-standing:' + (Deno.env.get('SIGNUP_KEY') || '')) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(root), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(slug)));
+}
+// the shared platform's Worker derives every family's key from its own root (set by Set up the shared platform)
+const sharedRoot = () => Deno.env.get('SHARED_STANDING_ROOT') || '';
+async function standingOk(got: string, slug: string) {
+  if (await same(got, await standingKey(slug))) return true;
+  return !!sharedRoot() && await same(got, await standingKey(slug, sharedRoot()));
 }
 async function runTokenOk(token: string, slug: string) {
   const [tag, s, exp] = token.split('.');
@@ -133,7 +139,7 @@ async function mail(to: string, subject: string, e: Email, extra: Record<string,
   if (!r.ok) throw new Error('mail ' + r.status + ' ' + (await r.text()).slice(0, 120));
 }
 async function adminOf(slug: string) {
-  const { data: f } = await db.from('families').select('id, slug, family_name, admin_email, signup_id, export_id, export_cursor, export_done_at, closed_mail_at, status, close_reason, mail_cursor').eq('slug', slug).maybeSingle();
+  const { data: f } = await db.from('families').select('id, slug, family_name, admin_email, signup_id, export_id, export_cursor, export_done_at, closed_mail_at, status, close_reason, mail_cursor, shared').eq('slug', slug).maybeSingle();
   if (!f) return null;
   const { data: su } = await db.from('signups').select('name').eq('id', f.signup_id).maybeSingle();
   return { ...f, first: String(su?.name || '').trim().split(/\s+/)[0] || 'there' };
@@ -471,7 +477,7 @@ Deno.serve(async (req) => {
       // a family site's own helper asks (server to server) with that site's key: trial / active / grace / paused, nothing else
       const slug = text(b.slug, 40).toLowerCase();
       if (slugProblem(slug) || limited('s' + ip, 120) || !Deno.env.get('SIGNUP_KEY')) return reply({ state: null }, 400);
-      if (!(await same(req.headers.get('x-standing-key') || '', await standingKey(slug)))) return reply({ state: null }, 403);
+      if (!(await standingOk(req.headers.get('x-standing-key') || '', slug))) return reply({ state: null }, 403);
       const { data } = await db.rpc('family_standing', { p_slug: slug });
       // while payments are closed nobody can pay, so no site is paused: the site keeps working and the banner says so
       if (data && !RZP.id && (data.state === 'grace' || data.state === 'paused')) return reply({ ...data, hold: true });
@@ -557,7 +563,9 @@ Deno.serve(async (req) => {
       if (!a || a.status !== 'closing') return reply({ error: 'Not closing' }, 409);
       if (path === '/closing/export') {
         // the family's own helper copies its records out, a batch at a time
-        const r = await fetch(`https://${slug}-api.vatavan.com/export/run`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-standing-key': await standingKey(slug) },
+        const url = a.shared ? `https://${slug}.vatavan.com/api/export/run` : `https://${slug}-api.vatavan.com/export/run`;
+        const key = a.shared && sharedRoot() ? await standingKey(slug, sharedRoot()) : await standingKey(slug);
+        const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-standing-key': key },
           body: JSON.stringify({ export_id: a.export_id, cursor: a.export_cursor }), signal: AbortSignal.timeout(110_000) });
         const j = await r.json().catch(() => ({})) as { files?: unknown[]; next?: number; done?: boolean; total?: number; error?: string };
         if (!r.ok) return reply({ error: `the site's helper answered ${r.status}: ${j.error || ''}` }, 502);
@@ -625,7 +633,7 @@ Deno.serve(async (req) => {
     if (path === '/closing/upload-urls') {
       // the closing site's own helper asks where to put each file (its STANDING_KEY proves which site it is)
       const slug = text(b.slug, 40), exportId = text(b.export_id, 40);
-      if (slugProblem(slug) || !(await same(req.headers.get('x-standing-key') || '', await standingKey(slug)))) return reply({ error: 'Not allowed' }, 403);
+      if (slugProblem(slug) || !(await standingOk(req.headers.get('x-standing-key') || '', slug))) return reply({ error: 'Not allowed' }, 403);
       const { data: f } = await db.from('families').select('status, export_id').eq('slug', slug).maybeSingle();
       if (!f || f.status !== 'closing' || f.export_id !== exportId) return reply({ error: 'Not closing' }, 409);
       const paths = (Array.isArray(b.paths) ? b.paths : []).slice(0, 30).map((x) => text(x, 120));
