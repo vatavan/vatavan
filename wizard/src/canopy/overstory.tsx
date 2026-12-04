@@ -2071,7 +2071,7 @@ export default function OverstoryStudioLanding({
                     <div key={s.title} className="ovs-svc-row" data-open={open ? "" : undefined} onPointerEnter={() => setSvcHover(i)}>
                       <h3 className="ovs-svc-h">
                         <button type="button" aria-expanded={open} aria-controls={uid + "svc" + i} onClick={() => setSvcOpen(open ? -1 : i)} onFocus={() => setSvcHover(i)}>
-                          <span className="ovs-svc-n">0{i + 1}</span>
+                          <span className="ovs-svc-n" aria-hidden="true"><i /></span>
                           <span className="ovs-svc-t">{s.title}</span>
                           <span className="ovs-svc-time">{s.time}</span>
                           <span className="ovs-plus" aria-hidden="true" />

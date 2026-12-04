@@ -455,3 +455,10 @@
 .ovs-meaning i{font-style:italic;opacity:.9}
 .ovs-meaning [lang=hi]{font-family:"Noto Sans Devanagari","Kohinoor Devanagari","Mangal",system-ui,sans-serif;font-weight:500}
 @media (max-width:640px){.ovs-meaning{font-size:13px;padding:6px 12px}}
+/* Vatavan: what-you-get list with soft bullets instead of numbers, and a small preview card */
+.ovs-svc-n{display:inline-grid;place-items:center;width:22px;height:22px}
+.ovs-svc-n i{display:block;width:9px;height:9px;border-radius:50%;background:var(--ovs-accent);opacity:.4;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .45s,box-shadow .45s}
+.ovs-svc-row:hover .ovs-svc-n i,.ovs-svc-row[data-open] .ovs-svc-n i{opacity:1;transform:scale(1.45);box-shadow:0 0 0 5px color-mix(in srgb,var(--ovs-accent) 18%,transparent)}
+.ovs-svc-prev{width:132px;height:88px;border-radius:12px;box-shadow:0 18px 36px -16px rgba(10,20,8,.35)}
+.ovs-svc-art .ovs-svg{width:132px;height:88px}
+@media (prefers-reduced-motion:reduce){.ovs-svc-n i{transition:none}}
