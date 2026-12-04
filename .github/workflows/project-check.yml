@@ -18,7 +18,7 @@ jobs:
       matrix:
         via: [direct, helper]
     env:
-      DIRECT: https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan
+      DIRECT: https://vxnzwoymzieyroduonnn.supabase.co/functions/v1/vatavan
       HELPER: ${{ vars.VATAVAN_API_URL || 'https://api.vatavan.com' }}
       VIA: ${{ matrix.via }}
     steps:

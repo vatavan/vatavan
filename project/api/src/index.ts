@@ -15,7 +15,7 @@ async function tooMany(env: Env, req: Request, path: string): Promise<boolean> {
   try { return !(await lim.limit({ key: (form ? 'f:' : 'r:') + ip })).success; } catch { return false; }
 }
 const slowDown = () => new Response(JSON.stringify({ error: 'Too many tries. Please wait a minute and try again.' }), { status: 429, headers: { ...SECURITY, 'content-type': 'application/json', 'retry-after': '60' } });
-const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan';
+const FUNCTION_URL = 'https://vxnzwoymzieyroduonnn.supabase.co/functions/v1/vatavan';
 // every answer: no sniffing, no referrer, never cached, never framed, HTTPS only
 const SECURITY: Record<string, string> = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cache-control': 'no-store',
   'x-frame-options': 'DENY', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" };

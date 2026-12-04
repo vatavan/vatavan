@@ -66,7 +66,7 @@ jobs:
           VATAVAN_MAIL_DOMAIN: ${{ vars.VATAVAN_MAIL_DOMAIN || 'mail.vatavan.com' }}
           VATAVAN_PRIVACY_EMAIL: privacy@vatavan.com
           VATAVAN_AUTH_BROKER: https://api.vatavan.com
-          VATAVAN_PROGRESS_URL: https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan/progress
+          VATAVAN_PROGRESS_URL: https://vxnzwoymzieyroduonnn.supabase.co/functions/v1/vatavan/progress
           SUPABASE_ORG: ${{ secrets.SUPABASE_ORG }}
           SUPABASE_REGION: ap-south-1
       - name: Tell the family's page it stopped

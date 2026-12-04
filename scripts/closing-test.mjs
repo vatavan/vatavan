@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { deflateSync } from 'node:zlib';
 
 const env = process.env, slug = process.argv[2] || '';
-const PROJECT = 'hpabuhhqdguxyfjwoxik';   // Vatavan's own backend (families, subscriptions)
+const PROJECT = 'vxnzwoymzieyroduonnn';   // Vatavan's own backend (families, subscriptions)
 if (!/^[a-z][a-z0-9-]{1,28}[a-z0-9]$/.test(slug)) throw new Error('Give the test family\'s address.');
 const api = async (method, path, body) => {
   const r = await fetch('https://api.supabase.com' + path, { method, headers: { authorization: `Bearer ${env.SUPABASE_ACCESS_TOKEN}`, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -18,7 +18,7 @@ const api = async (method, path, body) => {
 const sql = (ref, query) => api('POST', `/v1/projects/${ref}/database/query`, { query });
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
-const fam = (await sql(PROJECT, `select id, build_name, status from families where slug = ${q(slug)} and test`))[0];
+const fam = (await sql(PROJECT, `select id, build_name, status from vatavan.families where slug = ${q(slug)} and test`))[0];
 if (!fam) throw new Error(`${slug} isn't a test family. Nothing done.`);
 if (fam.status !== 'ready') throw new Error(`${slug} is ${fam.status}, not ready.`);
 const project = ((await api('GET', '/v1/projects')) || []).find((p) => p.name === fam.build_name);
@@ -55,6 +55,6 @@ await sql(ref, `select set_config('fam.as_author', gen_random_uuid()::text, true
 console.log('✓ Three test pictures are in its photos');
 
 // end the trial now (test families only), so the closing job takes it next
-await sql(PROJECT, `update subscriptions set trial_ends_at = now() - interval '1 minute' where family_id = ${q(fam.id)}
-  and exists (select 1 from families where id = ${q(fam.id)} and test);`);
+await sql(PROJECT, `update vatavan.subscriptions set trial_ends_at = now() - interval '1 minute' where family_id = ${q(fam.id)}
+  and exists (select 1 from vatavan.families where id = ${q(fam.id)} and test);`);
 console.log('✓ Its trial has ended: the closing job takes it next');

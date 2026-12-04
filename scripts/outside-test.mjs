@@ -11,7 +11,7 @@ const SITE = 'https://vatavan.com';
 const HELPER = 'https://api.vatavan.com';
 const FAM = `https://${SLUG}.vatavan.com`;
 const FAMAPI = `https://${SLUG}-api.vatavan.com`;
-const PROJECT_FN = process.env.PROJECT_FN || 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan';
+const PROJECT_FN = process.env.PROJECT_FN || 'https://vxnzwoymzieyroduonnn.supabase.co/functions/v1/vatavan';
 const EVIL = 'https://evil.example';
 
 const results = [];
