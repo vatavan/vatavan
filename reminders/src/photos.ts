@@ -15,6 +15,7 @@ export interface R2Like {
   get(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string }; size: number } | null>;
   head(key: string): Promise<unknown | null>;
   delete(keys: string | string[]): Promise<void>;
+  list?(o: { prefix: string; cursor?: string; limit?: number }): Promise<{ objects: { key: string }[]; truncated: boolean; cursor?: string }>;
 }
 export interface PhotoEnv { SUPABASE_URL: string; SUPABASE_SERVICE_KEY: string; PHOTOS?: R2Like }
 

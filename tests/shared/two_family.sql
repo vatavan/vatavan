@@ -7,7 +7,7 @@ select set_config('request.headers', '{}', false);
 -- ---------------------------------------------------------------- guard: nothing can slip past the wall
 select t.ok(not exists (
   select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
-    and c.relname not in ('families', 'policy_versions', 'ops_runs', 'ops_alerts', 'proxy_tokens', 'dev_docs')
+    and c.relname not in ('families', 'closed_families', 'policy_versions', 'ops_runs', 'ops_alerts', 'proxy_tokens', 'dev_docs')
     and (not exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'family_id' and a.attnotnull)
          or not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'family_wall' and not p.polpermissive))
 ), 'every family table has family_id and the family wall');
@@ -15,7 +15,7 @@ select t.ok(not exists (
   select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef
     and pg_get_userbyid(p.proowner) <> 'family_owner'
     and p.proname not in ('current_family', 'accept_invitation', 'on_auth_user_created', 'note_first_signin', 'auth_user_guard',
-      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run', 'families_for_worker', 'families_with_work')
+      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run', 'families_for_worker', 'families_with_work', 'create_family', 'close_family', 'closed_photo_folders', 'closed_photo_folder_done', 'family_set_plan')
 ), 'every security-definer function runs behind the wall (apart from the listed cross-family ones)');
 select t.ok(not (select rolbypassrls from pg_roles where rolname = 'family_owner'), 'the function owner does not bypass the wall');
 
@@ -284,6 +284,36 @@ select set_config('request.headers', :'h2', false);
 select t.refused($$select photo_file_put('album/f2-big.jpg', 5000)$$, 'a family''s photo allowance is enforced');
 reset role;
 select t.as_user('');
+select set_config('request.headers', '{}', false);
+
+-- ---------------------------------------------------------------- a family is born and closed in seconds
+set role service_role;
+select set_config('request.headers', '{}', false);
+select create_family('third', 'Third', 'tamil', 'second.admin@x.in', 'free', 2) as f3 \gset
+reset role;
+select t.ok((select family_id = :'f3' and role = 'admin' from members where user_id = '00000000-0000-0000-0000-0000000000f2' and family_id = :'f3'),
+  'a new family''s first admin who already has a login (one account, many families) is its admin at once');
+select t.ok((select community from family_info where family_id = :'f3') = 'tamil', 'with its traditions');
+set role service_role;
+select t.refused($$select create_family('third', 'Again', '', 'x@y.in')$$, 'an address can only be used once');
+select t.refused($$select create_family('Bad Slug!', 'X', '', 'x@y.in')$$, 'and must be a proper address');
+reset role;
+-- closing one family removes all of it, and nothing of the others
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000000f3', 'only.third@x.in');
+select set_config('request.headers', '{"x-fam-family":"' || :'f3' || '"}', false);
+insert into persons(family_id, id, given_name, birth_year, is_living) values (:'f3', 'T1', 'Third person', 1990, true);
+insert into members(family_id, user_id, person_id, role) values (:'f3', '00000000-0000-0000-0000-0000000000f3', 'T1', 'member');
+select set_config('request.headers', '{}', false);
+set role service_role;
+select close_family('third') as closed \gset
+reset role;
+select t.ok((:'closed'::jsonb)->>'closed' = 'true', 'closing a family reports it closed');
+select t.eq((select count(*) from persons where family_id = :'f3'), 0, 'every person of the closed family is gone');
+select t.eq((select count(*) from members where family_id = :'f3'), 0, 'and every membership');
+select t.ok(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000f3'), 'a login that belonged only to it is deleted');
+select t.ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000f2'), 'a login that belongs to another family stays');
+select t.ok((select count(*) from persons where family_id = :'f2') >= 3, 'the other families are untouched');
+select t.ok(exists (select 1 from closed_families where id = :'f3' and purged_at is null), 'its photo folder is queued for emptying');
 select set_config('request.headers', '{}', false);
 
 \echo ALL TWO-FAMILY TESTS PASSED

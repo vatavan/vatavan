@@ -374,6 +374,19 @@ export async function sharedSchedule(t: Date, env: Env): Promise<string[]> {
     }
     // admins without 2-step: the database loops over the families itself (0060)
     await rpcAs(env, 'admin_mfa_run').catch((e) => log.push(`2-step job failed: ${e}`));
+    // closed families: empty their photo folders (0063); nothing is kept
+    if (env.PHOTOS?.list) {
+      for (const fid of await rpcAs<string[]>(env, 'closed_photo_folders').catch(() => [] as string[])) {
+        let cursor: string | undefined, n = 0;
+        do {
+          const page = await env.PHOTOS.list({ prefix: `${fid}/`, cursor, limit: 1000 });
+          if (page.objects.length) { await env.PHOTOS.delete(page.objects.map((o) => o.key)); n += page.objects.length; }
+          cursor = page.truncated ? page.cursor : undefined;
+        } while (cursor);
+        await rpcAs(env, 'closed_photo_folder_done', { fid });
+        log.push(`closed family: ${n} photo file(s) removed`);
+      }
+    }
   }
   // 7 am India = 01:30 UTC; family slots run from 01:30 to 02:29
   const offset = h * 60 + m - 90;
