@@ -33,6 +33,9 @@ const VALUES: Record<string, string> = {
   '%ADMIN_NAME%': cfg.admin.name,
   '%CONFIG_DATE%': new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
 };
+// one build for every family (shared Worker, docs/SHARED-DB.md): the Worker fills these per family when it serves them
+const SHARED = process.env.VATAVAN_SHARED === '1';
+if (SHARED) for (const k of Object.keys(VALUES)) if (k !== '%CONFIG_DATE%') VALUES[k] = k;
 const fill = (t: string) => Object.entries(VALUES).reduce((s, [k, v]) => s.split(k).join(v), t);
 const TEMPLATED = ['privacy.html', 'terms.html', 'manifest.webmanifest', '_headers', '.well-known/security.txt'];
 
@@ -41,7 +44,8 @@ const TEMPLATED = ['privacy.html', 'terms.html', 'manifest.webmanifest', '_heade
 const SOUTH = ['kannada', 'malayalam', 'tamil', 'telugu'];
 const BANYAN: [string, string][] = [['icon-192.png', 'icon-192.png'], ['icon-512.png', 'icon-512.png'], ['icon-maskable-512.png', 'icon-maskable-512.png'],
   ['apple-touch-icon.png', 'apple-touch-icon.png'], ['favicon-32.png', 'icons/favicon-32.png'], ['favicon-64.png', 'icons/favicon-64.png'], ['icon-192.png', 'icons/icon-192.png']];
-const useBanyan = !SOUTH.includes((cfg as { community?: string }).community || '');
+// shared build: the Worker picks gopuram or banyan per family (reminders/src/index.ts)
+const useBanyan = !SHARED && !SOUTH.includes((cfg as { community?: string }).community || '');
 
 /** the bundle never names the database (security review, Dec 2026): site.config.json reaches the browser without
  *  supabaseProjectUrl; the app talks only to the API address. Dev builds may still use VITE_SUPABASE_URL. */
@@ -72,6 +76,8 @@ function familySettings(): Plugin {
       });
     },
     closeBundle() {
+      // shared build: the Worker sends every header itself (reminders/src/index.ts SECURITY_HEADERS)
+      if (SHARED && existsSync(resolve(outDir, '_headers'))) rmSync(resolve(outDir, '_headers'));
       for (const f of TEMPLATED) {
         const p = resolve(outDir, f);
         if (existsSync(p)) writeFileSync(p, fill(readFileSync(p, 'utf8')));

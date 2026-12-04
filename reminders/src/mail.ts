@@ -29,7 +29,7 @@ export interface MailEnv extends SmtpEnv { RESEND_API_KEY?: string; EMAIL_FROM?:
 export const emailReady = (env: MailEnv) => !!env.RESEND_API_KEY || gmailReady(env);
 /** With Gmail, mail goes out from the Gmail address itself (Gmail rewrites any other sender). */
 const gmailFrom = (env: MailEnv) => `${B.FAMILY} <${env.GMAIL_USER}>`;
-export type Kind = 'welcome' | 'mention' | 'news' | 'weekly' | 'join' | 'invite' | 'digest' | 'alert';
+export type Kind = 'welcome' | 'mention' | 'news' | 'weekly' | 'join' | 'invite' | 'digest' | 'alert' | 'signup' | 'signin';
 export interface Mail { to: string[]; bcc?: string[]; subject: string; html: string; text: string }
 
 export const defaultFrom = () => `${B.FAMILY} <${S.EMAIL_FROM}>`;

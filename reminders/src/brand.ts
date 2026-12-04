@@ -67,9 +67,9 @@ export const box = (html: string) =>
 export function signature(): string {
   return `<div style="margin:28px 0 0;padding:20px 0 0;border-top:1px solid ${C.line};font-size:15px;line-height:1.55;color:${C.ink}">
 With love,<br><b>${B.SIGNER.who}</b><br>
-<span style="color:${C.grey}">for the ${B.FAMILY} family</span><br>
+<span style="color:${C.grey}">for the ${B.FAMILY} family</span>${B.SIGNER.phone ? `<br>
 <span style="color:${C.grey}">Call or WhatsApp:</span> <a href="tel:${B.SIGNER.tel}" style="color:${C.link};text-decoration:none">${B.SIGNER.phone}</a>
-· <a href="https://wa.me/${B.SIGNER.wa}" style="color:${C.link};text-decoration:none">WhatsApp me</a>
+· <a href="https://wa.me/${B.SIGNER.wa}" style="color:${C.link};text-decoration:none">WhatsApp me</a>` : ''}
 </div>`;
 }
 

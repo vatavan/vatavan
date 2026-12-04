@@ -52,7 +52,8 @@ export function welcomeEmail(r: Pick<WelcomeRow, 'given_name' | 'invited_by_name
     p(admins.length
       ? `Our family admins are happy to help: <b>${admins.map(esc).join('</b>, <b>')}</b>. They can add missing relatives, fix a name or a date, and answer questions.`
       : 'Our family admins are happy to help: they can add missing relatives, fix a name or a date, and answer questions.'),
-    p(`Or reach me directly. I put this website together and I’d love to hear from you, whether it’s a question, a correction, or a family story we should keep: <a href="tel:${B.SIGNER.tel}" style="color:${C.link};text-decoration:none">${B.SIGNER.phone}</a> (call or WhatsApp).`),
+    B.SIGNER.phone ? p(`Or reach me directly. I put this website together and I’d love to hear from you, whether it’s a question, a correction, or a family story we should keep: <a href="tel:${B.SIGNER.tel}" style="color:${C.link};text-decoration:none">${B.SIGNER.phone}</a> (call or WhatsApp).`)
+      : p(`Or write to the Family Admin in <b>Messages</b> on the website, whether it’s a question, a correction, or a family story we should keep.`),
     signature(),
   ].join('\n');
 
@@ -79,7 +80,7 @@ export function welcomeEmail(r: Pick<WelcomeRow, 'given_name' | 'invited_by_name
     'Your privacy: every detail is Family, Close family or Only me. Change it or withdraw consent any time from My privacy. No phone numbers, emails or addresses are kept for under-18s. No passwords.',
     '',
     admins.length ? `Family admins: ${admins.join(', ')}.` : '',
-    `Questions? Call or WhatsApp me: ${B.SIGNER.phone}`,
+    B.SIGNER.phone ? `Questions? Call or WhatsApp me: ${B.SIGNER.phone}` : 'Questions? Write to the Family Admin in Messages on the website.',
     '',
     `With love,`,
     B.SIGNER.who,

@@ -174,7 +174,11 @@ async function signInFor(env: OAuthEnv, email: string, site: string, fail: (code
 /** Hosted sites: sign-in goes through Vatavan's shared address, which hands back a signed note (src/broker.ts). */
 async function viaBroker(req: Request, env: OAuthEnv, prov: string, step: string): Promise<Response> {
   const u = new URL(req.url), cname = 'fam_oauth_broker';
-  const clear = `${cname}=; Path=/oauth/broker; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+  // the browser sees this under /api on the shared Worker (<slug>.<domain>/api/oauth/…), at the root on an own helper
+  const prefix = new URL(api()).pathname.replace(/\/$/, '');
+  const shared = prefix === '/api';
+  const cpath = `${prefix}/oauth/broker`;
+  const clear = `${cname}=; Path=${cpath}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
   if (step === 'start') {
     const ret = u.searchParams.get('return') || '';
     const site = sites().find((s) => ret === s || ret.startsWith(s + '/')) || sites()[0];
@@ -184,8 +188,9 @@ async function viaBroker(req: Request, env: OAuthEnv, prov: string, step: string
     const sealed = await seal(env, { state, site, exp: Date.now() + 10 * 60_000 });
     const to = new URL(`${env.AUTH_BROKER}/oauth/${prov === 'azure' ? 'microsoft' : prov}/start`);
     to.searchParams.set('site', slug); to.searchParams.set('st', state);
+    if (shared) to.searchParams.set('shape', 'api');
     return new Response(null, { status: 302, headers: { Location: to.toString(), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
-      'Set-Cookie': `${cname}=${sealed}; Path=/oauth/broker; Max-Age=600; HttpOnly; Secure; SameSite=Lax` } });
+      'Set-Cookie': `${cname}=${sealed}; Path=${cpath}; Max-Age=600; HttpOnly; Secure; SameSite=Lax` } });
   }
   // /oauth/broker/callback?a=<note>
   const st = await unseal<{ state: string; site: string; exp: number }>(env, cookie(req, cname));

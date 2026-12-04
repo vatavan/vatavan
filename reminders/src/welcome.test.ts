@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { welcomeEmail } from './welcome';
 import { DAILY } from './index';
-import { S } from './site';
+import { S, withFamily, type FamilySite } from './site';
+const FILE_SITE: FamilySite = { familyName: 'Our Family', siteUrl: 'https://ourfamily.example', apiUrl: 'https://api.ourfamily.example', otherSiteUrls: [], emailFrom: 'family@ourfamily.example', privacyEmail: 'privacy@ourfamily.example', community: 'hindi', admin: { name: '', shortName: '', phone: '' } };
 
 describe('welcome email', () => {
   const m = welcomeEmail({ given_name: 'Ananya', invited_by_name: 'Meera Iyer', admins: 'Arjun Sharma, Lakshmi Menon', people: 141 });
@@ -21,9 +22,14 @@ describe('welcome email', () => {
   });
 
   it('is signed by the admin with their phone and WhatsApp (site.config.json)', () => {
-    expect(m.html).toContain(`tel:${S.ADMIN.tel}`);
-    expect(m.html).toContain(`https://wa.me/${S.ADMIN.wa}`);
-    expect(m.text).toContain(S.ADMIN.phone);
+    const withPhone = { ...FILE_SITE, admin: { name: 'Arjun Sharma', shortName: 'Arjun', phone: '+91 98450 00000' } };
+    const w = withFamily(withPhone, () => welcomeEmail({ given_name: 'Ananya', invited_by_name: 'Meera Iyer', admins: 'Arjun Sharma', people: 141 }));
+    expect(w.html).toContain('tel:+919845000000');
+    expect(w.html).toContain('https://wa.me/919845000000');
+  });
+  it('without a phone (sites Vatavan hosts) it is signed without empty contact links', () => {
+    expect(m.html).not.toContain('href="tel:"');
+    expect(m.html).not.toContain('href="https://wa.me/"');
   });
 
   it('links only to the family website and contact links', () => {
@@ -58,7 +64,7 @@ describe('sign-in email templates', () => {
     it(`${f} has the sign-in link, Arjun's contact, and no other links`, () => {
       expect(html).toContain('{{ .SiteURL }}/#/auth?token_hash={{ .TokenHash }}&type=email');
       expect(html).not.toContain('ConfirmationURL');
-      expect(html).toContain(`tel:${S.ADMIN.tel}`);
+      expect(html).not.toContain('href="tel:"');   // the example site has no phone: no empty contact link
       const links = [...html.matchAll(/href="([^"]+)"/g)].map((x) => x[1]);
       expect(links.every((l) => /^(\{\{ \.SiteURL \}\}\/#\/auth\?token_hash=|https:\/\/ourfamily\.example|tel:|https:\/\/wa\.me\/)/.test(l))).toBe(true);
     });

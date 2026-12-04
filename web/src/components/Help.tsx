@@ -71,7 +71,9 @@ export function SuggestCorrection({ id }: { id: string }) {
   const me = snap.me?.person_id ? fullName(family.byId.get(snap.me.person_id)) : '';
   const text = `Correction for the family website (${DOMAIN})\nPerson: ${fullName(p)}\nWhat should change: \n\n${me ? `From ${me}` : ''}`.trim();
   return (
-    <a className="tlink small nochev suggest" href={`https://wa.me/${CORRECTIONS_WA}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"
+    // no admin phone (sites Vatavan hosts): ask the Family Admin in Messages instead of WhatsApp
+    CORRECTIONS_WA ? <a className="tlink small nochev suggest" href={`https://wa.me/${CORRECTIONS_WA}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"
       title="Names, birth years and relationships are corrected by stewards and admins">Something wrong? Suggest a correction</a>
+      : <a className="tlink small nochev suggest" href="#/chat/site" title="Names, birth years and relationships are corrected by stewards and admins">Something wrong? Suggest a correction</a>
   );
 }
