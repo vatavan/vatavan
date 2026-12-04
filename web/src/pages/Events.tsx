@@ -9,11 +9,15 @@ import type { EventKind, FamilyEvent, Rsvp, RsvpAnswer } from '../lib/types';
 import { go, Sheet } from '../components/common';
 import { HelpTip } from '../components/Help';
 import { PhotoPicker } from '../components/PhotoPicker';
-import { PlanGate } from '../components/PlanGate';
+import { Locked, BlurGate } from '../components/PlanGate';
 import { PAID } from '../lib/site';
 
 /** Family events with RSVP (0058): weddings, functions, ceremonies, get-togethers. */
 export function Events({ openId }: { openId?: string }) {
+  return <BlurGate what="Family events"><EventsPage openId={openId} /></BlurGate>;
+}
+
+function EventsPage({ openId }: { openId?: string }) {
   const { snap, amMinor } = useStore();
   const [planning, setPlanning] = useState(openId === 'new' && PAID);
   const all = snap.events || [];
@@ -31,10 +35,9 @@ export function Events({ openId }: { openId?: string }) {
       <section className="tree-hero">
         <h2 className="headline">Events.<HelpTip sections={['events']} /></h2>
         <p className="subhead">Weddings, functions, ceremonies and get-togethers. Say if you’re coming, and see who else is.</p>
-        {!amMinor && PAID && <div className="stories-acts"><button className="pill" onClick={() => setPlanning(true)}>Plan an event</button></div>}
+        {!amMinor && <div className="stories-acts"><Locked what="Family events" className="pill" onUnlocked={() => setPlanning(true)}>Plan an event</Locked></div>}
       </section>
-      {!PAID && <PlanGate what="Family events" />}
-      {!upcoming.length && !PAID ? null : !upcoming.length ? <div className="gap-card"><p>Nothing planned yet. Planning a wedding, a function or a family get-together? Add it here and the family can say if they’re coming.</p></div>
+      {!upcoming.length ? <div className="gap-card"><p>Nothing planned yet. Planning a wedding, a function or a family get-together? Add it here and the family can say if they’re coming.</p></div>
         : <ul className="ev-list">{upcoming.map((e) => <EventRow key={e.id} e={e} />)}</ul>}
       {past.length > 0 && <><h3 className="sec-title" style={{ marginTop: 28 }}>Recently.</h3><ul className="ev-list past">{past.map((e) => <EventRow key={e.id} e={e} />)}</ul></>}
       {planning && <EventSheet onClose={() => { setPlanning(false); if (openId === 'new') go('events'); }} />}

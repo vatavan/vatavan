@@ -139,3 +139,18 @@ html[data-mode=dark][data-theme=vatavan] .b-gens{--tile:#1d1a12}
   .treebtns{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
   .treebtns > *{flex:none;white-space:nowrap}
 }
+
+/* Free sites: features of the Family plan stay visible, with a lock (0067) */
+.lock { display: inline-block; margin-left: 6px; font-size: .85em; opacity: .75; vertical-align: baseline; }
+button.locked, a .lock { cursor: pointer; }
+button.locked { opacity: .85; }
+.themesets { border: 0; padding: 0; margin: 0; min-width: 0; }
+.themesets.locked { opacity: .45; filter: grayscale(.4); pointer-events: none; }
+.plan-gate { margin: 12px 0; border-left: 4px solid var(--fill-btn, #b2401c); }
+.plan-gate.compact { padding: 12px 14px; }
+.plan-gate.compact h3 { font-size: 16px; }
+.blurgate { position: relative; min-height: 60vh; }
+.blurgate-page { filter: blur(6px) saturate(.8); opacity: .55; pointer-events: none; user-select: none; }
+.blurgate-note { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 16px; }
+.blurgate-note .plan-gate { max-width: 460px; background: var(--card, #fffdf8); box-shadow: 0 18px 50px rgba(0,0,0,.12); }
+@media (prefers-reduced-motion: reduce) { .blurgate-page { filter: blur(6px); } }

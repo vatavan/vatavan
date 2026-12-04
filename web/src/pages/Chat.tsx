@@ -9,7 +9,7 @@ import { HelpTip } from '../components/Help';
 import { EmojiPicker, onlyEmoji } from '../components/EmojiPicker';
 import { HelpMeWrite, SpeakButton, SparkleIcon, insertSpoken } from '../components/WritingHelp';
 import { PAID } from '../lib/site';
-import { PlanGate } from '../components/PlanGate';
+import { PlanGate, Lock, BlurGate } from '../components/PlanGate';
 import { draft } from '../lib/wishes';
 import { revealIn } from '../lib/scroll';
 import { SITE, SITE_NAME, SiteAvatar } from '../components/SiteAdmin';
@@ -35,6 +35,12 @@ function Text({ s }: { s: string }) {
 }
 
 export function Chat({ personId }: { personId?: string }) {
+  // Free: notes with the Family Admin always work; everything else is shown softly behind the upgrade note
+  if (personId === SITE) return <ChatPage personId={personId} />;
+  return <BlurGate what="Private notes with relatives"><ChatPage personId={personId} /></BlurGate>;
+}
+
+function ChatPage({ personId }: { personId?: string }) {
   const { api, family, snap, myId, toast } = useStore();
   const { statusOf, seen, unread, refresh } = usePresence();
   const [list, setList] = useState<DmConversation[] | null>(null);
@@ -63,7 +69,7 @@ export function Chat({ personId }: { personId?: string }) {
     <div className={`chat${personId ? ' has-convo' : ''}`}>
       <aside className="chat-list" aria-label="Conversations">
         <div className="chat-list-head">
-          <h2 className="chat-title">Messages.<HelpTip sections={['chat']} /></h2>
+          <h2 className="chat-title">Messages.<Lock title="Private notes" /><HelpTip sections={['chat']} /></h2>
           <button className="pill small" onClick={() => setPicking(!picking)}>{picking ? 'Done' : 'New message'}</button>
         </div>
         {picking && !PAID ? <div className="chat-pad"><PlanGate what="Private notes with relatives" compact /></div> : picking ? (

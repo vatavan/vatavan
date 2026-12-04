@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { PAID } from '../lib/site';
-import { PlanGate } from './PlanGate';
+import { PlanGate, Lock } from './PlanGate';
 import { YourFamilies } from './YourFamilies';
 import { hasPages, setPagesOn, usePagesOn } from '../lib/i18n/pages';
 import { MOTIF_NAME } from '../lib/motif';
@@ -62,9 +62,9 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
   const waitingForMe = (snap.childDrafts || []).filter((d) => d.child_person !== myId).length;
   const [themeOpen, setThemeOpen] = useState(false);
   const t = useT();
-  const link = (href: string, on: boolean, icon: ReactNode, label: string, sub?: string) => (
+  const link = (href: string, on: boolean, icon: ReactNode, label: string, sub?: string, paid = false) => (
     <a href={href} className={on ? 'on' : ''} onClick={onNavigate} aria-current={on ? 'page' : undefined}>
-      {icon}<span className="navtext">{t(label)}{sub && <small>{t(sub)}</small>}</span></a>
+      {icon}<span className="navtext">{t(label)}{sub && <small>{t(sub)}</small>}</span>{paid && <Lock title={label} />}</a>
   );
   return (
     <aside className="side" aria-label="Menu">
@@ -75,7 +75,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
         {link('#/tree', route.page === 'tree', I.tree, 'Family tree')}
         {link('#/related', route.page === 'related', I.related, 'How are we related?')}
         {link('#/calendar', route.page === 'calendar', I.calendar, 'Calendar')}
-        {link('#/events', route.page === 'events', I.events, 'Events')}
+        {link('#/events', route.page === 'events', I.events, 'Events', undefined, true)}
         {link('#/photos', route.page === 'photos', I.photos, 'Photos')}
 
         <p className="navgroup">{t('Conversations')}</p>
@@ -127,15 +127,16 @@ export function ThemePicker({ api }: { api: { savePrefs: (p: Partial<Prefs>) => 
       <div className="seg" role="radiogroup" aria-label="Light or dark">
         {MODES.map((m) => <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)}>{MODE_LABEL[m]}</button>)}
       </div>
-      {!PAID ? <PlanGate what="Colour themes" compact /> : <>
-      <p className="themelabel">Colour</p>
+      {!PAID && <PlanGate what="Colour themes" compact />}
+      <fieldset className={`themesets${PAID ? '' : ' locked'}`} disabled={!PAID} aria-disabled={!PAID}>
+      <p className="themelabel">Colour<Lock title="Colour themes" /></p>
       <div className="swatches" role="radiogroup" aria-label="Colour">
         {COLOURS.map((t) => (
           <button key={t} role="radio" aria-checked={theme === t} title={THEME_LABEL[t]} aria-label={THEME_LABEL[t]}
             className={`swatch sw-${t}${theme === t ? ' on' : ''}`} onClick={() => pickTheme(t)} />
         ))}
       </div>
-      <p className="themelabel">Style</p>
+      <p className="themelabel">Style<Lock title="Colour themes" /></p>
       <div className="styles" role="radiogroup" aria-label="Style">
         {STYLES.map((t) => (
           <button key={t} role="radio" aria-checked={theme === t} className={`stylecard st-${t}${theme === t ? ' on' : ''}`} onClick={() => pickTheme(t)} title={STYLE_HINT[t]}>
@@ -143,7 +144,7 @@ export function ThemePicker({ api }: { api: { savePrefs: (p: Partial<Prefs>) => 
           </button>
         ))}
       </div>
-      </>}
+      </fieldset>
       {choices.length > 0 && <>
         <p className="themelabel">Border</p>
         <div className="seg" role="radiogroup" aria-label="Border">
@@ -168,7 +169,7 @@ function MessagesLink({ on, onNavigate }: { on: boolean; onNavigate: () => void 
   return (
     <a href="#/chat" className={on ? 'on' : ''} onClick={onNavigate}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" /></svg>
-      <span className="navtext">{t('Messages')}<small>{t('Private, one-to-one')}</small></span>{unread > 0 ? <span className="navbadge">{unread > 9 ? '9+' : unread}</span> : onlineIds.length > 0 ? <span className="navonline"><i className="sdot online" />{onlineIds.length}</span> : null}
+      <span className="navtext">{t('Messages')}<small>{t('Private, one-to-one')}</small></span><Lock title="Private notes" />{unread > 0 ? <span className="navbadge">{unread > 9 ? '9+' : unread}</span> : onlineIds.length > 0 ? <span className="navonline"><i className="sdot online" />{onlineIds.length}</span> : null}
     </a>
   );
 }

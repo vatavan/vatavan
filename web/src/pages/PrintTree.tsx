@@ -1,6 +1,5 @@
 import { DOMAIN, FAMILY } from '../lib/site';
-import { PAID } from '../lib/site';
-import { PlanGate } from '../components/PlanGate';
+import { BlurGate } from '../components/PlanGate';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '../lib/store';
@@ -16,8 +15,7 @@ const today = () => new Date().toLocaleDateString('en-IN', { day: 'numeric', mon
 /** Print the family tree (a chart on one sheet, or a list over pages) and download it as a GEDCOM family-tree file. */
 /** Printing and the family-tree file come with the Family plan (0067); self-hosted sites always have them */
 export function PrintTree({ startId }: { startId?: string }) {
-  if (!PAID) return <div className="wrap"><section className="tree-hero"><h2 className="headline">Print or save the tree.</h2></section><PlanGate what="Tree downloads and print-ready charts" /></div>;
-  return <PrintTreePage startId={startId} />;
+  return <BlurGate what="Tree downloads and print-ready charts"><PrintTreePage startId={startId} /></BlurGate>;
 }
 
 function PrintTreePage({ startId }: { startId?: string }) {
