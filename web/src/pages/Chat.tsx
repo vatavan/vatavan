@@ -8,6 +8,8 @@ import { Avatar, go } from '../components/common';
 import { HelpTip } from '../components/Help';
 import { EmojiPicker, onlyEmoji } from '../components/EmojiPicker';
 import { HelpMeWrite, SpeakButton, SparkleIcon, insertSpoken } from '../components/WritingHelp';
+import { PAID } from '../lib/site';
+import { PlanGate } from '../components/PlanGate';
 import { draft } from '../lib/wishes';
 import { revealIn } from '../lib/scroll';
 import { SITE, SITE_NAME, SiteAvatar } from '../components/SiteAdmin';
@@ -64,7 +66,7 @@ export function Chat({ personId }: { personId?: string }) {
           <h2 className="chat-title">Messages.<HelpTip sections={['chat']} /></h2>
           <button className="pill small" onClick={() => setPicking(!picking)}>{picking ? 'Done' : 'New message'}</button>
         </div>
-        {picking ? (
+        {picking && !PAID ? <div className="chat-pad"><PlanGate what="Private notes with relatives" compact /></div> : picking ? (
           <div className="chat-pick">
             <input className="chat-search" autoFocus placeholder="Search family who have joined…" value={q} onChange={(e) => setQ(e.target.value)} />
             <ul>{people.map((id) => {
@@ -209,7 +211,8 @@ function Conversation({ personId, onChanged }: { personId: string; onChanged: ()
         )}
       </header>
       <div className="convo-body" onClick={() => setMenu(null)}>
-        {err && <div className="chat-blank"><p>{err}</p>{!site && !snap.joined.includes(personId) && <button className="pill small" onClick={() => go('p/' + personId)}>Open their profile</button>}</div>}
+        {err && !PAID && !site ? <div className="chat-pad"><PlanGate what="Private notes with relatives" compact /></div> : null}
+        {err && (PAID || site) && <div className="chat-blank"><p>{err}</p>{!site && !snap.joined.includes(personId) && <button className="pill small" onClick={() => go('p/' + personId)}>Open their profile</button>}</div>}
         {!err && msgs === null && <p className="emptyhint chat-pad">Opening…</p>}
         {msgs && msgs.length === 0 && (
           <div className="chat-blank small"><p>Say hello to {first || 'them'}. Only the two of you can read this conversation.</p></div>
@@ -234,7 +237,8 @@ function Conversation({ personId, onChanged }: { personId: string; onChanged: ()
         })}
         <div ref={end} />
       </div>
-      {!err && (
+      {!err && !PAID && !site && <div className="chat-pad"><PlanGate what="New private notes" compact /></div>}
+      {!err && (PAID || site) && (
         <form className="convo-compose" onSubmit={(e) => { e.preventDefault(); send(); }}>
           {emoji && <EmojiPicker onPick={addEmoji} onClose={() => setEmoji(false)} />}
           {help && <div className="convo-help"><HelpMeWrite text={text} onUse={(v) => { setText(v.slice(0, 4000)); grow(); box.current?.focus(); }} onClose={() => setHelp(false)} /></div>}
@@ -242,12 +246,12 @@ function Conversation({ personId, onChanged }: { personId: string; onChanged: ()
             onMouseDown={(e) => e.preventDefault()} onClick={() => { setEmoji(!emoji); setHelp(false); }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0" /><path d="M9 9.5h.01M15 9.5h.01" strokeWidth="2.6" /></svg>
           </button>
-          {!amMinor && <button type="button" className={`convo-emoji convo-sparkle${help ? ' on' : ''}${text.trim() || help ? '' : ' phone-hide'}`} aria-label="Help me write" aria-expanded={help} title="Help me write"
+          {!amMinor && PAID && <button type="button" className={`convo-emoji convo-sparkle${help ? ' on' : ''}${text.trim() || help ? '' : ' phone-hide'}`} aria-label="Help me write" aria-expanded={help} title="Help me write"
             onMouseDown={(e) => e.preventDefault()} onClick={() => { setHelp(!help); setEmoji(false); }}><SparkleIcon /></button>}
           <textarea ref={box} rows={1} value={text} maxLength={4000} placeholder={`Message ${first}…`} aria-label="Message"
             onChange={(e) => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 160) + 'px'; }}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); setEmoji(false); setHelp(false); send(); } }} />
-          {!amMinor && <SpeakButton className={`convo-speak${text.trim() ? ' phone-hide' : ''}`} onText={(t) => { const r = insertSpoken(text, t); setText(r.value.slice(0, 4000)); grow(); }} />}
+          {!amMinor && PAID && <SpeakButton className={`convo-speak${text.trim() ? ' phone-hide' : ''}`} onText={(t) => { const r = insertSpoken(text, t); setText(r.value.slice(0, 4000)); grow(); }} />}
           <button className="convo-send" type="submit" disabled={!text.trim() || busy || !cid} aria-label="Send">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
           </button>

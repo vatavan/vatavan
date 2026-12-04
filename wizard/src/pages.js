@@ -1,7 +1,7 @@
 // The business pages a payment provider's review looks for: About, Contact, Pricing, Cancellation & refunds.
 // Plain, accurate words: Vatavan is subscription software that builds and hosts a private website for one family.
 import { h } from './ui.js';
-import { PLANS, ORDER, STORAGE_PACK, SUPPORT } from './plans.js';
+import { PLANS, ORDER, STORAGE_PACK, SUPPORT, FREE_FEATURES, PAID_FEATURES } from './plans.js';
 
 export const BUSINESS = {
   name: 'Vatavan',
@@ -27,7 +27,7 @@ export function aboutPage(go) {
       'You sign up, choose your address and agree to our terms.',
       'We build and host your website. There is nothing to install and no technical setup.',
       'You add your family from our spreadsheet template and invite your relatives.',
-      'Start free. If you need more storage, choose Family (₹999 a year) or Lifetime (₹9,999 once).')),
+      'Start free. If you need more storage, choose Family (₹999 a year) or Lifetime (₹4,999 once).')),
     card('Who we are.', h('p', {}, `Vatavan is run from ${BUSINESS.city}. We build and look after the software; each family owns what it puts on its website. Write to `, mail(BUSINESS.hello), ' with any question.')),
     back(go));
 }
@@ -44,13 +44,15 @@ export function contactPage(go) {
 
 export function pricingPage(go) {
   const row = (id) => { const p = PLANS[id]; return h('tr', {}, h('td', {}, h('b', {}, p.name)), h('td', {}, `${p.gb} GB`), h('td', {}, p.per ? `${p.price} ${p.per}` : p.price)); };
-  return page('Pricing.', 'Free to start. Every plan has every feature, for as many relatives as your family has. Plans differ only in how much storage you get.',
+  return page('Pricing.', 'Free to start, for as many relatives as your family has. Family and Lifetime add more features and more storage.',
     card('Plans.',
       h('table', { class: 'prices' },
         h('thead', {}, h('tr', {}, h('th', {}, 'Plan'), h('th', {}, 'Storage'), h('th', {}, 'Price'))),
         h('tbody', {}, ...ORDER.map(row))),
       h('p', { class: 'small muted' }, `More storage on Family or Lifetime: ${STORAGE_PACK.price} ${STORAGE_PACK.per} for each ${STORAGE_PACK.gb} GB. Prices are in Indian rupees and are what you pay: no GST or other tax is added.`)),
-    card('Included in every plan.', ul(
+    card('On every plan, Free included.', ul(...FREE_FEATURES)),
+    card('Family and Lifetime add.', ul(...PAID_FEATURES)),
+    card('Always included.', ul(
       'Your family’s own private website and web address, hosted and kept up to date by us.',
       'Family tree, profiles, family calendar and email reminders.',
       'A private archive of photographs and family history, for invited relatives only.',
@@ -69,7 +71,7 @@ export function pricingPage(go) {
 
 export function refundsPage(go) {
   return page('Cancellation and refunds.', 'Vatavan is free to start. Once you pay, the payment isn’t refundable. Here is exactly what happens.',
-    card('Free to start.', h('p', {}, 'The Free plan has every feature and no time limit, and nothing is ever charged on it. Use it as long as you like before you decide whether to pay.')),
+    card('Free to start.', h('p', {}, 'The Free plan has the essentials and no time limit, and nothing is ever charged on it. Use it as long as you like before you decide whether to pay.')),
     card('Payments are non-refundable.', ul(
       'We don’t refund payments once they are made, in full or in part: Family, Lifetime, extra storage and support payments alike.',
       'This applies to unused time, and to a website deleted before the end of a paid year.',

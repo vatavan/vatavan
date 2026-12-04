@@ -9,6 +9,7 @@ import { RichText, applyFormat, photoToken, photosIn, PHOTO_LINE } from '../lib/
 import { videosIn } from '../lib/video';
 import { Videos } from './VideoEmbed';
 import { HelpMeWrite, SpeakButton, SparkleIcon, insertSpoken } from './WritingHelp';
+import { PAID } from '../lib/site';
 
 type Fmt = Parameters<typeof applyFormat>[3];
 const ALL: { k: Fmt; label: string; title: string; key?: string }[] = [
@@ -157,7 +158,7 @@ export function RichEditor({ value, onChange, maxLength, rows = 8, placeholder, 
         </div>
       )}
       {!preview && attached.length > 0 && <AttachedPhotos ids={attached} onRemove={removePhoto} />}
-      {!preview && !amMinor && (
+      {!preview && !amMinor && PAID && (
         <div className="assist">
           <button type="button" className={`assist-btn${help ? ' on' : ''}`} aria-expanded={help} onClick={() => { setHelp(!help); setEmoji(false); }}>
             <SparkleIcon /><span>Help me write</span>

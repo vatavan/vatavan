@@ -12,12 +12,12 @@ type Opts = { start: () => void; choose: (size: string) => void; member: boolean
 const num = (s: string) => Number(s.replace(/[^\d]/g, ''));
 
 const SERVICES: OvsService[] = [
-  { title: 'Your family tree', art: 'tree', time: 'Every plan', text: 'Every generation, and the families you married into. Relatives find themselves in a tap and see how they are related to anyone.', tags: ['Every generation', 'Married-in families', '“You” highlighted', 'Print or save'] },
-  { title: 'Your traditions', art: 'traditions', time: 'Every plan', text: 'Family words in your language: Chacha, Athai, Mama, Pishi. Gotra or kuldevi where your family keeps them, and a woven border from your own dress.', tags: ['Family words', 'Menus in your language', 'Woven borders', 'Every relative chooses'] },
-  { title: 'Birthdays and festivals', art: 'calendar', time: 'Every plan', text: 'Birthdays, anniversaries and remembrance days, with the festivals your family keeps. A gentle reminder by email.', tags: ['Calendar', 'Reminders', 'Remembrance days', 'Festivals'] },
-  { title: 'Family archive', art: 'photos', time: 'Every plan', text: 'Old photographs and the family’s history, kept safely in one private place. Nobody is named in a photograph without their consent.', tags: ['Photographs', 'Family history', 'Remembrance', 'Consent first'] },
+  { title: 'Your family tree', art: 'tree', time: 'Free', text: 'Every generation, and the families you married into. Relatives find themselves in a tap and see how they are related to anyone.', tags: ['Every generation', 'Married-in families', '“You” highlighted', 'Print or save'] },
+  { title: 'Your traditions', art: 'traditions', time: 'Free', text: 'Family words in your language: Chacha, Athai, Mama, Pishi. Gotra or kuldevi where your family keeps them, and a woven border from your own dress.', tags: ['Family words', 'Menus in your language', 'Woven borders', 'Every relative chooses'] },
+  { title: 'Birthdays and festivals', art: 'calendar', time: 'Free', text: 'Birthdays, anniversaries and remembrance days, with the festivals your family keeps. A gentle reminder by email.', tags: ['Calendar', 'Reminders', 'Remembrance days', 'Festivals'] },
+  { title: 'Family archive', art: 'photos', time: 'Free: 2 GB', text: 'Old photographs and the family’s history, kept safely in one private place. Nobody is named in a photograph without their consent.', tags: ['Photographs', 'Family history', 'Remembrance', 'Consent first'] },
   { title: 'Private by design', art: 'privacy', time: 'Always', text: 'Only invited family can sign in. Each person decides who sees each detail. Children are protected, and each family’s records are walled off from every other family’s.', tags: ['Invited family only', 'Per-detail privacy', 'Children protected', 'No ads, no tracking'] },
-  { title: 'Easy for elders', art: 'elders', time: 'Every plan', text: 'Large text, menus in their language and a QR code to join. Sign in with Google, Microsoft, Yahoo or an email link, with no passwords to remember.', tags: ['Large text', 'Their language', 'QR code to join', 'No passwords'] },
+  { title: 'Easy for elders', art: 'elders', time: 'Free', text: 'Large text, menus in their language and a QR code to join. Sign in with Google, Microsoft, Yahoo or an email link, with no passwords to remember.', tags: ['Large text', 'Their language', 'QR code to join', 'No passwords'] },
 ];
 
 const STEPS: OvsStep[] = [
@@ -30,7 +30,7 @@ const STEPS: OvsStep[] = [
 const FAQ: OvsFaq[] = [
   { q: 'Who can see our family’s details?', a: 'Only relatives you invite can sign in. Each person chooses who sees each of their details: the whole family, close family, or only themselves. We never sell your data, show ads or look at your family’s details.' },
   { q: 'Do we need anything technical?', a: 'No. We build and run the website for you. You fill in a spreadsheet of your family, and relatives sign in with Google, Microsoft, Yahoo or an email link.' },
-  { q: 'Which plan do we need?', a: 'Every plan has every feature, for as many relatives as you have. Free gives 2 GB of storage. Family (₹999 a year) and Lifetime (₹9,999 once) give 10 GB, and you can add more.' },
+  { q: 'Which plan do we need?', a: 'Free has the tree, records, calendar and reminders for as many relatives as you have. Family (₹999 a year) or Lifetime (₹4,999 once) add private notes, family events, writing help, speaking instead of typing, tree downloads, themes and 10 GB of storage.' },
   { q: 'Which languages and traditions?', a: 'Choose from the traditions on our front page, from Hindi and Tamil to Khasi and Goan Catholic. Every relative can pick their own, with family words, festivals and menus to match.' },
   { q: 'What if we stop paying?', a: 'Your website goes back to Free. Nothing is deleted: if your records take more than 2 GB, they all stay, but new uploads wait until there’s room. If the admin ever deletes the website, we email them the family’s records first, then keep no copy.' },
   { q: 'Can we change our web address later?', a: 'No. The address you choose is permanent. A different address is a new website.' },
@@ -38,9 +38,9 @@ const FAQ: OvsFaq[] = [
 
 function plans(member: boolean): OvsPlan[] {
   const feats: Record<string, string[]> = {
-    free: ['Every feature', '2 GB of storage', 'Pay what you like, if you want to'],
-    family: ['Every feature', '10 GB of storage', `More storage: ${STORAGE_PACK.price} a year per ${STORAGE_PACK.gb} GB`],
-    lifetime: ['Every feature', '10 GB of storage', 'Pay once, never again'],
+    free: ['Family tree, records and calendar', 'Reminders and family notes', '2 GB of storage'],
+    family: ['Everything in Free', 'Private notes and family events', 'Writing help and voice to text', 'Tree downloads and themes', '10 GB of storage'],
+    lifetime: ['Everything in Family', 'Pay once: about five years of Family', '10 GB of storage, for life'],
   };
   return ORDER.map((id) => {
     const p = PLANS[id as keyof typeof PLANS];
@@ -100,15 +100,15 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
       manifesto={{ kicker: 'Why Vatavan', text: 'Vatavan is वट (vaṭa), the banyan, and वन (van), a forest: a forest of banyans. Every family is a banyan: roots in one village, branches across cities and countries. Vatavan gives yours one private place for the tree, the stories and the festivals, in the words your elders use, seen only by your family.' }}
       stats={[
         { value: count, label: 'traditions to choose from' },
-        { value: 0, prefix: '₹', label: 'to start, with every feature' },
+        { value: 0, prefix: '₹', label: 'to start, no card needed' },
         { value: 1, suffix: ' minute', label: 'until your website is ready' },
         { value: 0, label: 'ads, trackers or data sales' },
       ]}
-      services={{ kicker: 'What your family gets', title: 'Everything a family needs, in one private place.', text: 'Every feature comes with every plan. Vatavan is subscription software that builds and hosts a private website for one family.', items: SERVICES }}
+      services={{ kicker: 'What your family gets', title: 'Everything a family needs, in one private place.', text: 'Free has the essentials; Family and Lifetime add more. Vatavan is subscription software that builds and hosts a private website for one family.', items: SERVICES }}
       work={null}
       process={{ kicker: 'How it works', title: 'From seed to canopy, without a single technical step.', steps: STEPS }}
       quotes={null}
-      pricing={{ kicker: 'Pricing', title: 'Free to start. Every feature in every plan.', text: 'Plans differ only in storage, never in features or how many relatives can join. Payments aren’t refundable once made.', plans: plans(member), quarterlyNote: '' }}
+      pricing={{ kicker: 'Pricing', title: 'Free to start. More when your family wants it.', text: 'Every plan is for as many relatives as you have. Payments aren’t refundable once made.', plans: plans(member), quarterlyNote: '' }}
       faq={{ kicker: 'Questions', title: 'What families ask us first.', text: 'Anything else, write to hello@vatavan.com. A person answers every email.', items: FAQ }}
       cta={{ title: 'Plant your family’s banyan.', text: 'Free to start. Ready in a minute. Nothing to install.', button: cta }}
       footer={{

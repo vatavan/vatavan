@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { PAID } from '../lib/site';
+import { PlanGate } from './PlanGate';
 import { YourFamilies } from './YourFamilies';
 import { hasPages, setPagesOn, usePagesOn } from '../lib/i18n/pages';
 import { MOTIF_NAME } from '../lib/motif';
@@ -125,6 +127,7 @@ export function ThemePicker({ api }: { api: { savePrefs: (p: Partial<Prefs>) => 
       <div className="seg" role="radiogroup" aria-label="Light or dark">
         {MODES.map((m) => <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)}>{MODE_LABEL[m]}</button>)}
       </div>
+      {!PAID ? <PlanGate what="Colour themes" compact /> : <>
       <p className="themelabel">Colour</p>
       <div className="swatches" role="radiogroup" aria-label="Colour">
         {COLOURS.map((t) => (
@@ -140,6 +143,7 @@ export function ThemePicker({ api }: { api: { savePrefs: (p: Partial<Prefs>) => 
           </button>
         ))}
       </div>
+      </>}
       {choices.length > 0 && <>
         <p className="themelabel">Border</p>
         <div className="seg" role="radiogroup" aria-label="Border">

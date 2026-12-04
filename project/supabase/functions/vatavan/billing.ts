@@ -1,18 +1,18 @@
 // Payments after the free trial: Razorpay subscriptions. Pure helpers (no network), shared by the Edge Function and tests.
 // Card, UPI and bank details never reach Vatavan: Razorpay's own Checkout collects them.
 
-// Plans on the shared platform (Dec 2026, docs/SHARED-DB.md): every feature in every plan; plans differ by photo space.
+// Plans on the shared platform (Dec 2026, docs/SHARED-DB.md): Free has the essentials; Family and Lifetime add features (migration 0067) and storage.
 // Amounts in paise. Keep wizard/src/plans.js and web/src/lib/plans.ts in step (tests/billing.test.mjs checks).
 //   Free      ₹0            2 GB   (optional "pay what you like" support, ₹99 to ₹50,000, once)
 //   Family    ₹999 a year   10 GB  (Razorpay subscription)
-//   Lifetime  ₹9,999 once   10 GB  (Razorpay order; never renews)
+//   Lifetime  ₹4,999 once   10 GB  (Razorpay order; never renews)
 //   Extra space ₹399 a year per 10 GB, on Family or Lifetime (subscription, quantity = packs)
 // Vouchers take a percentage off Family or Lifetime (25% by default). A lapsed Family plan goes back to Free: nothing is deleted.
 export type Plan = 'free' | 'family' | 'lifetime';
 export const PLANS: Record<Plan, { name: string; gb: number; amount: number; period: 'year' | 'once' | null }> = {
   free: { name: 'Free', gb: 2, amount: 0, period: null },
   family: { name: 'Family', gb: 10, amount: 99_900, period: 'year' },
-  lifetime: { name: 'Lifetime', gb: 10, amount: 999_900, period: 'once' },
+  lifetime: { name: 'Lifetime', gb: 10, amount: 499_900, period: 'once' },
 };
 export const STORAGE_PACK = { gb: 10, amount: 39_900, max: 20 };
 export const SUPPORT = { min: 9_900, max: 5_000_000 };

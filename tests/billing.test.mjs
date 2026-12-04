@@ -11,8 +11,8 @@ const hmac = (k, m) => createHmac('sha256', k).update(m).digest('hex');
 import * as wizardPlans from '../wizard/src/plans.js';
 import * as webPlans from '../web/src/lib/plans.ts';
 
-test('plans: Free 2 GB, Family ₹999 a year and Lifetime ₹9,999 once with 10 GB; ₹399 a year per extra 10 GB', () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, [v.gb, v.amount]])), { free: [2, 0], family: [10, 99_900], lifetime: [10, 999_900] });
+test('plans: Free 2 GB, Family ₹999 a year and Lifetime ₹4,999 once with 10 GB; ₹399 a year per extra 10 GB', () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, [v.gb, v.amount]])), { free: [2, 0], family: [10, 99_900], lifetime: [10, 499_900] });
   assert.deepEqual(STORAGE_PACK, { gb: 10, amount: 39_900, max: 20 });
   assert.ok(isPlan('lifetime') && !isPlan('clan_yearly') && !isPlan(''));
   assert.equal(recurringInfo('family_yearly', 99_900).label, 'Family, ₹999 a year');
@@ -33,7 +33,7 @@ test('profit: every paid price keeps at least 30% over what a family costs us (d
 
 test('vouchers, support amounts and photo space', () => {
   assert.equal(discounted(99_900, 25), 74_900, 'rounded down to the rupee');
-  assert.equal(discounted(999_900, 25), 749_900);
+  assert.equal(discounted(499_900, 25), 374_900);
   assert.equal(discounted(99_900, 0), 99_900);
   assert.equal(discounted(99_900, 150), 0);
   assert.equal(voucherCode(' diwali-25 '), 'DIWALI25');
