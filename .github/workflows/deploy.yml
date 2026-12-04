@@ -22,9 +22,9 @@ jobs:
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "No CLOUDFLARE_API_TOKEN secret: Cloudflare deploys this copy from Git."; echo "go=no" >> "$GITHUB_OUTPUT"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
       - if: steps.on.outputs.go == 'yes'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - if: steps.on.outputs.go == 'yes'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with: { node-version: 22 }
       - name: Helper service (runs its tests first)
         if: steps.on.outputs.go == 'yes'

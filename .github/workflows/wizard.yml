@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}' }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with: { node-version: 22 }
       - name: Tests (the wizard shares the importer and settings check)
         run: npm ci && npm test
