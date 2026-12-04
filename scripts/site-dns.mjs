@@ -3,7 +3,7 @@
 // Idempotent; run by .github/workflows/site-dns.yml with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Prints no secrets.
 // Steps: Pages custom domain vatavan.com → apex CNAME to vatavan-site.pages.dev (proxied, replacing GitHub's A records)
 // → www to the same → CAA (only the certificate authorities Cloudflare and GitHub use, reports to security@)
-// → root SPF -all → DMARC quarantine → DNSSEC on.
+// → root SPF -all → DMARC quarantine → TLS 1.2+ and HTTPS only → DNSSEC on.
 const { CLOUDFLARE_API_TOKEN: TOKEN, CLOUDFLARE_ACCOUNT_ID: ACCOUNT } = process.env;
 const ZONE_NAME = 'vatavan.com', PROJECT = 'vatavan-site', TARGET = `${PROJECT}.pages.dev`;
 const DRY = process.argv.includes('--dry');
@@ -54,7 +54,14 @@ if (dmarc && /p=none/.test(dmarc.content)) {
   const v = dmarc.content.replace(/^"|"$/g, '').replace('p=none', 'p=quarantine');
   say('DMARC p=none → p=quarantine'); if (!DRY) await cf('PATCH', `${Z}/dns_records/${dmarc.id}`, { content: v });
 }
-// 7. DNSSEC
+// 7. TLS: 1.2 or newer only, 1.3 on, every http request sent to https
+for (const [id, value] of [['min_tls_version', '1.2'], ['tls_1_3', 'on'], ['always_use_https', 'on'], ['automatic_https_rewrites', 'on']]) {
+  try {
+    const cur = await cf('GET', `${Z}/settings/${id}`);
+    if (cur.value !== value) { say(`${id}: ${cur.value} → ${value}`); if (!DRY) await cf('PATCH', `${Z}/settings/${id}`, { value }); }
+  } catch (e) { console.log(`${id}: ${e.message} (set it in the dashboard: SSL/TLS → Edge Certificates)`); }
+}
+// 8. DNSSEC
 try {
   const d = await cf('GET', `${Z}/dnssec`);
   if (d.status !== 'active' && d.status !== 'pending') { say('Turning DNSSEC on'); if (!DRY) await cf('PATCH', `${Z}/dnssec`, { status: 'active' }); }
