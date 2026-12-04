@@ -16,7 +16,7 @@ import type { Snapshot } from './lib/types';
 import { PrivacyLink, SearchBox, Toast, go, useRoute } from './components/common';
 import { Sidebar } from './components/Sidebar';
 import { ConsentSheet } from './components/Sheets';
-import { TabBar } from './components/TabBar';
+import { TabBar, TopNav } from './components/TabBar';
 import { Breadcrumbs } from './components/Breadcrumbs';
 import { KolamBackground, PageNames, Thoranam } from './components/Heritage';
 import { Bell } from './components/Bell';
@@ -100,7 +100,8 @@ function Shell({ email }: { email: string }) {
   const siteAdmin = useIsSiteAdmin();
   const { api, snap, myId, activeConsent, family, canManage, toast, isMinor } = useStore();
   const mobile = () => window.matchMedia('(max-width: 760px)').matches;
-  const [sideOpen, setSideOpen] = useState(() => !mobile());
+  // the full menu opens from the Menu button; laptops get the five main places in the top bar (canopy look, Dec 2026)
+  const [sideOpen, setSideOpen] = useState(false);
   const [askConsent, setAskConsent] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 
@@ -155,6 +156,7 @@ function Shell({ email }: { email: string }) {
       <header>
         <button className="burger" aria-label="Menu" aria-expanded={sideOpen} onClick={() => setSideOpen(!sideOpen)}><span /></button>
         <div className="brand"><h1 onClick={() => go('')}>{FAMILY}</h1><small>{snap.persons.length} people · {family.maxGen} generations{api.demo ? ' · preview' : ''}</small></div>
+        <TopNav route={route} />
         <div className="search hsearch-wrap"><SearchBox placeholder="Find a person…" onPick={(id) => go('p/' + id)} /></div>
         <div className="usermenu">
           <OnlineButton />
@@ -172,8 +174,7 @@ function Shell({ email }: { email: string }) {
         <main ref={mainRef} id="main" tabIndex={-1}>
           <KolamBackground />
           <Breadcrumbs route={route} />
-          <TwoStepBanner />
-          <PlanBanner />
+          <div className="notices"><TwoStepBanner /><PlanBanner /></div>
           {route.page !== 'chat' && <Thoranam />}
           {route.page !== 'chat' && <PageNames route={route} />}
           <Suspense fallback={<p className="emptyhint" style={{ textAlign: 'center', padding: '60px 0' }}>Loading…</p>}>

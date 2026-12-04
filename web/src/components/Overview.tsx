@@ -42,6 +42,23 @@ function CountUp({ to }: { to: number }) {
   return <>{n}</>;
 }
 
+/** One leaf per living relative on a small banyan; a leaf lights up once that person has joined.
+ *  Leaves sit on a fixed spiral so the same family always gets the same tree. */
+export function JoinedBanyan({ living, joined }: { living: number; joined: number }) {
+  const n = Math.max(1, Math.min(living, 60));
+  const lit = Math.round((Math.min(joined, living) / Math.max(1, living)) * n);
+  const leaves = Array.from({ length: n }, (_, i) => {
+    const t = i / n, a = i * 2.39996, r = Math.sqrt(t);
+    return { x: 160 + Math.cos(a) * r * 132, y: 92 + Math.sin(a) * r * 70, r: n > 40 ? 7 : 9, on: i < lit };
+  });
+  return (
+    <svg className="jbanyan" viewBox="0 0 320 230" role="img" aria-label={`A banyan with one leaf for each living relative: ${joined} of ${living} have joined`}>
+      <path className="jb-trunk" d="M160 226V150M160 160c-30-10-60-6-88 8M160 160c30-10 60-6 88 8M118 168v58M202 168v58" />
+      {leaves.map((l, i) => <circle key={i} cx={l.x} cy={l.y} r={l.r} className={l.on ? 'on' : ''} style={{ '--d': `${(i % 12) * 0.25}s` } as CSSProperties} />)}
+    </svg>
+  );
+}
+
 /** A tile on the overview: lifts on hover, with a soft light that follows the pointer. */
 function Card({ i, cls, label, onOpen, children }: { i: number; cls: string; label: string; onOpen: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -55,7 +72,7 @@ function Card({ i, cls, label, onOpen, children }: { i: number; cls: string; lab
   );
 }
 
-export function Overview({ upcoming, q, setQ }: { upcoming: Upcoming[]; q: string; setQ: (s: string) => void }) {
+export function Overview({ upcoming }: { upcoming: Upcoming[]; q?: string; setQ?: (s: string) => void }) {
   const { snap, family, myId, isAdmin, fileUrl, activeConsent } = useStore();
   const pack = usePack();
   const groups = useFestivals();
@@ -188,14 +205,12 @@ export function Overview({ upcoming, q, setQ }: { upcoming: Upcoming[]; q: strin
         {south ? <Gopuram compact counts={gens} mine={myGen} /> : <Banyan compact counts={gens} mine={myGen} />}
       </Card>
 
-      {/* find anyone */}
-      <Card i={8} cls="b-find" label="Find anyone" onOpen={() => jump('everyone')}>
-        <small className="b-k">Find anyone</small>
-        <form onSubmit={(e) => { e.preventDefault(); jump('everyone'); }}>
-          <div className="search"><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or city" aria-label="Find anyone by name or city" /></div>
-        </form>
-        <div className="b-faces">{snap.joined.slice(0, 6).map((id) => family.byId.has(id) && <Avatar key={id} id={id} size={26} />)}</div>
-        <p className="b-empty">{snap.joined.length} of {living} have joined. <button className="tlink small nochev" onClick={() => jump('h-help')}>Invite more</button></p>
+      {/* our banyan: who's here */}
+      <Card i={8} cls="b-find b-banyan" label="Who has joined" onOpen={() => jump('h-help')}>
+        <small className="b-k">Our banyan</small>
+        <JoinedBanyan living={living} joined={snap.joined.filter((id) => family.byId.get(id)?.is_living).length} />
+        <p className="b-line"><b>{snap.joined.length} of {living}</b> living relatives are here. Each leaf lights up when someone joins.</p>
+        <div className="b-row"><button className="pill small" onClick={() => jump('h-help')}>Bring in your family</button></div>
       </Card>
       {banner && <BannerSheet onClose={() => setBanner(false)} />}
     </section>

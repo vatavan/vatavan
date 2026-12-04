@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
+import './canopy.css';
 import { applyMode, applyTheme, savedMode, savedTheme, applyTextSize, savedTextSize } from './lib/theme';
 import { applyElderLink, savedMenuLang } from './lib/menulang';
 import { canonicalUrl } from './lib/google';

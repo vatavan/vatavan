@@ -30,3 +30,20 @@ export function TabBar({ route, onMore }: { route: Route; onMore: () => void }) 
     </nav>
   );
 }
+
+/** Laptops: the five main places as one pill in the top bar; everything else is in the Menu. Hidden on phones (the tab bar does this there). */
+export function TopNav({ route }: { route: Route }) {
+  const t = useT();
+  const items: [string, string, boolean][] = [
+    ['#/', 'Home', route.page === 'home'],
+    ['#/tree', 'Family tree', route.page === 'tree'],
+    ['#/calendar', 'Calendar', route.page === 'calendar' || route.page === 'events'],
+    ['#/photos', 'Photos', route.page === 'photos'],
+    ['#/talk', 'Talk', route.page === 'talk'],
+  ];
+  return (
+    <nav className="topnav" aria-label="Main places">
+      {items.map(([href, label, on]) => <a key={href} href={href} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>{t(label)}</a>)}
+    </nav>
+  );
+}

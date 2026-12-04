@@ -5,6 +5,9 @@ import { firstName, fullName, lifespan } from '../lib/format';
 import { Avatar, go } from './common';
 import { revealIn } from '../lib/scroll';
 
+/** one colour per branch of the founders' children, carried down the branch (canopy look) */
+const BRANCH = ['#2f4d9c', '#de5c2a', '#2b6e45', '#d9487b', '#8e5bd0', '#c08a12', '#0f8a8a', '#8e1f22'];
+
 const Chev = () => (
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
@@ -57,7 +60,7 @@ export function useTreeList({ current, onPick, roomy }: { current: string | null
   const toggle = (id: string) => setOpen((o) => { const n = new Set(o); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const step = roomy ? 16 : 14;
 
-  const Row = ({ id, depth }: { id: string; depth: number }) => {
+  const Row = ({ id, depth, br = -1 }: { id: string; depth: number; br?: number }) => {
     const p = family.byId.get(id)!;
     const kids = family.kids.get(id) || [];
     const isOpen = open.has(id);
@@ -68,8 +71,8 @@ export function useTreeList({ current, onPick, roomy }: { current: string | null
     const youTag = (x: string) => (x === myId ? <em className="youtag">You</em> : null);
     return (
       <>
-        <div className={`trow${on ? ' on' : ''}${mine ? ' mine' : ''}${line ? ' line' : ''}`} data-row={id}
-          style={{ paddingLeft: depth * step + 2 }} role="treeitem" aria-expanded={kids.length ? isOpen : undefined} aria-current={mine ? 'true' : undefined}>
+        <div className={`trow${on ? ' on' : ''}${mine ? ' mine' : ''}${line ? ' line' : ''}${depth === 1 ? ' branch' : ''}`} data-row={id}
+          style={{ paddingLeft: depth * step + 2, ...(br >= 0 ? { '--br': BRANCH[br % BRANCH.length] } : {}) } as React.CSSProperties} role="treeitem" aria-expanded={kids.length ? isOpen : undefined} aria-current={mine ? 'true' : undefined}>
           {depth > 0 && roomy && <span className="tguide" style={{ left: depth * step - 6 }} aria-hidden="true" />}
           <button className={`chev${kids.length ? '' : ' none'}`} aria-expanded={isOpen} tabIndex={kids.length ? 0 : -1}
             aria-label={`${isOpen ? 'Hide' : 'Show'} ${firstName(p)}’s children`} onClick={() => toggle(id)}><Chev /></button>
@@ -81,7 +84,7 @@ export function useTreeList({ current, onPick, roomy }: { current: string | null
           </div>
           {kids.length > 0 && !isOpen && <span className="tcount" title="Descendants">{countDescendants(family, id)}</span>}
         </div>
-        {kids.length > 0 && isOpen && <div className="tkids">{kids.map((k) => <Row key={k} id={k} depth={depth + 1} />)}</div>}
+        {kids.length > 0 && isOpen && <div className="tkids" style={br >= 0 ? { '--br': BRANCH[br % BRANCH.length] } as React.CSSProperties : undefined}>{kids.map((k, i) => <Row key={k} id={k} depth={depth + 1} br={depth === 0 ? i : br} />)}</div>}
       </>
     );
   };

@@ -1,0 +1,141 @@
+/* ============================================================================================================
+   Canopy (Dec 2026): the family site's new look, in the same family as vatavan.com.
+   Part 1 (every theme): the shell. Five main places in a pill in the top bar on laptops, the full menu as a
+   drawer from the Menu button, notices in one quiet line, a floating tab bar on phones.
+   Part 2 (the Vatavan theme, the default): cream paper, light large type, colourful tints, one colour per branch
+   of the tree, gentle motion. Everything that moves stops for anyone who asks for less motion.
+   ============================================================================================================ */
+
+/* ---------- 1. shell ---------- */
+.topnav{display:none}
+@media (min-width:1000px){
+  .topnav{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.06);margin-left:8px}
+  .topnav a{padding:7px 15px;border-radius:999px;color:var(--text);text-decoration:none;font-size:14.5px;opacity:.8;transition:background .3s,opacity .3s,color .3s;white-space:nowrap}
+  .topnav a:hover{opacity:1;background:var(--hover);text-decoration:none}
+  .topnav a.on{opacity:1;background:var(--blue);color:#fff}
+  .hsearch-wrap{width:min(240px,22vw)}
+}
+@media (min-width:761px){
+  /* the full menu opens over the page, like a drawer */
+  aside.side{position:absolute;left:0;top:0;bottom:0;z-index:50;box-shadow:12px 0 40px rgba(0,0,0,.16)}
+  body:not(.side-closed) .scrim{display:block;position:absolute;inset:0;z-index:45;background:rgba(0,0,0,.18)}
+}
+.notices{display:flex;flex-direction:column;gap:6px}
+.notices:empty{display:none}
+
+/* ---------- 2. the Vatavan look ---------- */
+[data-theme=vatavan]{
+  --bg:#fbf6ec;--surface:#fffdf8;--surface2:#fffaf1;--fill:#f6ecdb;--fill2:#efe1c8;
+  --text:#15130e;--text2:#5b554b;--text3:#6f675c;--sep:rgba(21,19,14,.09);--sep2:rgba(21,19,14,.16);
+  --nav:rgba(251,246,236,.82);--sel:rgba(222,92,42,.10);--hover:rgba(21,19,14,.05);
+  --blue:#de5c2a;--blue-h:#c84a22;--link:#b2401c;
+  --shadow:0 1px 2px rgba(21,19,14,.04),0 8px 28px rgba(21,19,14,.06);--shadow-h:0 18px 44px -12px rgba(21,19,14,.18);
+  --t-saffron:#fde4d6;--t-marigold:#feefd3;--t-leaf:#e1f0e5;--t-pink:#fbe2ec;--t-royal:#e2e8f7;--t-maroon:#f6dedc;
+  --forest:#0e1a10;
+}
+[data-theme=vatavan] body{background:var(--bg)}
+[data-theme=vatavan] :is(.headline,.b-hero h2,h2.section-title,.section h2,.pagehead h2){font-weight:300;letter-spacing:-.035em}
+[data-theme=vatavan] .headline{font-size:clamp(36px,5.2vw,64px)}
+[data-theme=vatavan] .section h2{font-size:clamp(28px,3.2vw,40px)}
+
+/* top bar: soft cream glass, no hard line */
+[data-theme=vatavan] header{background:var(--nav);border-bottom:0;box-shadow:0 1px 0 rgba(21,19,14,.05)}
+[data-theme=vatavan] .brand h1{font-weight:500}
+
+/* buttons: rounded, one saffron fill, quiet outlines */
+[data-theme=vatavan] .pill:not(.ghost):not(.glass),[data-theme=vatavan] .btn.primary{background:#15130e;color:#fff}
+[data-theme=vatavan] .pill:not(.ghost):not(.glass):hover,[data-theme=vatavan] .btn.primary:hover{background:#2b271f;filter:none}
+[data-theme=vatavan] .pill.ghost{color:var(--text);box-shadow:inset 0 0 0 1px var(--sep2)}
+[data-theme=vatavan] .pill.ghost:hover{background:var(--hover);color:var(--text)}
+[data-theme=vatavan] .avbtn{background:#f2a93b;color:#15130e}
+
+/* cards: paper with a hairline; the home tiles each get their own colour */
+[data-theme=vatavan] :is(.card,.section .card){border-radius:24px;box-shadow:none;border:1px solid var(--sep)}
+[data-theme=vatavan] .bento{border-radius:28px;box-shadow:none;background:var(--tile,var(--surface));--tone:var(--tone-c,#de5c2a)}
+[data-theme=vatavan] .bento:hover{box-shadow:0 18px 40px -16px rgba(21,19,14,.22)}
+[data-theme=vatavan] .b-me{--tile:var(--t-marigold);--tone-c:#c08a12}
+[data-theme=vatavan] .b-up{--tile:var(--t-saffron);--tone-c:#de5c2a}
+[data-theme=vatavan] .b-talk{--tile:var(--t-royal);--tone-c:#2f4d9c}
+[data-theme=vatavan] .b-photos{--tile:var(--t-pink);--tone-c:#d9487b}
+[data-theme=vatavan] .b-story{--tile:var(--t-leaf);--tone-c:#2b6e45}
+[data-theme=vatavan] .b-roots{--tile:var(--t-maroon);--tone-c:#8e1f22}
+[data-theme=vatavan] .b-gens{--tile:#fff7e6;--tone-c:#2b6e45}
+[data-theme=vatavan] .b-k{font-weight:500;letter-spacing:.02em;color:var(--tone)}
+
+/* hero: the family photo, big and rounded, words on a soft dark fade */
+[data-theme=vatavan] .b-hero{border-radius:32px;background:var(--forest)}
+[data-theme=vatavan] .b-hero h2{font-weight:300;font-size:clamp(38px,4.8vw,72px)}
+[data-theme=vatavan] .b-hero .b-stats b{font-weight:300;letter-spacing:-.03em}
+[data-theme=vatavan] .b-hero.has-photo::after{background:linear-gradient(180deg,rgba(14,26,16,0) 30%,rgba(14,26,16,.8) 100%)}
+[data-theme=vatavan] .b-hero .pill:not(.glass){background:#fff;color:#15130e}
+
+/* our banyan: one leaf per living relative, lit when they join */
+.b-banyan{--tile:#0e1a10!important;background:#0e1a10!important;color:#edf1e6!important;--tone:#f2a93b}
+.b-banyan .b-k{color:#f2a93b!important}
+.b-banyan .b-line{color:rgba(237,241,230,.8)} .b-banyan .b-line b{color:#fff;font-weight:500}
+.b-banyan .pill{background:#f2a93b!important;color:#15130e!important}
+.jbanyan{width:100%;max-width:300px;height:auto;align-self:center}
+.jbanyan .jb-trunk{fill:none;stroke:#7a5634;stroke-width:6;stroke-linecap:round}
+.jbanyan circle{fill:#2e4a22;transition:fill .6s}
+.jbanyan circle.on{fill:#f2a93b;animation:leafglow 3.4s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes leafglow{0%,100%{opacity:.7}50%{opacity:1}}
+
+/* one quiet notice line */
+[data-theme=vatavan] .notices :is(.twostep-banner,.plan-banner){border-radius:999px;margin:10px 0 0;padding:8px 8px 8px 18px;font-size:14px;border:0;box-shadow:none;background:var(--t-marigold);color:#5a3d10}
+[data-theme=vatavan] .notices .plan-banner.urgent,[data-theme=vatavan] .notices .twostep-banner.urgent{background:var(--t-saffron);color:#7a2a0c}
+[data-theme=vatavan] .notices :is(.twostep-banner,.plan-banner) .pill{padding:7px 14px;font-size:13.5px}
+@media (max-width:760px){[data-theme=vatavan] .notices :is(.twostep-banner,.plan-banner){border-radius:18px}}
+
+/* the tree: a vertical list that opens branch by branch, each branch with its own colour line */
+[data-theme=vatavan] .roomy .tkids{position:relative}
+.roomy .trow.branch{margin-top:6px;border-radius:18px;background:color-mix(in srgb,var(--br,#de5c2a) 9%,transparent)}
+.roomy .trow.branch .tnames > button:first-child{color:color-mix(in srgb,var(--br,#de5c2a) 70%,var(--text))}
+.roomy .tguide{background:var(--br,var(--sep2))!important;width:2px;opacity:.55}
+.roomy .tkids{animation:branchOpen .45s cubic-bezier(.16,1,.3,1) both;transform-origin:top}
+@keyframes branchOpen{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+[data-theme=vatavan] .trow.mine{background:#15130e;color:#fff;box-shadow:0 0 0 3px #f2a93b;border-radius:18px}
+[data-theme=vatavan] .trow.mine :is(.tnames button,.tmeta,.tcount){color:#fff!important}
+[data-theme=vatavan] .tcount{background:var(--fill);border-radius:999px;padding:2px 9px}
+
+/* phones: the tab bar floats as a pill, the chosen tab gets a small saffron dot */
+@media (max-width:760px){
+  [data-theme=vatavan] .tabbar{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:999px;border-top:0;padding:6px 4px;
+    background:rgba(255,253,248,.94);box-shadow:0 10px 30px rgba(21,19,14,.14)}
+  [data-theme=vatavan] .tabbar :is(a,button){position:relative}
+  [data-theme=vatavan] .tabbar .on{color:#de5c2a}
+  [data-theme=vatavan] .tabbar .on::after{content:"";position:absolute;bottom:-1px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#de5c2a;animation:dotIn .35s cubic-bezier(.2,.8,.2,1)}
+  [data-theme=vatavan] main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  [data-theme=vatavan] .b-hero{border-radius:26px}
+}
+@keyframes dotIn{from{transform:scale(0)}to{transform:scale(1)}}
+
+/* pages slide in gently */
+@media (prefers-reduced-motion:no-preference){
+  [data-theme=vatavan] main > :is(section,.page,div):not(.notices):not(.kolam-bg):not(.crumbs){animation:pageIn .6s cubic-bezier(.16,1,.3,1) both}
+}
+@keyframes pageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* dark mode keeps its own colours; only the tile tints turn to deep shades */
+@media (prefers-color-scheme:dark){
+  html:not([data-mode=light])[data-theme=vatavan]{--bg:#12100c;--surface:#1b1813;--surface2:#16130f;--fill:#262118;--fill2:#302a1f;--text:#f2ece1;--text2:#c4b9a8;--text3:#a89d8b;--sep:rgba(255,240,220,.1);--sep2:rgba(255,240,220,.18);--nav:rgba(18,16,12,.82);--hover:rgba(255,240,220,.06);
+    --t-saffron:#3a2016;--t-marigold:#382a12;--t-leaf:#17301f;--t-pink:#3a1b28;--t-royal:#1b2440;--t-maroon:#361718}
+  html:not([data-mode=light])[data-theme=vatavan] .pill:not(.ghost):not(.glass){background:#f2ece1;color:#15130e}
+  html:not([data-mode=light])[data-theme=vatavan] .notices :is(.twostep-banner,.plan-banner){color:#f6dcb0}
+  html:not([data-mode=light])[data-theme=vatavan] .tabbar{background:rgba(27,24,19,.94)}
+  html:not([data-mode=light])[data-theme=vatavan] .b-gens{--tile:#1d1a12}
+}
+html[data-mode=dark][data-theme=vatavan]{--bg:#12100c;--surface:#1b1813;--surface2:#16130f;--fill:#262118;--fill2:#302a1f;--text:#f2ece1;--text2:#c4b9a8;--text3:#a89d8b;--sep:rgba(255,240,220,.1);--sep2:rgba(255,240,220,.18);--nav:rgba(18,16,12,.82);--hover:rgba(255,240,220,.06);
+  --t-saffron:#3a2016;--t-marigold:#382a12;--t-leaf:#17301f;--t-pink:#3a1b28;--t-royal:#1b2440;--t-maroon:#361718}
+html[data-mode=dark][data-theme=vatavan] .pill:not(.ghost):not(.glass){background:#f2ece1;color:#15130e}
+html[data-mode=dark][data-theme=vatavan] .notices :is(.twostep-banner,.plan-banner){color:#f6dcb0}
+html[data-mode=dark][data-theme=vatavan] .tabbar{background:rgba(27,24,19,.94)}
+html[data-mode=dark][data-theme=vatavan] .b-gens{--tile:#1d1a12}
+
+@media (prefers-reduced-motion:reduce){
+  .jbanyan circle.on,.roomy .tkids,[data-theme=vatavan] main > *,[data-theme=vatavan] .tabbar .on::after{animation:none!important}
+}
+/* tree buttons: on phones they share a row and keep their words on one line */
+@media (max-width:760px){
+  .treebtns{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+  .treebtns > *{flex:none;white-space:nowrap}
+}

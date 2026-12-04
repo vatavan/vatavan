@@ -6,12 +6,12 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
  */
 export interface TourStep { sel: string[]; title: string; text: string }
 export const TOUR: TourStep[] = [
-  { sel: ['.tabbar a[href="#/"]', '.side a[href="#/"]'], title: 'Home.', text: 'What’s coming up: birthdays, anniversaries, festivals and family news.' },
-  { sel: ['.tabbar a[href="#/tree"]', '.side a[href="#/tree"]'], title: 'The family tree.', text: 'Find anyone and see how you’re related. Tap a name to open their profile.' },
-  { sel: ['.tabbar a[href="#/talk"]', '.side a[href="#/talk"]'], title: 'Talk.', text: 'Conversations with the whole family: news, photos, recipes and memories.' },
-  { sel: ['.tabbar a[href="#/chat"]', '.side a[href="#/chat"]'], title: 'Messages.', text: 'Private messages between two people. Nobody else can read them, not even the admin.' },
+  { sel: ['.tabbar a[href="#/"]', '.topnav a[href="#/"]', '.side a[href="#/"]'], title: 'Home.', text: 'What’s coming up: birthdays, anniversaries, festivals and family news.' },
+  { sel: ['.tabbar a[href="#/tree"]', '.topnav a[href="#/tree"]', '.side a[href="#/tree"]'], title: 'The family tree.', text: 'Find anyone and see how you’re related. Tap a name to open their profile.' },
+  { sel: ['.tabbar a[href="#/talk"]', '.topnav a[href="#/talk"]', '.side a[href="#/talk"]'], title: 'Talk.', text: 'Conversations with the whole family: news, photos, recipes and memories.' },
+  { sel: ['.tabbar a[href="#/chat"]', '.chatbtn', '.side a[href="#/chat"]'], title: 'Messages.', text: 'Private messages between two people. Nobody else can read them, not even the admin.' },
   { sel: ['.bell > .bellbtn'], title: 'The bell.', text: 'When someone mentions you, replies to you or shares family news, it shows up here.' },
-  { sel: ['.side a[href="#/privacy"]', '.tabbar > button:last-child'], title: 'Your details, your choice.', text: 'In My privacy (under More on a phone) you choose who sees each of your details, and can change your mind any time.' },
+  { sel: ['.tabbar > button:last-child', '.burger', '.side a[href="#/privacy"]'], title: 'Your details, your choice.', text: 'In My privacy (in the Menu, or under More on a phone) you choose who sees each of your details, and can change your mind any time.' },
 ];
 const KEY = 'fam.tour.done';
 export const tourDone = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return true; } };
