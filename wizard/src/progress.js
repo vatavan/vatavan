@@ -69,61 +69,137 @@ export function stageParts(v, step) {
   });
 }
 
+// one line per step of the build, in setup.mjs's order (RUN_STEPS); plain words, never a provider's name
+export const LOG = ['Creating your private database', 'Writing tables and privacy rules', 'Making you the admin', 'Planting the family tree',
+  'Issuing secure keys', 'Reserving your web address', 'Generating notification keys', 'Configuring sign-in', 'Setting up family emails',
+  'Connecting sign-in with Google, Microsoft and Yahoo', 'Starting the secure gateway', 'Building the website', 'Putting it online and issuing its certificate'];
+const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); const m = Math.floor(s / 60); return `${m < 60 ? String(m).padStart(2, '0') : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}`}:${String(s % 60).padStart(2, '0')}`; };
+
+const RING = 2 * Math.PI * 54;          // the ring's circumference (r = 54)
+const TEMPLATE = '/files/family-tree-template.xlsx';
+const sheet = () => h('a', { href: TEMPLATE, download: 'family-tree-template.xlsx' }, 'Excel sheet');
+const day = (d) => new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+
+/** where the journey line has got to (0–100): one quarter per stage, the current stage filled by its own steps */
+export function journeyPct(v, parts) {
+  if (v.kind === 'ready') return 100;
+  const i = Math.max(1, v.stage);
+  return Math.round((i - 1) * 25 + (parts[i]?.pct || 0) * 0.25);
+}
+
 export function readyPage(go) {
   const fam = myFamily();
-  const box = h('div', { class: 'card ready', 'aria-live': 'polite' }, h('p', {}, 'Checking…'));
-  const title = h('h1', { class: 'h2' }, 'Thank you. Your family’s website is on its way.');
-  const waiting = h('div', { class: 'card' }, h('h3', {}, 'While you wait.'),
-    h('ul', {},
-      h('li', {}, 'Fill in our ', h('a', { href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Excel sheet'), ' with your family: one row per person. You’ll upload it on your site.'),
-      h('li', {}, 'Tell two or three close relatives it’s coming, so they look out for the invitation.')));
-  const next = h('div', { class: 'card' }, h('h3', {}, 'What to do first.'),
-    h('ol', {},
-      h('li', {}, 'Sign in and check your own details.'),
-      h('li', {}, 'Add your family, or upload our ', h('a', { href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Excel sheet'), '.'),
-      h('li', {}, 'Invite two or three close relatives, then send the link to the rest of the family.')));
-  let last = null, timer = null;
+  const root = h('section', { class: 'rp', 'aria-live': 'polite' }, h('p', { class: 'muted' }, 'Checking…'));
+  let last = null, timer = null, shown = 0, celebrated = false;
+
+  // the ring: animates from what it last showed to the new percentage, and counts up with it
+  const ring = (pct) => {
+    const arc = h('circle', { class: 'rp-arc', cx: 60, cy: 60, r: 54, pathLength: RING });
+    arc.style.strokeDasharray = String(RING); arc.style.strokeDashoffset = String(RING * (1 - shown / 100));
+    const num = h('span', { class: 'rp-num' }, String(shown));
+    const from = shown; shown = pct;
+    requestAnimationFrame(() => requestAnimationFrame(() => { arc.style.strokeDashoffset = String(RING * (1 - pct / 100)); }));
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now();
+    const step = (t) => { const k = still ? 1 : Math.min(1, (t - t0) / 1200), e = 1 - (1 - k) ** 3;
+      num.textContent = String(Math.round(from + (pct - from) * e)); if (k < 1 && num.isConnected !== false) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+    return h('div', { class: 'rp-ring', role: 'progressbar', 'aria-label': 'How far along', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) },
+      h('svg', { viewBox: '0 0 120 120', 'aria-hidden': 'true' }, h('circle', { class: 'rp-track', cx: 60, cy: 60, r: 54 }), arc),
+      h('div', { class: 'rp-ringtext' }, num, h('small', {}, '%')));
+  };
+
+  const line = (pct) => { const f = h('span', { class: 'fill', 'data-w': String(pct) }); f.style.setProperty('--p', pct + '%'); return h('div', { class: 'rp-line', 'aria-hidden': 'true' }, f); };
+  // the journey: five stops on one line that fills as the build goes
+  const journey = (v, parts) => h('div', { class: `rp-journey ${v.kind}` },
+    line(journeyPct(v, parts)),
+    h('ol', {}, parts.map((part, i) => h('li', { class: part.state },
+      h('span', { class: 'rp-stop', 'aria-hidden': 'true' }),
+      h('span', { class: 'rp-label' }, STAGES[i]),
+      i === 0 && last?.requested_at ? h('small', {}, when(last.requested_at)) : null,
+      i === 4 && v.kind === 'ready' && last?.ready_at ? h('small', {}, when(last.ready_at)) : null,
+      part.state === 'now' && part.total && v.kind !== 'queued' ? h('small', {}, `${part.done} of ${part.total} steps`) : null,
+      part.state === 'now' && i === 1 && v.kind === 'queued' ? h('small', {}, 'starts soon') : null))));
+
+  // the console: every step as a line, done ones ticked, the current one typing, the rest waiting
+  let clock = null;
+  const console_ = (v, site) => {
+    const n = v.kind === 'ready' ? LOG.length : v.kind === 'queued' ? 0 : Math.min(LOG.length - 1, Number(last?.step) || 0);
+    const started = last?.started_at ? new Date(last.started_at).getTime() : null;
+    const ended = v.kind === 'ready' && last?.ready_at ? new Date(last.ready_at).getTime() : null;
+    const time = h('span', { class: 'rp-clock' }, started ? mmss((ended || Date.now()) - started) : '--:--');
+    clearInterval(clock);
+    if (started && !ended) clock = setInterval(() => { if (!time.isConnected) return clearInterval(clock); time.textContent = mmss(Date.now() - started); }, 1000);
+    const state = v.kind === 'ready' ? 'complete' : v.kind === 'queued' ? 'queued' : v.kind === 'failed' ? 'paused' : 'running';
+    const lines = LOG.map((text, i) => {
+      const st = i < n ? 'ok' : i === n && state === 'running' ? 'run' : i === n && state === 'paused' ? 'wait' : 'todo';
+      return h('li', { class: st }, h('span', { class: 'rp-tag' }, st === 'ok' ? '[ ok ]' : st === 'run' ? '[ .. ]' : st === 'wait' ? '[ !! ]' : '[    ]'),
+        h('span', { class: 'rp-step' }, String(i + 1).padStart(2, '0')), h('span', { class: 'rp-text' }, text), st === 'run' ? h('span', { class: 'rp-caret' }) : null);
+    });
+    if (state === 'queued') lines.unshift(h('li', { class: 'run' }, h('span', { class: 'rp-tag' }, '[ .. ]'), h('span', { class: 'rp-step' }, '00'), h('span', { class: 'rp-text' }, 'Waiting for a free builder'), h('span', { class: 'rp-caret' })));
+    if (state === 'complete') lines.push(h('li', { class: 'end' }, h('span', { class: 'rp-tag' }, '[ ✓  ]'), h('span', { class: 'rp-step' }, '>>'), h('span', { class: 'rp-text' }, `Build complete. ${site} is live.`)));
+    return h('div', { class: `rp-console ${state}` },
+      h('div', { class: 'rp-bar' }, h('span', { class: 'rp-dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
+        h('span', { class: 'rp-title' }, `build · ${site}`), h('span', { class: 'rp-state' }, state), time),
+      h('div', { class: 'rp-meta' }, h('span', {}, `${Math.min(n, LOG.length)}/${LOG.length} steps`), h('span', {}, 'dedicated database'), h('span', {}, 'encrypted in transit'), h('span', {}, 'your own address')),
+      h('ol', { class: 'rp-log' }, lines));
+  };
+
+  const leaves = () => h('div', { class: 'rp-leaves', 'aria-hidden': 'true' }, Array.from({ length: 14 }, () => h('i')));
+
   const draw = () => {
-    const v = progressView(last);
+    const v = progressView(last), parts = stageParts(v, last?.step);
     const slug = last?.slug || fam?.slug, site = slug ? `${slug}.${DOMAIN}` : 'your family’s address';
     const url = last?.site_url || (slug ? `https://${site}` : null);
-    box.className = `card ready ${v.kind}`;
-    title.textContent = v.kind === 'ready' ? 'Your family’s website is ready.' : 'Thank you. Your family’s website is on its way.';
-    (v.kind === 'ready' ? waiting : next).replaceWith(v.kind === 'ready' ? next : waiting);
-    box.replaceChildren(...[
-      h('p', { class: 'kicker' }, site),
-      h('h3', { class: 'eta' }, v.headline),
-      v.kind === 'ready' && url ? h('p', {}, h('a', { class: 'btn big', href: url, rel: 'noopener' }, `Open ${site}`)) : null,
-      v.kind === 'ready' ? h('p', {}, 'Sign in with ', h('strong', {}, last?.admin_email || me()?.email || 'the email you signed up with'), '. That email is the site’s admin; any other email is treated as a relative asking to join.') : null,
-      v.kind === 'ready' && last?.trial_ends_at ? h('p', { class: 'muted' }, `Your free trial runs until ${new Date(last.trial_ends_at).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}.`) : null,
-      v.kind === 'ready' ? null : h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'How far along', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(v.pct) },
-        h('span', { class: 'fill', 'data-w': String(v.pct) })),
-      h('ol', { class: 'stages' }, stageParts(v, last?.step).map((part, i) => h('li', { class: part.state },
-        h('span', { class: 'dot', 'aria-hidden': 'true' }),
-        h('div', { class: 'stagebody' },
-          h('span', { class: 'stagename' }, STAGES[i],
-            i === 0 && last?.requested_at ? h('small', {}, ' · ' + when(last.requested_at)) : null,
-            i === 1 && v.kind === 'queued' ? h('small', {}, ' · starts soon') : null),
-          // its own progress: a bar and "3 of 7 steps" while under way, "Done" once finished
-          part.total && part.state !== 'next' && !(v.kind === 'queued') ? h('div', { class: 'stagebar' },
-            h('div', { class: 'progress mini', role: 'progressbar', 'aria-label': STAGES[i], 'aria-valuemin': '0', 'aria-valuemax': String(part.total), 'aria-valuenow': String(part.done) },
-              h('span', { class: 'fill', 'data-w': String(part.pct) })),
-            h('small', {}, part.state === 'done' ? 'Done' : `${part.done} of ${part.total} steps`)) : null)))),
-      v.detail ? h('p', { class: 'muted' }, v.kind === 'queued' && me()?.email ? v.detail.replace('email you', `email ${me().email}`) : v.detail) : null,
-    ].filter(Boolean));
+    const email = last?.admin_email || me()?.email;
+    if (v.kind === 'ready') {
+      const plan = last?.demo ? 'A demo site: it never expires.' : last?.trial_ends_at ? `Your free trial runs until ${day(last.trial_ends_at)}.` : null;
+      const burst = !celebrated; celebrated = true;
+      root.replaceChildren(
+        h('div', { class: 'rp-hero ready' }, burst ? leaves() : null,
+          h('div', { class: 'rp-done', 'aria-hidden': 'true' }, h('svg', { viewBox: '0 0 52 52' }, h('circle', { cx: 26, cy: 26, r: 24 }), h('path', { d: 'M15 27l7 7 15-16' }))),
+          h('div', { class: 'rp-herotext' },
+            h('p', { class: 'kicker' }, site),
+            h('h1', {}, 'Your family’s website is ready.'),
+            plan ? h('p', { class: 'rp-sub' }, plan) : null,
+            url ? h('a', { class: 'rp-open', href: url, rel: 'noopener' }, `Open ${site}`, h('span', { 'aria-hidden': 'true' }, '→')) : null)),
+        h('h2', { class: 'rp-h' }, 'What to do first.'),
+        h('ol', { class: 'rp-steps' },
+          h('li', {}, h('span', { class: 'rp-n' }, '1'), h('div', {}, h('h3', {}, 'Sign in and check your own details.'),
+            h('p', {}, 'Use ', h('strong', {}, email || 'the email you signed up with'), '. That email is the admin; any other email is treated as a relative asking to join.'))),
+          h('li', {}, h('span', { class: 'rp-n' }, '2'), h('div', {}, h('h3', {}, 'Add your family.'),
+            h('p', {}, 'One by one on the site, or fill in our ', sheet(), ' and upload it under Set up your family.'))),
+          h('li', {}, h('span', { class: 'rp-n' }, '3'), h('div', {}, h('h3', {}, 'Invite two or three close relatives.'),
+            h('p', {}, 'Once they’re in, send the link to the rest of the family.')))),
+        h('h2', { class: 'rp-h' }, 'How it was built.'),
+        console_(v, site),
+        h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => go('') }, 'Back to the start')));
+      return;
+    }
+    const detail = v.detail ? (v.kind === 'queued' && me()?.email ? v.detail.replace('email you', `email ${me().email}`) : v.detail) : '';
+    root.replaceChildren(
+      h('div', { class: `rp-hero ${v.kind}` },
+        ring(v.kind === 'queued' ? 0 : v.pct),
+        h('div', { class: 'rp-herotext' },
+          h('p', { class: 'kicker' }, site),
+          h('h1', {}, v.headline),
+          detail ? h('p', { class: 'rp-sub' }, detail) : null)),
+      console_(v, site),
+      journey(v, parts),
+      h('h2', { class: 'rp-h' }, 'While you wait.'),
+      h('ol', { class: 'rp-steps' },
+        h('li', {}, h('span', { class: 'rp-n' }, '1'), h('div', {}, h('h3', {}, 'Fill in our Excel sheet.'),
+          h('p', {}, 'One row per person. Download the ', sheet(), '; you’ll upload it on your site.'))),
+        h('li', {}, h('span', { class: 'rp-n' }, '2'), h('div', {}, h('h3', {}, 'Tell two or three close relatives.'),
+          h('p', {}, 'So they look out for the invitation.')))),
+      h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => go('') }, 'Back to the start')));
   };
   const tick = async () => {
-    if (!box.isConnected && last) { clearTimeout(timer); return; }   // left the page
+    if (!root.isConnected && last) { clearTimeout(timer); return; }   // left the page
     if (!document.hidden) { last = await familyStatus(); draw(); }
     if (last?.status === 'ready') return;
     const building = last?.status === 'provisioning' && last?.started_at;
     timer = setTimeout(tick, building ? 15_000 : 60_000);
   };
   tick();
-  return h('section', {},
-    title,
-    box,
-    waiting,
-    h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => go('') }, 'Back to the start')),
-  );
+  return root;
 }
