@@ -1,6 +1,6 @@
 // Sign-up before setup, and the privacy note for it.
 import { h, people } from './ui.js';
-import { signup, me, forget, API } from './api.js';
+import { signup, me, forget, API, myFamily, deleteFamilyCode, deleteFamily } from './api.js';
 import { TRADITIONS } from './landing.js';
 import { SIZE_CHOICES } from './plans.js';
 export const CONSENT = 'I agree that Vatavan keeps these details to build and run my family’s website and to contact me about it. I can delete them any time.';
@@ -96,7 +96,7 @@ export function privacyPage(go) {
   return doc('Privacy notice.',
     h('p', { class: 'lead' }, 'Vatavan is subscription software that builds and hosts a private website for one family: its family tree, records, calendar and reminders. This page says, in plain words, what we keep about you, why, who helps us, how long we keep it, and what you can ask us to do. We ask for your agreement before we keep anything, and you can take it back as easily as you gave it.'),
 
-    card('Who we are.', h('p', {}, 'Vatavan, Bengaluru, India, provides the software and hosting, decides how the details on this page are used and is responsible for them. Questions, requests or complaints go to our grievance officer at ', mail(), '. Ask us and we’ll send you this notice in Hindi, Tamil or any other language of the Indian Constitution’s Eighth Schedule.')),
+    card('Who we are.', h('p', {}, 'Vatavan, India, provides the software and hosting, decides how the details on this page are used and is responsible for them. Questions, requests or complaints go to our grievance officer at ', mail(), '. Ask us and we’ll send you this notice in Hindi, Tamil or any other language of the Indian Constitution’s Eighth Schedule.')),
 
     card('What we keep when you sign up, and why.',
       h('ul', {},
@@ -124,20 +124,13 @@ export function privacyPage(go) {
       'Payments go through Razorpay. Your card, UPI and bank details go only to Razorpay; we never see or keep them.',
       'We keep your plan, the dates and amounts paid and Razorpay’s reference numbers, because tax and accounting law requires it.')),
 
-    card('Who helps us.', h('p', {}, 'These companies run parts of the service for us. Each may use your details only to do that work for us, and must keep them safe.'),
-      h('ul', {},
-        item('Supabase:', 'databases, sign-in and photo storage. Stored in Mumbai, India.'),
-        item('Cloudflare:', 'delivering the websites, the sign-in helper, protection from attacks and the optional writing help on family sites. Runs on servers worldwide, closest to the person using it.'),
-        item('Resend:', 'sending emails, such as sign-in links and reminders. Its servers are in the United States.'),
-        item('Razorpay:', 'payments. In India.'),
-        item('Google, Microsoft and Yahoo:', 'only if you choose to sign in with them.'),
-        item('GitHub:', 'hosts this sign-up site and runs our build tools. It never receives family data.')),
-      h('p', {}, 'Some of these providers work outside India. We send them only what their work needs.')),
+    card('How it runs.', h('p', {}, 'A set of secured services, operations and automations runs your family’s website seamlessly, the way a developer builds and looks after a website: hosting, the family’s database in India, sign-in, email and payments. Each part gets only the details its work needs and must keep them safe. Some of it runs outside India.')),
 
     card('How long we keep it.', ul(
       'Sign-ups that never became a family website: deleted automatically two years after your last visit, or straight away if you delete them below.',
       'A website whose 14-day free trial ends without a plan: on its last day we email the admin the family’s records (family tree file, printable tree and photographs) and delete the website. We keep that copy for the admin to download for 30 days, then delete it.',
       'A family’s website: while your family uses it. If your family leaves or your plan ends, we keep it for 60 days so you can come back or take a copy of your tree, then delete it. Backups are gone within a further 30 days.',
+      'If the family’s admin deletes the website: we email the admin the family’s records and delete the website the same day. Payments already made aren’t refunded.',
       'A family site clears some things sooner on its own, such as decided requests to join after 90 days; its own privacy page lists them.',
       'Payment records: as long as tax law requires, usually eight years.')),
 
@@ -162,7 +155,9 @@ export function privacyPage(go) {
         catch (x) { msg.textContent = x.message; e.target.disabled = false; }
       } }, 'Delete my sign-up') : null,
       msg,
-      h('p', { class: 'muted' }, 'Signed up on another device, or already have a family website? Write to ', mail(), ' and we’ll take care of it.')),
+      h('p', { class: 'muted' }, 'Signed up on another device? Write to ', mail(), ' and we’ll take care of it.')),
+
+    deleteFamilyCard(),
 
     card('Changes.', h('p', {}, 'If we change this notice in a way that affects you, we’ll email you before the change applies, and ask again where your agreement is needed.')),
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go('') }, 'Back to the start')),
@@ -172,7 +167,7 @@ export function privacyPage(go) {
 export function termsPage(go) {
   const mailto = (a) => h('a', { href: 'mailto:' + a }, a);
   return doc('Terms of service.',
-    h('p', { class: 'lead' }, 'These terms are an agreement between Vatavan, Bengaluru, India, and the person who subscribes for their family (“you”, the family’s admin).'),
+    h('p', { class: 'lead' }, 'These terms are an agreement between Vatavan, India, and the person who subscribes for their family (“you”, the family’s admin).'),
     card('The service.', h('p', {}, 'Vatavan is subscription software (software as a service). For a subscription fee we build, host and maintain a private website for your family at an address like sharma.vatavan.com: a family tree, profiles, a family calendar with reminders, and storage for your family’s photographs, stories and notes. Only the relatives you invite can sign in. We provide the software and hosting; we don’t create or review your family’s content.')),
     card('Your subscription.', ul(
       h('span', {}, 'Plans are priced by how many living people are in your family tree; current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '. Every plan includes every feature.'),
@@ -192,7 +187,7 @@ export function termsPage(go) {
       'You don’t try to break into, overload, copy or reverse-engineer the service, or reach data that isn’t yours.')),
     card('Your family’s content.', h('p', {}, 'Everything your family adds belongs to your family and to the people who added it. You allow us only to store it and show it to the people your family allows, so we can run your website. You can download your family tree at any time.')),
     card('Our part.', h('p', {}, 'We keep the website running, backed up, secure and up to date, and help by email. We aim for it to be available all the time but can’t promise it will never be down. We may suspend a website that breaks these terms or puts others at risk; we’ll tell the admin why, except where the law stops us.')),
-    card('Leaving.', h('p', {}, 'You can close your family’s website at any time by writing to us. We’ll give you a copy of your family tree first if you ask, then delete everything within 30 days. Backups are gone within 30 more days. If a plan ends unpaid, we keep the website for 60 days before deleting it.')),
+    card('Leaving.', h('p', {}, 'You can delete your family’s website at any time yourself, from Privacy on vatavan.com (Delete your family’s website); we email you the family’s records first. Payments already made aren’t refunded. You can also write to us. We’ll give you a copy of your family tree first if you ask, then delete everything within 30 days. Backups are gone within 30 more days. If a plan ends unpaid, we keep the website for 60 days before deleting it.')),
     card('Liability.', h('p', {}, 'To the extent the law allows, our total liability is limited to the fees you paid us in the 12 months before the claim, and we aren’t liable for indirect losses or for anything one family member does with what another shares. Nothing here limits rights you have under Indian consumer law.')),
     card('Law and disputes.', h('p', {}, 'These terms are governed by the laws of India. Let’s talk first: write to ', mailto('hello@vatavan.com'), '. If we can’t settle it, the courts of Bengaluru decide.')),
     card('Changes.', h('p', {}, 'If we change these terms in a way that matters, we’ll email the admin at least 30 days before.')),
@@ -201,3 +196,25 @@ export function termsPage(go) {
 }
 
 export const peopleBand = () => people('people foot-people');
+
+/** The family's admin deletes the family's website: type the address, get a code by email, confirm. */
+function deleteFamilyCard() {
+  const fam = myFamily(), s = me();
+  if (!fam || !s?.token) return null;
+  const say = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' });
+  const addr = h('input', { autocomplete: 'off', spellcheck: 'false', placeholder: fam.slug, 'aria-label': 'Type your web address to confirm' });
+  const code = h('input', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, placeholder: '6-digit code', 'aria-label': '6-digit code', hidden: true });
+  const go = h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+    say.className = 'hint';
+    if (addr.value.trim().toLowerCase() !== fam.slug) { say.textContent = `Type ${fam.slug} to confirm.`; addr.focus(); return; }
+    go.disabled = true;
+    try {
+      if (code.hidden) { await deleteFamilyCode(); code.hidden = false; go.textContent = 'Delete our website'; say.textContent = 'We’ve emailed you a 6-digit code. It works for 15 minutes.'; code.focus(); }
+      else { await deleteFamily(fam.slug, code.value); say.textContent = 'Done. We’ll email you your family’s records within the hour, then delete the website.'; addr.disabled = code.disabled = true; go.remove(); return; }
+    } catch (e) { say.textContent = e.message; say.className = 'hint bad'; }
+    go.disabled = false;
+  } }, 'Email me a code');
+  return card('Delete your family’s website.',
+    h('p', {}, `This deletes ${fam.slug}.vatavan.com for everyone in your family. First we email you the family’s records (the family tree file, a printable tree and every photograph, kept for you to download for 30 days); then the website, its database and everything in it are deleted. This can’t be undone. Renewal stops, and payments already made aren’t refunded.`),
+    h('div', { class: 'row' }, addr, code, go), say);
+}

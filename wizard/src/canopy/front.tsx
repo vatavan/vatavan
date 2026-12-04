@@ -32,7 +32,7 @@ const FAQ: OvsFaq[] = [
   { q: 'Do we need anything technical?', a: 'No. We build and run the website for you. You fill in a spreadsheet of your family, and relatives sign in with Google, Microsoft, Yahoo or an email link.' },
   { q: 'Which plan do we need?', a: 'Plans go by the number of living people in your tree; ancestors are free. Every plan has every feature. You can try everything free for 14 days before you choose.' },
   { q: 'Which languages and traditions?', a: 'Choose from the traditions on our front page, from Hindi and Tamil to Khasi and Goan Catholic. Every relative can pick their own, with family words, festivals and menus to match.' },
-  { q: 'What if we stop paying?', a: 'Nothing is charged during the trial. If a plan ends, the website rests: your family’s records are kept and everything opens again when you renew. Before a website is closed, you can ask us for a copy of your family tree.' },
+  { q: 'What if we stop paying?', a: 'Nothing is charged during the trial. If no plan is chosen by the end of the 14 days, we email you your family’s records (the family tree file, a printable tree and every photograph) and close the website. If a paid plan ends, the website rests for 60 days so you can renew, then closes the same way.' },
   { q: 'Can we change our web address later?', a: 'No. The address you choose is permanent. A different address is a new website with its own subscription.' },
 ];
 

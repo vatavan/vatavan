@@ -75,7 +75,7 @@ export function refundsPage(go) {
     card('Cancelling.', ul(
       'Stop renewing at any time from Your plan on vatavan.com, or write to ' + BUSINESS.hello + '.',
       'Your website keeps working until the end of the period you have paid for. You won’t be charged again.',
-      'Before your website is closed, you can ask us for a copy of your family tree.')),
+      'You can also delete your family’s website yourself (Privacy → Delete your family’s website). We email you the family’s records first; payments already made aren’t refunded.')),
     card('Your web address is permanent.', ul(
       'The web address you choose (for example sharma.vatavan.com) can’t be renamed or changed later.',
       'If you want a different address, that is a new website with its own subscription, paid in full. Payments made for the old address aren’t moved, credited or refunded.')),

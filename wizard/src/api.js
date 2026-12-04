@@ -117,6 +117,13 @@ export const myFamily = () => { try { return JSON.parse(localStorage.getItem(FAM
 /** Is this web address free? { available, problem } */
 export const checkAddress = (slug) => post('/address', { slug }, { timeout: 8000 });
 /** Ask for the family's site: the address, the family's name and the five promises. */
+/** The family's admin deletes the family's website (records emailed first; can't be undone). */
+export const deleteFamilyCode = () => post('/family/delete/code', { token: read()?.token });
+export async function deleteFamily(slug, code) {
+  const r = await post('/family/delete', { token: read()?.token, slug, code });
+  try { localStorage.removeItem(FAMILY); } catch { /* private mode */ }
+  return r;
+}
 export async function startFamily({ slug, family_name, community, declaration }) {
   const s = read();
   if (!s?.token) { const e = new Error('Please sign up on this computer first, then try again.'); e.status = 400; throw e; }

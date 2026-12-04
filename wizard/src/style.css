@@ -554,3 +554,5 @@ code { background: var(--cream2); }
 @keyframes waitIn { from { opacity: 0; } to { opacity: .9; } }
 @keyframes waitLogo { from { opacity: .0; } to { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .canopy-wait::before, .canopy-wait-logo { animation: none; } .canopy-wait-logo { opacity: .45; } }
+.btn.danger { background: var(--maroon); border-color: var(--maroon); color: #fff; }
+.btn.danger:hover { background: #6f171a; }

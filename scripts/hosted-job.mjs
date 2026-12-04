@@ -95,7 +95,7 @@ async function close() {
   if (next.warned) console.log(`Told ${next.warned} family admin(s) that their trial has ended.`);
   const f = next.family;
   if (!f) { console.log('No site to close.'); return; }
-  console.log(`Closing ${f.slug}.vatavan.com (no plan chosen after the trial).`);
+  console.log(`Closing ${f.slug}.vatavan.com (${f.reason === 'admin' ? 'the admin asked to delete it' : 'no plan by the end of the trial'}).`);
   if (!f.exported) {
     for (let i = 0; i < 400; i++) {
       const j = await call('/closing/export', { slug: f.slug });

@@ -6,7 +6,7 @@ interface Limiter { limit(o: { key: string }): Promise<{ success: boolean }> }
 // Cloudflare rate limits (wrangler.toml [[ratelimits]]), per visitor address and kept across all of Cloudflare's machines:
 // FORM_LIMIT for sign-ups, addresses, "build our website", sign-in starts and admin; READ_LIMIT for everything else.
 interface Env extends OAuthEnv { FUNCTION_URL?: string; FORM_LIMIT?: Limiter; READ_LIMIT?: Limiter }
-const FORMS = new Set(['/signup', '/signup/code', '/signup/confirm', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/admin/community', '/closing/upload-urls', '/address', '/family/start', '/billing/subscribe', '/billing/cancel']);
+const FORMS = new Set(['/signup', '/signup/code', '/signup/confirm', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/admin/community', '/closing/upload-urls', '/family/delete/code', '/family/delete', '/address', '/family/start', '/billing/subscribe', '/billing/cancel']);
 async function tooMany(env: Env, req: Request, path: string): Promise<boolean> {
   const ip = req.headers.get('cf-connecting-ip') || 'unknown';
   const form = FORMS.has(path) || path.endsWith('/start');

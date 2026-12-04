@@ -83,12 +83,12 @@ async function sendCode(email: string, name: string, code: string) {
 }
 const DAILY_SITES = Number(Deno.env.get('DAILY_SITES') || 20);
 /** Start the build job now (GitHub workflow_dispatch), when a token for it is set; otherwise its 5-minute timer runs it. */
-async function wakeBuilder() {
+async function wakeBuilder(inputs?: Record<string, string>) {
   const token = Deno.env.get('GITHUB_DISPATCH_TOKEN');
   if (!token) return;
   await fetch('https://api.github.com/repos/vatavan/vatavan/actions/workflows/provision.yml/dispatches', {
     method: 'POST', headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'vatavan' },
-    body: JSON.stringify({ ref: 'main' }), signal: AbortSignal.timeout(5000) }).catch(() => {});
+    body: JSON.stringify(inputs ? { ref: 'main', inputs } : { ref: 'main' }), signal: AbortSignal.timeout(5000) }).catch(() => {});
 }
 // The build job proves who it is with GitHub's own identity token (OIDC): only the "Build family sites" workflow on
 // vatavan/vatavan's main branch is accepted. No shared password to keep. (PROVISION_TOKEN still works if set.)
@@ -136,7 +136,7 @@ async function mail(to: string, subject: string, paras: string[], extra: Record<
   if (!r.ok) throw new Error('mail ' + r.status + ' ' + (await r.text()).slice(0, 120));
 }
 async function adminOf(slug: string) {
-  const { data: f } = await db.from('families').select('id, slug, family_name, admin_email, signup_id, export_id, export_cursor, export_done_at, closed_mail_at, status').eq('slug', slug).maybeSingle();
+  const { data: f } = await db.from('families').select('id, slug, family_name, admin_email, signup_id, export_id, export_cursor, export_done_at, closed_mail_at, status, close_reason').eq('slug', slug).maybeSingle();
   if (!f) return null;
   const { data: su } = await db.from('signups').select('name').eq('id', f.signup_id).maybeSingle();
   return { ...f, first: String(su?.name || '').trim().split(/\s+/)[0] || 'there' };
@@ -319,6 +319,48 @@ Deno.serve(async (req) => {
       if (problem) return reply({ available: false, problem });
       const { count } = await db.from('families').select('id', { count: 'exact', head: true }).or(`slug.eq.${slug},old_slugs.cs.{${slug}}`);   // a closed family's address stays theirs
       return reply({ available: !count, problem: count ? 'Another family has that address. Try adding your town or a word, like sharma-jaipur.' : null });
+    }
+
+    if (path === '/family/delete/code' || path === '/family/delete') {
+      // the family's admin deletes their own website: from the browser that signed up, confirmed by a code to their email
+      if (!uuid(b.token) || limited('x' + ip, 5)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
+      const { data: su } = await db.from('signups').select('id, name, email, code_hash, code_expires_at, code_tries, code_sent_at, code_count').eq('id', b.token).maybeSingle();
+      const { data: fam } = su ? await db.from('families').select('id, slug, family_name, status, demo').eq('signup_id', su.id).not('status', 'in', '(cancelled,deleted)').maybeSingle() : { data: null };
+      if (!su || !fam) return reply({ error: 'This browser has no family website to delete. Write to privacy@vatavan.com and we’ll help.' }, 404);
+      if (fam.demo) return reply({ error: 'This is a demo website. Write to hello@vatavan.com.' }, 400);
+      if (fam.status === 'closing') return reply({ ok: true, closing: true });
+      if (!['ready', 'paused', 'failed'].includes(fam.status)) return reply({ error: 'Your website is still being built. Try again once it’s ready.' }, 409);
+      if (path === '/family/delete/code') {
+        const hourAgo = Date.now() - 3_600_000, recent = su.code_sent_at && Date.parse(su.code_sent_at) > hourAgo;
+        if (recent && (su.code_count || 0) >= 3) return reply({ error: 'We’ve sent 3 codes this hour. Please use the newest one, or try again in an hour.' }, 429);
+        const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+        await db.from('signups').update({ code_hash: await sha256(`vatavan-delete:${su.id}:${code}`), code_expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+          code_tries: 0, code_sent_at: recent ? su.code_sent_at : new Date().toISOString(), code_count: recent ? (su.code_count || 0) + 1 : 1 }).eq('id', su.id);
+        try {
+          await mail(su.email, `${code} confirms deleting ${fam.slug}.vatavan.com`, [`Hello ${escH(String(su.name || '').split(/\s+/)[0] || 'there')},`,
+            `Your code to delete <b>${escH(fam.family_name)}</b>’s website is</p><p style="font-size:32px;letter-spacing:6px;font-weight:700;color:#b5451b">${code}`,
+            'It works for 15 minutes. If you didn’t ask to delete your family’s website, ignore this email: nothing changes without the code.']);
+        } catch (e) { console.error('delete code mail', e); return reply({ error: 'We couldn’t send the email just now. Please try again in a few minutes.' }, 503); }
+        return reply({ ok: true, sent: true });
+      }
+      if (text(b.slug, 40).toLowerCase() !== fam.slug) return reply({ error: `Type your web address exactly: ${fam.slug}` }, 400);
+      const code = text(b.code, 10).replace(/\D/g, '');
+      if (!su.code_hash || !su.code_expires_at || Date.parse(su.code_expires_at) < Date.now() || (su.code_tries || 0) >= 5) return reply({ error: 'That code has run out. Ask for a new one.' }, 400);
+      if (!(await same(await sha256(`vatavan-delete:${su.id}:${code}`), su.code_hash))) {
+        await db.from('signups').update({ code_tries: (su.code_tries || 0) + 1 }).eq('id', su.id);
+        return reply({ error: 'That code isn’t right. Check the newest email from Vatavan.' }, 400);
+      }
+      await db.from('signups').update({ code_hash: null, code_expires_at: null }).eq('id', su.id);
+      // stop renewal at once (payments already made aren't refunded)
+      const { data: subs } = await db.from('subscriptions').select('id, provider_subscription_id, status').eq('family_id', fam.id).eq('provider', 'razorpay').in('status', ['active', 'cancelling', 'past_due', 'paused']);
+      for (const sb of subs || []) {
+        if (RZP.id && sb.provider_subscription_id) await rzp('POST', `/subscriptions/${sb.provider_subscription_id}/cancel`, { cancel_at_cycle_end: 0 }).catch((e) => console.error('cancel', String(e)));
+        await db.from('subscriptions').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', sb.id);
+      }
+      const { data: ok } = await db.rpc('family_close_request', { p_family: fam.id });
+      if (!ok) return reply({ error: 'We couldn’t start that just now. Write to privacy@vatavan.com.' }, 409);
+      await wakeBuilder({ close_only: 'true' });
+      return reply({ ok: true, closing: true });
     }
 
     if (path === '/family/start') {
@@ -519,12 +561,14 @@ Deno.serve(async (req) => {
         const photos = files.filter((x) => x.kind === 'photo').length;
         await db.from('closing_exports').update({ token_hash: await sha256(token), expires_at: expires.toISOString() }).eq('id', ex!.id);
         const link = `https://api.vatavan.com/download/${token}`;
+        const asked = a.close_reason === 'admin';
         await mail(a.admin_email, `Your family’s records from Vatavan: ${a.family_name}`, [
           `Hello ${escH(a.first)},`,
-          `Your 14-day free trial has ended without a plan, so today we’re closing <b>${escH(a.family_name)}</b>’s website (${slug}.vatavan.com). Before we do, here is everything your family put in it.`,
+          asked ? `As you asked, today we’re deleting <b>${escH(a.family_name)}</b>’s website (${slug}.vatavan.com). Before we do, here is everything your family put in it.`
+            : `Your 14-day free trial has ended without a plan, so today we’re closing <b>${escH(a.family_name)}</b>’s website (${slug}.vatavan.com). Before we do, here is everything your family put in it.`,
           `<b>Attached:</b> your family tree file (<i>.ged</i>, it opens in any family-tree app) and a printable family tree to keep.`,
           photos ? `<b>Your ${photos} photograph${photos === 1 ? '' : 's'}:</b> <a href="${link}">download them here</a>. The link works for 30 days, until ${longDay(expires)}; after that we delete this copy too.` : `There were no shared photographs to send.`,
-          WHY,
+          asked ? 'Renewal has stopped, so you won’t be charged again. Payments already made aren’t refunded.' : WHY,
           `If you’d like your family’s website again, you can start a new one any time at <a href="https://vatavan.com">vatavan.com</a>. Thank you for trying Vatavan.`],
           { attachments: attach });
         await db.from('families').update({ closed_mail_at: new Date().toISOString() }).eq('id', a.id);

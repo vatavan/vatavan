@@ -459,6 +459,5 @@
 .ovs-svc-n{display:inline-grid;place-items:center;width:22px;height:22px}
 .ovs-svc-n i{display:block;width:9px;height:9px;border-radius:50%;background:var(--ovs-accent);opacity:.4;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .45s,box-shadow .45s}
 .ovs-svc-row:hover .ovs-svc-n i,.ovs-svc-row[data-open] .ovs-svc-n i{opacity:1;transform:scale(1.45);box-shadow:0 0 0 5px color-mix(in srgb,var(--ovs-accent) 18%,transparent)}
-.ovs-svc-prev{width:132px;height:88px;border-radius:12px;box-shadow:0 18px 36px -16px rgba(10,20,8,.35)}
-.ovs-svc-art .ovs-svg{width:132px;height:88px}
+.ovs-svc-prev{display:none!important}
 @media (prefers-reduced-motion:reduce){.ovs-svc-n i{transition:none}}
