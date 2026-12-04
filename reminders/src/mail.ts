@@ -9,16 +9,20 @@ import { borderForMember, withBorder, type EmailBorder, B } from './brand';
 import { gmailReady, sendGmail, type SmtpEnv } from './smtp';
 import { S } from './site';
 
-/** Each member's border by email address (lower case), loaded by the Worker from email_borders(); unknown → default. */
-const borders = new Map<string, EmailBorder>();
+/**
+ * Each member's border by email address (lower case), loaded by the Worker from email_borders(); unknown → default.
+ * Kept per family (the shared Worker serves many; one person can be in two families with different choices).
+ */
+const byFamily = new Map<string, Map<string, EmailBorder>>();
 export function setBorders(rows: { email: string; gender?: string; border: string }[]) {
-  borders.clear();
+  const borders = new Map<string, EmailBorder>();
   for (const r of rows) {
     const b = r.email ? borderForMember(r.gender || '', r.border || '') : null;
     if (b) borders.set(r.email.toLowerCase(), b);
   }
+  byFamily.set(S.ID || '', borders);
 }
-export const borderOf = (email?: string) => (email && borders.get(email.toLowerCase())) || undefined;
+export const borderOf = (email?: string) => (email && byFamily.get(S.ID || '')?.get(email.toLowerCase())) || undefined;
 
 export interface MailEnv extends SmtpEnv { RESEND_API_KEY?: string; EMAIL_FROM?: string }
 /** Email is set up: Resend (own domain), or the admin's Gmail (free setup, smtp.ts). */

@@ -17,7 +17,7 @@
 export const proxyHost = () => S.API_HOST;
 const DROP = ['host', 'cf-connecting-ip', 'cf-ipcountry', 'cf-ray', 'cf-visitor', 'x-forwarded-proto', 'x-real-ip', 'cookie'];
 
-import { PROXY_HEADER } from './keys';
+import { familyHeader, FAMILY_HEADER, PROXY_HEADER } from './keys';
 import { S } from './site';
 
 const AUTH_PATHS: Record<string, string[]> = {
@@ -76,7 +76,9 @@ export async function proxy(req: Request, supabaseUrl: string, token?: string, o
   const headers = new Headers(req.headers);
   for (const h of DROP) headers.delete(h);
   headers.delete(PROXY_HEADER);
+  headers.delete(FAMILY_HEADER);                 // never the browser's word for which family
   if (token) headers.set(PROXY_HEADER, token);   // 0047: proves the request came through here
+  for (const [k, v] of Object.entries(familyHeader())) headers.set(k, v);   // shared database: this site's family
   const res = await fetch(target.toString(), {
     method: req.method,
     headers,

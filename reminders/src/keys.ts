@@ -1,3 +1,4 @@
+import { currentFamily } from './site';
 /**
  * Headers for calling Supabase with the server key.
  * Supabase's new secret keys (sb_secret_…) go only in the `apikey` header: they aren't JWTs, and Supabase
@@ -5,10 +6,21 @@
  * So the Worker works with either key while we move over, and keeps working once the old keys are switched off.
  */
 export function serverHeaders(key: string, json = false): Record<string, string> {
-  const h: Record<string, string> = { apikey: key };
+  const h: Record<string, string> = { apikey: key, ...familyHeader() };
   if (!key.startsWith('sb_')) h.Authorization = `Bearer ${key}`;
   if (json) h['Content-Type'] = 'application/json';
   return h;
+}
+
+/**
+ * Shared database (0059): which family a call is about. Only the Worker sets it: proxy.ts drops any value a browser
+ * sends and puts the family of the site's own address instead. A one-family site sends none (the database then uses
+ * its only family).
+ */
+export const FAMILY_HEADER = 'x-fam-family';
+export function familyHeader(): Record<string, string> {
+  const id = currentFamily()?.id;
+  return id ? { [FAMILY_HEADER]: id } : {};
 }
 
 async function hmacHex(key: string, msg: string): Promise<string> {

@@ -5,7 +5,7 @@
 // GET /standing (the banner) is for this site's signed-in admins only: the browser sends its session and the
 // database's own is_admin() decides.
 import { S } from './site';
-import { PROXY_HEADER, proxyToken, serverHeaders } from './keys';
+import { PROXY_HEADER, proxyToken, serverHeaders, familyHeader } from './keys';
 
 export interface StandingEnv { AUTH_BROKER?: string; STANDING_KEY?: string; SUPABASE_URL?: string; SUPABASE_SERVICE_KEY?: string }
 export type State = 'trial' | 'active' | 'grace' | 'paused';
@@ -53,7 +53,7 @@ export async function isAdminToken(env: StandingEnv, bearer: string, fetcher: ty
   try {
     const r = await fetcher(new URL('/rest/v1/rpc/is_admin', env.SUPABASE_URL).toString(), { method: 'POST',
       headers: { apikey: serverHeaders(env.SUPABASE_SERVICE_KEY).apikey, authorization: `Bearer ${bearer}`, 'content-type': 'application/json',
-        [PROXY_HEADER]: await proxyToken(env.SUPABASE_SERVICE_KEY) },
+        [PROXY_HEADER]: await proxyToken(env.SUPABASE_SERVICE_KEY), ...familyHeader() },
       body: '{}', signal: AbortSignal.timeout(5000) });
     return r.ok && (await r.json()) === true;
   } catch { return false; }

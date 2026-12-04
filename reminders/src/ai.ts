@@ -12,7 +12,7 @@
 import { pack } from './tradition.ts';
 import { REVIEW_ROWS } from '../../web/src/lib/community/review';
 import { sites } from './oauth';
-import { PROXY_HEADER, proxyToken } from './keys';
+import { PROXY_HEADER, proxyToken, familyHeader } from './keys';
 
 
 interface AiEnv { SUPABASE_URL: string; SUPABASE_SERVICE_KEY: string; AI?: Ai }
@@ -107,7 +107,7 @@ async function allow(req: Request, env: AiEnv, what: 'rewrite' | 'voice'): Promi
   // the database checks the token too (signature and expiry); this is an early, cheap refusal of an expired one
   if (tokenExpired(auth)) return 'Please sign in again.';
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/ai_allow`, {
-    method: 'POST', headers: { Authorization: auth, apikey, 'Content-Type': 'application/json', [PROXY_HEADER]: await proxyToken(env.SUPABASE_SERVICE_KEY) }, body: JSON.stringify({ what }),
+    method: 'POST', headers: { Authorization: auth, apikey, 'Content-Type': 'application/json', [PROXY_HEADER]: await proxyToken(env.SUPABASE_SERVICE_KEY), ...familyHeader() }, body: JSON.stringify({ what }),
   });
   if (r.ok) return null;
   const e = await r.json().catch(() => ({})) as { message?: string };
