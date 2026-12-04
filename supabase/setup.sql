@@ -1,4 +1,4 @@
--- The whole family website database: privacy rules, tables and functions (63 steps).
+-- The whole family website database: privacy rules, tables and functions (64 steps).
 -- Paste all of this into Supabase → SQL Editor → New query, and press Run. Run it once, on a new project.
 -- Made by: npm run sql (from supabase/migrations/). Don't edit this file; edit the migrations.
 
@@ -5509,4 +5509,13 @@ language sql security definer set search_path = public, pg_temp as $$
 $$;
 revoke all on function public.family_set_plan(text, text, int, text) from public, anon, authenticated;
 grant execute on function public.family_set_plan(text, text, int, text) to service_role;
+commit;
+
+-- ===================================================== 0064_family_owner_auth.sql
+begin;
+-- 0064 · On Supabase the auth schema belongs to supabase_admin, and the migrating role can't pass on its USAGE
+-- (0059's grant does nothing there). family_owner needs it for auth.uid() and auth.jwt() in every function it owns,
+-- so it inherits it from anon, which has exactly that and almost nothing else (anon's policies only ever refuse).
+-- (family_owner was made noinherit in 0059, so this membership names inherit explicitly.)
+grant anon to family_owner with inherit true;
 commit;
