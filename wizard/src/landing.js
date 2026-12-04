@@ -29,11 +29,18 @@ export function landingPage(go) {
       h('p', { class: 'sub' }, 'Vatavan builds and hosts a private website for your family: your family tree, traditions and festivals, in your own languages.'),
       h('div', { class: 'row center' }, h('button', { class: 'btn big', onclick: start }, cta)),
       signedUp() ? h('p', { class: 'muted center' }, `Welcome back${me()?.name ? ', ' + me().name.split(' ')[0] : ''}.`) : null));
-  const box = h('div', { class: 'canopy-host' }, plain);
+  // while the canopy loads: its own first frame (the banyan photo, softly out of focus), never the old welcome;
+  // the welcome's words stay for screen readers, and show only if the canopy can't load at all
+  plain.classList.add('sr');
+  const wait = h('div', { class: 'canopy-wait', 'aria-hidden': 'true' }, h('img', { src: '/brand/logo.webp', alt: '', class: 'canopy-wait-logo' }));
+  const box = h('div', { class: 'canopy-host' }, wait, plain);
+  const failed = () => { wait.remove(); plain.classList.remove('sr'); };
+  const timer = setTimeout(failed, 12000);   // very slow connection: the plain welcome rather than a long wait
   import('./canopy/front.tsx').then((m) => {
+    clearTimeout(timer);
     if (!box.isConnected) return;
     front = m;
     m.mount(box, { start, choose: (size) => go('billing?size=' + size), member: !!(signedUp() && myFamily()), cta, traditions: TRADITIONS, borders: BORDERS });
-  }).catch(() => { /* the plain welcome stays */ });
+  }).catch(() => { clearTimeout(timer); failed(); });
   return box;
 }

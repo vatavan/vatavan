@@ -828,7 +828,8 @@ function PhotoCanopy({ src, season, scheme, turn, onReady, onFail }: PhotoProps)
       ctx.drawImage(img, 0, 0)
       ctx.restore()
       const dark = scheme === "dark"
-      if (season !== "summer" || dark) {
+      // only seasons that recolour leaves (and dark) need the per-pixel pass; banyan and summer use the photo as it is
+      if (season === "autumn" || season === "blossom" || dark) {
         const data = ctx.getImageData(0, 0, W, H)
         const a = data.data
         const px = [0, 0, 0]

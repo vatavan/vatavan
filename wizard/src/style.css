@@ -547,3 +547,10 @@ code { background: var(--cream2); }
 .cost ul { list-style: none; margin: 8px 0 0; padding: 8px 10px; background: var(--cream); border-radius: 12px; display: grid; gap: 4px; font-size: 13px; animation: riseIn .3s ease both; }
 .cost li { display: flex; justify-content: space-between; gap: 10px; } .cost li b { font-weight: 650; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .cost ul { animation: none; } }
+/* the front page while the canopy design loads: its first frame, the banyan photo, softly out of focus */
+.canopy-wait { position: relative; height: 100svh; min-height: 560px; overflow: hidden; background: #f4f6f0; }
+.canopy-wait::before { content: ''; position: absolute; inset: -4%; background: url(/brand/canopy.avif) center / cover no-repeat; filter: blur(8px); transform: scale(1.08); opacity: .9; animation: waitIn .6s ease both; }
+.canopy-wait-logo { position: absolute; left: 50%; top: 50%; width: min(220px, 48vw); height: auto; transform: translate(-50%, -50%); opacity: .0; animation: waitLogo 1.6s ease .5s infinite alternate; }
+@keyframes waitIn { from { opacity: 0; } to { opacity: .9; } }
+@keyframes waitLogo { from { opacity: .0; } to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .canopy-wait::before, .canopy-wait-logo { animation: none; } .canopy-wait-logo { opacity: .45; } }
