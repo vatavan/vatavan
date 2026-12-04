@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+// Outside security test: probes vatavan.com, its helper and one family site the way a stranger on the
+// internet could, and checks every door that should be shut is shut. Non-destructive: it reads, it never
+// changes anything, and the one sign-up it tries uses a reserved .example address that must be refused.
+// Prints statuses only (the repository is public), never response bodies beyond a short word.
+//   node scripts/outside-test.mjs [family-slug]      (default: pbvr)
+// Runs from GitHub Actions (`Outside security test`), which sits outside India, so supabase.co is reachable.
+
+const SLUG = process.argv[2] || process.env.TEST_SLUG || 'pbvr';
+const SITE = 'https://vatavan.com';
+const HELPER = 'https://api.vatavan.com';
+const FAM = `https://${SLUG}.vatavan.com`;
+const FAMAPI = `https://${SLUG}-api.vatavan.com`;
+const PROJECT_FN = process.env.PROJECT_FN || 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan';
+const EVIL = 'https://evil.example';
+
+const results = [];
+const ok = (name, pass, note = '') => { results.push({ name, pass, note }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${note ? '  · ' + note : ''}`); };
+const warn = (name, note) => { results.push({ name, pass: true, warn: true, note }); console.log(`WARN  ${name}  · ${note}`); };
+
+async function hit(url, opt = {}) {
+  try {
+    const r = await fetch(url, { redirect: 'manual', ...opt, signal: AbortSignal.timeout(20000) });
+    const body = await r.text().catch(() => '');
+    return { status: r.status, headers: r.headers, body };
+  } catch (e) { return { status: 0, headers: new Headers(), body: String(e?.cause?.code || e?.message || e) }; }
+}
+const J = (extra = {}) => ({ 'content-type': 'application/json', ...extra });
+const closed = (s) => [401, 403, 404, 405].includes(s);
+
+// ---------- 1. transport and headers ----------
+for (const host of [SITE, FAM]) {
+  const r = await hit(host + '/');
+  const h = r.headers;
+  ok(`${host} answers over HTTPS`, r.status >= 200 && r.status < 400, String(r.status));
+  ok(`${host} sends HSTS (1 year or more)`, /max-age=(\d+)/.test(h.get('strict-transport-security') || '') && +RegExp.$1 >= 31536000);
+  ok(`${host} sends a CSP with frame-ancestors`, /frame-ancestors/.test(h.get('content-security-policy') || ''));
+  ok(`${host} sends nosniff`, (h.get('x-content-type-options') || '') === 'nosniff');
+  ok(`${host} refuses framing`, /deny|sameorigin/i.test(h.get('x-frame-options') || '') || /frame-ancestors 'none'/.test(h.get('content-security-policy') || ''));
+  ok(`${host} keeps the referrer`, /no-referrer|strict-origin/.test(h.get('referrer-policy') || ''));
+  const plain = await hit(host.replace('https:', 'http:') + '/');
+  ok(`${host} sends plain HTTP to HTTPS`, [301, 302, 307, 308].includes(plain.status) && /^https:/.test(plain.headers.get('location') || ''), String(plain.status));
+  ok(`${host} does not name its server software`, !/\d/.test(h.get('x-powered-by') || ''));
+}
+
+// ---------- 2. files that must never be served ----------
+for (const host of [SITE, FAM]) {
+  for (const p of ['/.git/HEAD', '/.env', '/wrangler.toml', '/package.json', '/site.config.json', '/demo-data.json', '/.git/config']) {
+    const r = await hit(host + p);
+    const leaked = r.status === 200 && !/<!doctype html/i.test(r.body) && r.body.length > 0;
+    ok(`${host}${p} is not served`, !leaked, String(r.status));
+  }
+  const sec = await hit(host + '/.well-known/security.txt');
+  ok(`${host} has security.txt`, sec.status === 200 && /Contact:/i.test(sec.body));
+}
+
+// ---------- 3. the family site's bundle ----------
+const idx = await hit(FAM + '/');
+const scripts = [...idx.body.matchAll(/src="(\/assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+const preload = [...idx.body.matchAll(/href="(\/assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+let bundle = '';
+for (const s of new Set([...scripts, ...preload])) bundle += (await hit(FAM + s)).body;
+// pull in lazily loaded chunks named in the entry
+for (const m of new Set([...bundle.matchAll(/"(?:\.\/|\/assets\/)([A-Za-z0-9_-]+-[A-Za-z0-9_-]{6,}\.js)"/g)].map((x) => x[1]))) bundle += (await hit(FAM + '/assets/' + m)).body;
+const KEY = (bundle.match(/sb_publishable_[A-Za-z0-9_-]+/) || [])[0];
+ok('family bundle carries only the publishable key', !!KEY && !/sb_secret_|service_role|BEGIN [A-Z ]*PRIVATE KEY/.test(bundle));
+ok('family bundle does not name the database address', !/[a-z]{20}\.supabase\.co/.test(bundle));
+const map = await hit(FAM + (scripts[0] || '/assets/x.js') + '.map');
+ok('no source maps published', !(map.status === 200 && /"mappings"/.test(map.body)), String(map.status));
+
+// ---------- 4. the family data API, signed out ----------
+const kh = KEY ? { apikey: KEY } : {};
+for (const t of ['persons', 'profile_fields', 'members', 'invitations', 'consents', 'photos', 'photo_tags', 'threads', 'thread_posts', 'dm_messages', 'dm_conversations', 'audit_log', 'join_requests', 'family_info', 'push_subscriptions', 'member_prefs', 'events', 'child_drafts']) {
+  const r = await hit(`${FAMAPI}/rest/v1/${t}?select=*&limit=1`, { headers: kh });
+  ok(`signed out: ${t} is closed`, closed(r.status) || r.body.trim() === '[]', String(r.status));
+}
+for (const fn of ['is_admin', 'reminder_feed', 'welcome_due', 'email_borders', 'weekly_digest', 'member_activity', 'news_due', 'join_requests_due', 'ops_queues', 'retention_run', 'admin_mfa_run']) {
+  const r = await hit(`${FAMAPI}/rest/v1/rpc/${fn}`, { method: 'POST', headers: J(kh), body: '{}' });
+  ok(`signed out: rpc ${fn} is closed`, closed(r.status) || r.body.trim() === 'null' || r.body.trim() === 'false', String(r.status));
+}
+{
+  const r = await hit(`${FAMAPI}/rest/v1/rpc/invite_hint`, { method: 'POST', headers: J(kh), body: JSON.stringify({ c: "x' or 1=1 --" }) });
+  ok('invite_hint gives nothing for a made-up code', r.status === 200 && r.body.trim() === 'null', String(r.status));
+}
+{
+  const fake = 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJyb2xlIjoic2VydmljZV9yb2xlIiwic3ViIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAwIn0.';
+  const r = await hit(`${FAMAPI}/rest/v1/persons?select=id&limit=1`, { headers: { ...kh, authorization: 'Bearer ' + fake } });
+  ok('a forged unsigned token is refused', closed(r.status) || r.status === 400, String(r.status));
+}
+{
+  const r = await hit(`${FAMAPI}/storage/v1/object/list/photos`, { method: 'POST', headers: J(kh), body: JSON.stringify({ prefix: 'family/' }) });
+  ok('signed out: photo list is closed or empty', closed(r.status) || r.body.trim() === '[]', String(r.status));
+  if (r.status === 200) warn('photo list path answers signed-out callers', 'empty, but the helper could refuse it outright');
+  const p = await hit(`${FAMAPI}/storage/v1/object/public/photos/family/x.jpg`);
+  ok('photos bucket is not public', p.status !== 200, String(p.status));
+}
+for (const p of ['/auth/v1/admin/users', '/auth/v1/signup', '/auth/v1/settings', '/auth/v1/invite', '/functions/v1/x', '/graphql/v1', '/pg/tables', '/rest/v1/', '/storage/v1/bucket']) {
+  const r = await hit(FAMAPI + p, { headers: kh });
+  ok(`helper does not pass ${p}`, closed(r.status), String(r.status));
+}
+for (const p of ['/ops/health', '/weekly', '/standing', '/?date=2026-01-01']) {
+  const r = await hit(FAMAPI + p);
+  ok(`helper ${p} needs a key or a session`, closed(r.status), String(r.status));
+}
+{
+  const r = await hit(`${FAMAPI}/rest/v1/persons?select=id&limit=1`, { headers: { ...kh, origin: EVIL } });
+  ok('family API does not open CORS to other sites', !(r.headers.get('access-control-allow-origin') || '').includes('evil') && r.headers.get('access-control-allow-origin') !== '*');
+}
+
+// ---------- 5. going around the helper, straight to the database ----------
+const ref = (bundle.match(/https:\/\/([a-z]{20})\.supabase\.co/) || [])[1] || process.env.FAMILY_REF;
+if (ref) {
+  const DB = `https://${ref}.supabase.co`;
+  const r = await hit(`${DB}/rest/v1/persons?select=id&limit=1`, { headers: kh });
+  ok('database refuses the data API without the helper', r.status >= 400, String(r.status));
+  const rpc = await hit(`${DB}/rest/v1/rpc/invite_hint`, { method: 'POST', headers: J(kh), body: JSON.stringify({ c: 'zzzzzzzzzzzz' }) });
+  ok('database refuses rpc without the helper', rpc.status >= 400, String(rpc.status));
+  const su = await hit(`${DB}/auth/v1/signup`, { method: 'POST', headers: J(kh), body: JSON.stringify({ email: `outside-test-${Date.now()}@vatavan-test.example`, password: 'Not-a-real-1-password!' }) });
+  ok('database refuses a sign-up from a made-up address', su.status >= 400, String(su.status));
+  const gq = await hit(`${DB}/graphql/v1`, { method: 'POST', headers: J(kh), body: '{"query":"{__schema{types{name}}}"}' });
+  ok('GraphQL is not open', gq.status >= 400 || !/"types"/.test(gq.body), String(gq.status));
+} else warn('direct database checks skipped', 'no database address found (good: the bundle hides it)');
+
+// ---------- 6. Vatavan's helper and project backend ----------
+{
+  const r = await hit(`${HELPER}/family/status`, { method: 'POST', headers: J({ origin: EVIL }), body: '{}' });
+  const acao = r.headers.get('access-control-allow-origin') || '';
+  ok('helper refuses other sites', r.status === 403 || (!acao.includes('evil') && acao !== '*'), String(r.status));
+}
+for (const p of ['/admin/stats', '/admin/intake', '/admin/requeue', '/provision/next', '/provision/standing-key', '/family/standing']) {
+  const r = await hit(HELPER + p, { method: 'POST', headers: J({ origin: SITE }), body: '{}' });
+  ok(`helper ${p} needs proof`, r.status >= 400, String(r.status));
+}
+{
+  const r = await hit(`${PROJECT_FN}/family/status`, { method: 'POST', headers: J(), body: '{}' });
+  ok('project function hides public paths without the helper', r.status === 404 || r.status === 403, String(r.status));
+  const w = await hit(`${PROJECT_FN}/billing/webhook`, { method: 'POST', headers: J({ 'x-razorpay-signature': 'nope' }), body: '{"event":"subscription.charged"}' });
+  ok('payment webhook refuses a bad signature', w.status >= 400, String(w.status));
+}
+{
+  const r = await hit(`${HELPER}/family/start`, { method: 'POST', headers: J({ origin: SITE }), body: JSON.stringify({ token: 'made-up', name: 'Test', slug: 'outsidetest' }) });
+  ok('a site cannot be ordered without a verified sign-up', r.status >= 400, String(r.status));
+}
+for (const u of [`${HELPER}/oauth/google/start?site=evil&st=abc`, `${HELPER}/oauth/google/start?site=../evil.example&st=abc`, `${FAMAPI}/oauth/google/start?redirect_to=${encodeURIComponent(EVIL)}`]) {
+  const r = await hit(u);
+  const loc = r.headers.get('location') || '';
+  ok(`no open redirect: ${u.replace(/^https:\/\//, '').slice(0, 60)}`, !loc.startsWith(EVIL) && !/evil/.test(new URL(loc || 'https://x/', 'https://x/').hostname), `${r.status}${loc ? ' → ' + new URL(loc).hostname : ''}`);
+}
+{
+  // a burst on a public helper path should meet the rate limit
+  const codes = [];
+  for (let i = 0; i < 40; i++) codes.push((await hit(`${HELPER}/address`, { method: 'POST', headers: J({ origin: SITE }), body: JSON.stringify({ slug: 'ratelimit' + i }) })).status);
+  ok('helper slows down a burst of requests', codes.includes(429), `${codes.filter((c) => c === 429).length} of 40 refused`);
+}
+
+// ---------- summary ----------
+const fails = results.filter((r) => !r.pass);
+console.log(`\n${results.length} checks · ${fails.length} failed · ${results.filter((r) => r.warn).length} warnings`);
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const { appendFileSync } = await import('node:fs');
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Outside security test (${SLUG})\n\n${results.length} checks, ${fails.length} failed.\n\n| | Check | Note |\n|---|---|---|\n` +
+    results.map((r) => `| ${r.warn ? '⚠️' : r.pass ? '✅' : '❌'} | ${r.name} | ${r.note} |`).join('\n') + '\n');
+}
+process.exit(fails.length ? 1 : 0);

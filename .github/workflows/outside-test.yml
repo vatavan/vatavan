@@ -1,0 +1,20 @@
+name: Outside security test
+# Probes vatavan.com, its helper and a family site from outside, the way a stranger could. Reads only.
+on:
+  workflow_dispatch:
+    inputs:
+      slug: { description: 'Family site to test (its <slug>.vatavan.com)', default: 'pbvr' }
+  schedule:
+    - cron: '17 21 * * 0'   # Mondays 02:47 IST
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'vatavan/vatavan'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Probe from outside
+        run: node scripts/outside-test.mjs "${{ inputs.slug || 'pbvr' }}"
