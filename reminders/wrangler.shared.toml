@@ -30,8 +30,8 @@ SHARED_EMAIL_FROM = "family@mail.vatavan.com"
 SHARED_PRIVACY_EMAIL = "privacy@vatavan.com"
 SHARED_COMMUNITY = "english"
 AUTH_BROKER = "https://api.vatavan.com"
-BROKER_PUBLIC_KEY = "{"kty":"OKP","crv":"Ed25519","x":"iXZcnYHK2RSLdq3-7t-otVjKmHmkuiu_GAmhP1AD6FY"}"
-VAPID_PUBLIC = "BO3qE1x_Pevl2kpS1sLkOu8MPFBCoc2WL4yYn73plKEaXf0dv4LlYcM8jJ6M5yhJ_jJt4YcSRehk5EVp6aHxoVs"
+BROKER_PUBLIC_KEY = "iXZcnYHK2RSLdq3-7t-otVjKmHmkuiu_GAmhP1AD6FY"
+VAPID_PUBLIC = "BE_6qzwh2nJxv7xzlDfoN9FVEsXp8EBVpJDy9UMD_kf7Dk0twUDrkl-MXXvVBmR0x7VKhcmgPT0o7lncGpnYhv8"
 
 [ai]
 binding = "AI"
