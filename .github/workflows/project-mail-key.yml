@@ -11,7 +11,7 @@ jobs:
     env:
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      PROJECT: hpabuhhqdguxyfjwoxik
+      PROJECT: vxnzwoymzieyroduonnn
     steps:
       - run: |
           set -euo pipefail

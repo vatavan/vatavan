@@ -5,13 +5,13 @@
 // show exactly what a real move would do. MOVE_FOR_REAL=1 commits it and marks the family as shared in Vatavan's backend.
 //
 //   SOURCE_REF   the family's own Supabase project        SHARED_REF   the shared project
-//   SLUG         the family's web address                 PROJECT_REF  Vatavan's backend (default hpabuhhqdguxyfjwoxik)
+//   SLUG         the family's web address                 PROJECT_REF  Vatavan's backend (default vxnzwoymzieyroduonnn)
 //   PLAN         free | family | lifetime (default: lifetime for demo sites, else free)
 import { randomUUID } from 'node:crypto';
 
 const env = process.env;
 const { SOURCE_REF, SHARED_REF, SLUG } = env;
-const PROJECT_REF = env.PROJECT_REF || 'hpabuhhqdguxyfjwoxik';
+const PROJECT_REF = env.PROJECT_REF || 'vxnzwoymzieyroduonnn';
 const REAL = env.MOVE_FOR_REAL === '1';
 if (!/^[a-z]{20}$/.test(SOURCE_REF || '') || !/^[a-z]{20}$/.test(SHARED_REF || '') || !/^[a-z0-9-]{3,40}$/.test(SLUG || '')) throw new Error('Set SOURCE_REF, SHARED_REF and SLUG.');
 if (SOURCE_REF === SHARED_REF) throw new Error('The source is the shared project.');
@@ -45,7 +45,7 @@ const [{ n: files }] = await sql(SOURCE_REF, 'select count(*)::int n from storag
 if (files) throw new Error(`The old site has ${files} stored file(s); copying files into R2 isn't built into this move yet.`);
 const [taken] = await sql(SHARED_REF, `select count(*)::int n from families where slug = ${lit(SLUG)} or ${lit(SLUG)} = any (old_slugs)`);
 if (taken.n) throw new Error(`${SLUG} is already on the shared platform.`);
-const [fam] = await sql(PROJECT_REF, `select family_name, demo, old_slugs, shared from families where slug = ${lit(SLUG)} and status = 'ready'`);
+const [fam] = await sql(PROJECT_REF, `select family_name, demo, old_slugs, shared from vatavan.families where slug = ${lit(SLUG)} and status = 'ready'`);
 if (!fam) throw new Error(`Vatavan's backend has no ready family at ${SLUG}.`);
 if (fam.shared) throw new Error(`${SLUG} is already marked as shared in Vatavan's backend.`);
 const plan = ['free', 'family', 'lifetime'].includes(env.PLAN) ? env.PLAN : fam.demo ? 'lifetime' : 'free';
@@ -114,7 +114,7 @@ if (short.length) throw new Error(`Row counts differ for: ${short.join(', ')}`);
 
 // ---- 4 · Vatavan's backend: this family now lives on the shared platform -------------------------------------
 if (REAL) {
-  await sql(PROJECT_REF, `update families set shared = true, site_url = ${lit(`https://${SLUG}.vatavan.com`)}, updated_at = now() where slug = ${lit(SLUG)};
-    insert into provision_events (family_id, status, message) select id, 'ready', 'moved to the shared platform' from families where slug = ${lit(SLUG)};`);
+  await sql(PROJECT_REF, `update vatavan.families set shared = true, site_url = ${lit(`https://${SLUG}.vatavan.com`)}, updated_at = now() where slug = ${lit(SLUG)};
+    insert into vatavan.provision_events (family_id, status, message) select id, 'ready', 'moved to the shared platform' from vatavan.families where slug = ${lit(SLUG)};`);
   console.log('Vatavan’s backend now sends this family to the shared platform.');
 }

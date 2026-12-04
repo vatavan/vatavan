@@ -132,7 +132,7 @@ writeFileSync('/tmp/shared-secrets.json', '{}');
 for (const k of oldKeys) await rs('DELETE', `/api-keys/${k.id}`).catch(() => {});   // the Worker now has the new one
 ok('Website and Worker deployed');
 // the project backend makes new families here and asks the shared Worker for exports: keep its secrets in step
-const PROJECT_REF = env.PROJECT_REF || 'hpabuhhqdguxyfjwoxik';
+const PROJECT_REF = env.PROJECT_REF || 'vxnzwoymzieyroduonnn';
 await sb('POST', `/v1/projects/${PROJECT_REF}/secrets`, [
   { name: 'SHARED_SUPABASE_URL', value: `https://${REF}.supabase.co` }, { name: 'SHARED_SERVICE_KEY', value: secret },
   { name: 'SHARED_STANDING_ROOT', value: standingRoot }]);

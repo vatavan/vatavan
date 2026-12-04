@@ -23,7 +23,9 @@ const DECLARATION_KEYS = ['own_family', 'relatives_only', 'children', 'keep_sign
 const CONSENT = 'I agree that Vatavan keeps these details to build and run my family’s website and to contact me about it. I can delete them any time.';
 
 const secret = (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default; } catch { return undefined; } })();
-const db = createClient(Deno.env.get('SUPABASE_URL')!, secret || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+// Vatavan's own tables live in the shared project's `vatavan` schema (scripts/move-backend.mjs); BACKEND_SCHEMA=public for the old layout
+const db = createClient(Deno.env.get('SUPABASE_URL')!, secret || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  { auth: { persistSession: false }, db: { schema: Deno.env.get('BACKEND_SCHEMA') || 'vatavan' } });
 
 const hits = new Map<string, number[]>();
 function limited(key: string, max: number, ms = 60_000) {
