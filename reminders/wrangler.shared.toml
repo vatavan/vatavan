@@ -11,7 +11,9 @@ preview_urls = false
 keep_vars = true
 
 # every <slug>.vatavan.com address. Specific names (vatavan.com, www, api, and any old per-family custom domain) win over this.
-routes = [{ pattern = "*.vatavan.com/*", zone_name = "vatavan.com" }]
+# Route *.vatavan.com/* → this Worker is added once in the Cloudflare dashboard (Workers Routes), since the build token
+# can't edit zone routes; a route here would make every deploy fail on that.
+# routes = [{ pattern = "*.vatavan.com/*", zone_name = "vatavan.com" }]
 
 [assets]
 directory = "../web/dist"
