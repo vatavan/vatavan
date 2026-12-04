@@ -1,0 +1,28 @@
+name: project build key
+# Lets the sign-up function start "Build family sites" the moment a family asks (instead of waiting for GitHub's timer).
+# The owner makes a fine-grained GitHub token (repository vatavan/vatavan, Actions: read and write) and saves it as the
+# repository secret DISPATCH_TOKEN; this copies it into the function's secrets as GITHUB_DISPATCH_TOKEN. Never printed.
+# Run by hand once, and again after renewing the token.
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  key:
+    if: github.repository == 'vatavan/vatavan'
+    runs-on: ubuntu-latest
+    env:
+      DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT: hpabuhhqdguxyfjwoxik
+    steps:
+      - run: |
+          set -euo pipefail
+          [ -n "$DISPATCH_TOKEN" ] || { echo "Add the repository secret DISPATCH_TOKEN first."; exit 1; }
+          echo "::add-mask::$DISPATCH_TOKEN"
+          # the token must be able to see the build workflow (Actions permission on vatavan/vatavan)
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $DISPATCH_TOKEN" -H 'accept: application/vnd.github+json' \
+            https://api.github.com/repos/vatavan/vatavan/actions/workflows/provision.yml)
+          echo "The token reaches the build workflow: HTTP $code"; [ "$code" = 200 ] || { echo "Give the token repository vatavan/vatavan with Actions: Read and write (and approve it in the organisation if asked)."; exit 1; }
+          body=$(jq -nc --arg v "$DISPATCH_TOKEN" '[{name:"GITHUB_DISPATCH_TOKEN",value:$v}]')
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$PROJECT/secrets" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'content-type: application/json' -d "$body")
+          echo "Saved to the function: HTTP $code"; [ "$code" = 200 ] || [ "$code" = 201 ]
