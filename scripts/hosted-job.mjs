@@ -112,9 +112,12 @@ async function close() {
       if (i === 199) throw new Error('The emails didn\'t finish; they carry on next run.');
     }
   }
-  const { closeSite } = await import('./setup.mjs');
-  const io = { env: { ...env, VATAVAN_DOMAIN: env.VATAVAN_DOMAIN || 'vatavan.com' }, fetch: (...a) => fetch(...a), log: (l) => console.log('  ' + l) };
-  await closeSite(io, { slug: f.slug, buildName: f.build_name, oldSlugs: f.old_slugs || [] });
+  if (f.shared) console.log('  on the shared platform: the backend removes the family there (nothing of its own to delete)');
+  else {
+    const { closeSite } = await import('./setup.mjs');
+    const io = { env: { ...env, VATAVAN_DOMAIN: env.VATAVAN_DOMAIN || 'vatavan.com' }, fetch: (...a) => fetch(...a), log: (l) => console.log('  ' + l) };
+    await closeSite(io, { slug: f.slug, buildName: f.build_name, oldSlugs: f.old_slugs || [] });
+  }
   await call('/closing/done', { slug: f.slug });
   console.log(`Closed ${f.slug}.vatavan.com.`);
 }

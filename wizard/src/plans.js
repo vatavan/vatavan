@@ -1,38 +1,23 @@
-// Plans by family size, for vatavan.com's pages. Same numbers as project/supabase/functions/vatavan/billing.ts
-// and web/src/lib/plans.ts (tests/billing.test.mjs checks they agree). Size = living people in the family tree.
-export const SIZES = {
-  small: { name: 'Small', people: 20, yearly: '₹2,990', monthly: '₹299' },
-  medium: { name: 'Medium', people: 75, yearly: '₹4,990', monthly: '₹499' },
-  large: { name: 'Large', people: 125, yearly: '₹7,990', monthly: '₹799' },
-  clan: { name: 'Clan', people: 200, yearly: '₹14,990', monthly: '₹1,499' },
+// Plans on the shared platform, for vatavan.com's pages. Same numbers as project/supabase/functions/vatavan/billing.ts
+// and web/src/lib/plans.ts (tests/billing.test.mjs checks they agree). Every plan has every feature; plans differ by photo space.
+export const PLANS = {
+  free: { name: 'Free', gb: 2, price: '₹0', per: '', blurb: 'Everything, with 2 GB for photos. Pay what you like to support Vatavan, if you want to.' },
+  family: { name: 'Family', gb: 10, price: '₹999', per: 'a year', blurb: '10 GB for photos. Renews every year; stop any time and the website goes back to Free.' },
+  lifetime: { name: 'Lifetime', gb: 10, price: '₹9,999', per: 'once', blurb: '10 GB for photos, for as long as Vatavan runs. Pay once, never again.' },
 };
-export const ORDER = ['small', 'medium', 'large', 'clan'];
-export const FOUNDING_PLACES = 25;
+export const ORDER = ['free', 'family', 'lifetime'];
+export const STORAGE_PACK = { gb: 10, price: '₹399', per: 'a year' };
+export const SUPPORT = { min: 99, max: 50000, picks: [199, 499, 999] };
+export const VOUCHER_PERCENT = 25;
 
-/** older plans were just 'yearly' / 'monthly' at ₹14,990 / ₹1,499, now the Clan price */
-export const sizeOf = (plan) => (plan === 'yearly' || plan === 'monthly' ? 'clan' : /^(small|medium|large|clan)_/.test(plan || '') ? plan.split('_')[0] : null);
-export const periodOf = (plan) => (plan === 'yearly' || plan === 'monthly' ? plan : /_(yearly|monthly)$/.test(plan || '') ? plan.split('_')[1] : null);
-export const isPaidPlan = (plan) => !!sizeOf(plan) && !!periodOf(plan);
+/** the plan a family is on, from /family/status's `plans` (shared families) */
+export function currentPlan(plans) {
+  if (!plans) return 'free';
+  if (plans.lifetime) return 'lifetime';
+  return plans.family ? 'family' : 'free';
+}
+/** photo space: the plan's, plus 10 GB per extra-space pack (Family and Lifetime only) */
+export const quotaGb = (plan, packs = 0) => (PLANS[plan]?.gb ?? 2) + (plan === 'free' ? 0 : (packs | 0) * STORAGE_PACK.gb);
 
-/** 'Medium yearly' / 'Small monthly' */
-export function planName(plan) {
-  const s = SIZES[sizeOf(plan)], p = periodOf(plan);
-  return s && p ? `${s.name} ${p}` : '';
-}
-/** 'Medium · ₹7,990 a year' */
-export function planPrice(plan) {
-  const s = SIZES[sizeOf(plan)], p = periodOf(plan);
-  return s && p ? `${s[p]} a ${p === 'yearly' ? 'year' : 'month'}` : '';
-}
-/** the sign-up's "how many living people" choices: one per plan, plus more than the biggest (value, label, plan shown under it) */
-export const SIZE_CHOICES = [
-  ...ORDER.map((z, i) => [z, i === 0 ? `Up to ${SIZES[z].people}` : `${SIZES[ORDER[i - 1]].people + 1} to ${SIZES[z].people}`, SIZES[z].name]),
-  ['bigger', `Over ${SIZES[ORDER[ORDER.length - 1]].people}`, 'Write to us'],
-];
-/** the size to suggest: what the family site sent (#billing?size=medium), else the size given at sign-up */
-export function suggestedSize(fromLink, familySize) {
-  if (SIZES[fromLink]) return fromLink;
-  if (SIZES[familySize]) return familySize;
-  // older sign-ups chose a rough bucket; 'bigger' is past Clan
-  return { bigger: 'clan', 'under-50': 'medium', '50-200': 'large', '200-plus': 'clan' }[familySize] || 'medium';
-}
+/** the sign-up's "how many living people" choices (only helps us understand families; it doesn't decide the price) */
+export const SIZE_CHOICES = [['small', 'Up to 20'], ['medium', '21 to 75'], ['large', '76 to 125'], ['clan', '126 to 200'], ['bigger', 'Over 200']];

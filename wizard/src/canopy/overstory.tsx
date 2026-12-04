@@ -1427,7 +1427,7 @@ export default function OverstoryStudioLanding({
     title: pricing?.title || "Simple pricing. No surprises at the end of the month.",
     text: pricing?.text || "Every engagement starts with a free 30-minute call and a written plan.",
     plans: pricing?.plans || (DEFAULT_PLANS as OvsPlan[]),
-    quarterlyNote: pricing?.quarterlyNote || "Save 10%",
+    quarterlyNote: pricing?.quarterlyNote === "" ? "" : pricing?.quarterlyNote || "Save 10%",
   }
   const fq = faq === null ? null : { kicker: faq?.kicker || "Questions", title: faq?.title || "Things founders ask us first.", text: faq?.text || "Anything else, write to us. A founder answers every email.", items: faq?.items || DEFAULT_FAQ }
   const ft = footer === null ? null : {
@@ -2280,7 +2280,7 @@ export default function OverstoryStudioLanding({
                 </div>
                 <div className="ovs-head-side" data-rv>
                   <p className="ovs-lede">{pc.text}</p>
-                  <div className="ovs-seg" role="group" aria-label="Billing" data-q={quarterly ? "" : undefined}>
+                  {pc.quarterlyNote ? <div className="ovs-seg" role="group" aria-label="Billing" data-q={quarterly ? "" : undefined}>
                     <span className="ovs-seg-pill" aria-hidden="true" />
                     <button type="button" aria-pressed={!quarterly} onClick={() => setQuarterly(false)}>
                       Yearly <em>{pc.quarterlyNote}</em>
@@ -2288,7 +2288,7 @@ export default function OverstoryStudioLanding({
                     <button type="button" aria-pressed={quarterly} onClick={() => setQuarterly(true)}>
                       Monthly
                     </button>
-                  </div>
+                  </div> : null}
                 </div>
               </div>
               <div className="ovs-plans">

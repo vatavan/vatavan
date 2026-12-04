@@ -1,21 +1,23 @@
-// #billing: choose a plan after (or during) the free trial. Razorpay's own Checkout collects card / UPI / bank details;
-// Vatavan never sees them. Nothing is charged before the trial ends.
+// #billing: Free, Family (₹999 a year), Lifetime (₹9,999 once), extra photo space, and "pay what you like" support.
+// Razorpay's own Checkout collects card / UPI / bank details; Vatavan never sees them.
 import { h } from './ui.js';
 import { billing, familyStatus, me } from './api.js';
-import { SIZES, ORDER, FOUNDING_PLACES, isPaidPlan, planName, planPrice, suggestedSize, sizeOf } from './plans.js';
-const day = (d) => new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+import { PLANS, ORDER, STORAGE_PACK, SUPPORT, currentPlan, quotaGb } from './plans.js';
+const day = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const inr = (paise) => '₹' + (paise / 100).toLocaleString('en-IN');
 
 /** where the family's plan stands, for this page */
-export function planState(r, now = Date.now()) {
+export function planState(r) {
   if (!r?.status) return { kind: 'none' };
-  const trialEnds = r.trial_ends_at ? new Date(r.trial_ends_at).getTime() : null;
-  if (['active', 'cancelling', 'past_due'].includes(r.subscription) && isPaidPlan(r.plan))
-    return { kind: r.subscription, plan: r.plan, paidUntil: r.paid_until, trialEnds: r.trial_ends_at };
-  return { kind: trialEnds && trialEnds > now ? 'trial' : 'choose', trialEnds: r.trial_ends_at };
+  if (r.demo) return { kind: 'demo' };
+  if (!r.shared) return { kind: 'moving' };
+  const p = r.plans || {};
+  const plan = currentPlan(p);
+  return { kind: 'shared', plan, packs: p.packs || 0, gb: quotaGb(plan, p.packs || 0), family: p.family || null, supported: !!p.supported };
 }
 
 let checkout;
-/** load Razorpay's Checkout script only on this page, only when someone chooses a plan */
+/** load Razorpay's Checkout script only on this page, only when someone chooses to pay */
 function loadCheckout() {
   if (window.Razorpay) return Promise.resolve();
   if (checkout) return checkout;
@@ -31,24 +33,25 @@ function loadCheckout() {
 export function billingPage(go) {
   const box = h('div', { class: 'billing' }, h('p', { class: 'muted' }, 'Loading your plan…'));
   const msg = h('p', { class: 'billmsg', role: 'status' });
-  const say = (t, bad) => { msg.textContent = t; msg.className = 'billmsg' + (bad ? ' bad' : ''); };
+  const say = (t, bad) => { msg.textContent = t; msg.className = 'billmsg' + (bad ? ' bad' : ''); msg.scrollIntoView?.({ block: 'nearest' }); };
+  let slug = '', voucher = '';
 
-  const choose = async (plan, btn) => {
+  /** open Razorpay for what the backend set up (a subscription or a one-time order) */
+  const pay = async (start, btn, done) => {
     say(''); btn.disabled = true; const was = btn.textContent; btn.textContent = 'Opening Razorpay…';
     try {
-      const r = await billing.subscribe(plan);
-      if (r.already) { say('Your family already has a plan.'); return load(); }
-      if (r.full) { say(r.message, true); return; }
+      const r = await start();
+      if (r.already) { say(r.message || 'That’s already set up.'); return load(); }
       if (!r.ready) { say(r.message || 'Payments open soon.'); return; }
       await loadCheckout();
       const rz = new window.Razorpay({
-        key: r.key_id, subscription_id: r.subscription_id, name: 'Vatavan', description: `${r.family_name} · ${r.label}`,
-        prefill: { name: r.name, email: r.email }, theme: { color: '#DE5C2A' }, notes: {},
+        key: r.key_id, ...(r.subscription_id ? { subscription_id: r.subscription_id } : { order_id: r.order_id, amount: r.amount, currency: 'INR' }),
+        name: 'Vatavan', description: `${r.family_name} · ${r.label}`, prefill: { name: r.name, email: r.email }, theme: { color: '#DE5C2A' },
         handler: async (resp) => {
-          try { await billing.confirm(resp); say('Thank you. Your plan is set up.'); } catch (e) { say(e.message, true); }
+          try { await billing.confirm(resp, slug); say(done); } catch (e) { say(e.message, true); }
           load();
         },
-        modal: { ondismiss: () => say('No payment was set up. Choose a plan whenever you’re ready.') },
+        modal: { ondismiss: () => say('Nothing was paid. Come back whenever you’re ready.') },
       });
       rz.on('payment.failed', (e) => say(`The payment didn’t go through: ${e.error?.description || 'please try again'}.`, true));
       rz.open();
@@ -56,62 +59,95 @@ export function billingPage(go) {
     finally { btn.disabled = false; btn.textContent = was; }
   };
 
-  const cancel = async (btn) => {
-    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Yes, stop renewing'; say('Your website stays open until the end of what’s paid for. If you don’t renew, we email you your family’s records 7 days after it ends, then delete the website.'); return; }
+  const cancel = async (which, btn) => {
+    if (btn.dataset.sure !== '1') {
+      btn.dataset.sure = '1'; btn.textContent = 'Yes, stop renewing';
+      say(which === 'storage' ? 'Your extra space stays until the end of what’s paid for. After that, if your photos take more than your plan’s space, nothing is deleted, but no new photos can be added.'
+        : 'Family stays until the end of what’s paid for, then your website goes back to Free (2 GB). Nothing is deleted.');
+      return;
+    }
     btn.disabled = true;
-    try { await billing.cancel(); say('Done. Your plan won’t renew.'); load(); } catch (e) { say(e.message, true); btn.disabled = false; }
+    try { await billing.cancel(which, slug); say('Done. It won’t renew.'); load(); } catch (e) { say(e.message, true); btn.disabled = false; }
   };
 
-  let period = 'yearly';
-  const sizeFromLink = (location.hash.match(/[?&]size=(small|medium|large|clan)/) || [])[1];
+  /** the voucher box: shows what it takes off */
+  const voucherBox = () => {
+    const out = h('span', { class: 'small muted' });
+    const input = h('input', { name: 'voucher', placeholder: 'Voucher code', autocomplete: 'off', maxlength: 24, oninput: (e) => { voucher = e.target.value; out.textContent = ''; } });
+    const check = h('button', { type: 'button', class: 'btn small ghost', onclick: async () => {
+      if (!voucher.trim()) return;
+      const [f, l] = await Promise.all([billing.voucher(voucher, 'family'), billing.voucher(voucher, 'lifetime')]).catch(() => [{}, {}]);
+      out.textContent = f.ok || l.ok ? [f.ok ? `Family ${inr(f.amount)} a year` : '', l.ok ? `Lifetime ${inr(l.amount)} once` : ''].filter(Boolean).join(' · ') + ` (${(f.ok ? f : l).percent}% off).` : (f.message || 'That voucher isn’t valid.');
+    } }, 'Apply');
+    return h('div', { class: 'voucher' }, input, check, out);
+  };
 
-  const card = (size, st, suggested) => {
-    const z = SIZES[size], plan = `${size}_${period}`;
-    const btn = h('button', { class: `btn${suggested ? '' : ' ghost'}`, onclick: (e) => choose(plan, e.currentTarget) }, `Choose ${z.name}`);
-    return h('div', { class: `plancard${suggested ? ' best' : ''}` },
-      suggested ? h('span', { class: 'planbadge' }, 'Fits your family') : null,
-      h('h3', {}, z.name),
-      h('p', { class: 'muted' }, `Up to ${z.people} living people in the tree`),
-      h('p', { class: 'planprice' }, h('b', {}, z[period]), ' ', period === 'yearly' ? 'a year' : 'a month'),
-      h('p', { class: 'small muted' }, period === 'yearly' ? `Or ${z.monthly} a month. Yearly gets 2 months free.` : `Or ${z.yearly} a year, 2 months free.`),
-      st.kind === 'trial' && st.trialEnds ? h('p', { class: 'small' }, `Nothing is charged today. First payment on ${day(st.trialEnds)}.`) : null,
+  const planCard = (id, st) => {
+    const p = PLANS[id], on = st.plan === id;
+    const btn = id === 'free' ? null : on ? null : h('button', { class: `btn${id === 'family' ? '' : ' ghost'}`, onclick: (e) => id === 'family'
+      ? pay(() => billing.subscribe('family', { slug, voucher }), e.currentTarget, 'Thank you. You’re on Family now: 10 GB for photos.')
+      : pay(() => billing.order('lifetime', { slug, voucher }), e.currentTarget, 'Thank you. You have Lifetime: 10 GB for photos, for good.') },
+      st.plan === 'free' ? `Choose ${p.name}` : id === 'lifetime' ? 'Switch to Lifetime' : `Choose ${p.name}`);
+    if (id === 'family' && st.plan === 'lifetime') return null;
+    return h('div', { class: `plancard${on ? ' current' : id === 'family' ? ' best' : ''}` },
+      on ? h('span', { class: 'planbadge' }, 'Your plan') : id === 'family' ? h('span', { class: 'planbadge' }, 'Most families') : null,
+      h('h3', {}, p.name),
+      h('p', { class: 'planprice' }, h('b', {}, p.price), p.per ? ' ' + p.per : ''),
+      h('p', { class: 'muted' }, p.blurb),
+      on && id === 'family' && st.family ? h('p', { class: 'small' }, st.family.status === 'cancelling' ? `Won’t renew; Family until ${st.family.paid_until ? day(st.family.paid_until) : 'the end of what’s paid for'}.`
+        : st.family.status === 'past_due' ? 'The last payment didn’t go through. Razorpay will try again; check your UPI app or card.'
+        : st.family.paid_until ? `Renews ${day(st.family.paid_until)}.` : 'Renews every year.') : null,
+      on && id === 'family' && st.family?.status !== 'cancelling' ? h('button', { class: 'btn small ghost', onclick: (e) => cancel('family', e.currentTarget) }, 'Stop renewing') : null,
       btn);
+  };
+
+  const spaceCard = (st) => {
+    if (st.plan === 'free') return h('div', { class: 'card soft' }, h('h3', {}, 'More photo space.'),
+      h('p', {}, `With Family or Lifetime you can add ${STORAGE_PACK.gb} GB at a time for ${STORAGE_PACK.price} ${STORAGE_PACK.per}.`));
+    if (st.packs) return h('div', { class: 'card soft' }, h('h3', {}, 'More photo space.'),
+      h('p', {}, `You have ${st.packs * STORAGE_PACK.gb} GB extra (${st.gb} GB in all).`),
+      h('button', { class: 'btn small ghost', onclick: (e) => cancel('storage', e.currentTarget) }, 'Stop renewing the extra space'));
+    let packs = 1;
+    const sel = h('select', { name: 'packs', onchange: (e) => { packs = Number(e.target.value); } },
+      ...[1, 2, 3, 5, 10].map((n) => h('option', { value: n }, `${n * STORAGE_PACK.gb} GB · ₹${(399 * n).toLocaleString('en-IN')} a year`)));
+    return h('div', { class: 'card soft' }, h('h3', {}, 'More photo space.'),
+      h('p', {}, `${STORAGE_PACK.price} ${STORAGE_PACK.per} for each ${STORAGE_PACK.gb} GB, on top of your plan’s ${PLANS[st.plan].gb} GB.`),
+      h('div', { class: 'row' }, sel, h('button', { class: 'btn small', onclick: (e) => pay(() => billing.subscribe('storage', { slug, packs }), e.currentTarget, 'Thank you. Your extra space is ready.') }, 'Add space')),
+      h('p', { class: 'small muted' }, 'Renews every year with your plan. Stop any time.'));
+  };
+
+  const supportCard = (st) => {
+    let amount = SUPPORT.picks[1];
+    const own = h('input', { name: 'amount', type: 'number', min: SUPPORT.min, max: SUPPORT.max, step: 1, value: amount, inputmode: 'numeric', 'aria-label': 'Amount in rupees',
+      oninput: (e) => { amount = Number(e.target.value); picks.querySelectorAll('button').forEach((b) => b.classList.remove('on')); } });
+    const picks = h('div', { class: 'seg', role: 'group', 'aria-label': 'Choose an amount' }, ...SUPPORT.picks.map((n) => h('button', { type: 'button', class: n === amount ? 'on' : '', onclick: (e) => {
+      amount = n; own.value = n; picks.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.currentTarget)); } }, `₹${n.toLocaleString('en-IN')}`)));
+    return h('div', { class: 'card soft' }, h('h3', {}, st.plan === 'free' ? 'Pay what you like.' : 'Support Vatavan.'),
+      h('p', {}, st.supported ? 'Thank you for supporting Vatavan. You’re welcome to give again.' : 'Vatavan is free for families who need it to be. If it means something to yours, help keep it running. Once, any amount.'),
+      picks, h('div', { class: 'row' }, h('label', { class: 'inline' }, '₹ ', own),
+        h('button', { class: 'btn small', onclick: (e) => {
+          if (!(amount >= SUPPORT.min && amount <= SUPPORT.max)) return say(`Choose an amount between ₹${SUPPORT.min} and ₹${SUPPORT.max.toLocaleString('en-IN')}.`, true);
+          pay(() => billing.order('support', { slug, amount }), e.currentTarget, 'Thank you. That helps keep Vatavan running for every family.');
+        } }, 'Give')));
   };
 
   const load = async () => {
     const r = await familyStatus();
     const st = planState(r);
+    slug = r?.slug || '';
     const who = me() || {};
     if (st.kind === 'none') return box.replaceChildren(
       h('p', {}, 'You don’t have a family website yet.'), h('button', { class: 'btn', onclick: () => go('start') }, 'Set up your family'));
-    if (['active', 'cancelling', 'past_due'].includes(st.kind)) {
-      return box.replaceChildren(h('div', { class: 'plancard current' },
-        h('h3', {}, `${planName(st.plan)} plan`),
-        h('p', { class: 'planprice' }, h('b', {}, planPrice(st.plan))),
-        h('p', { class: 'muted' }, `Up to ${SIZES[sizeOf(st.plan)]?.people ?? 200} living people in the tree.`),
-        st.kind === 'past_due' ? h('p', { class: 'bad' }, 'The last payment didn’t go through. Razorpay will try again; check your UPI app or card.') : null,
-        st.kind === 'cancelling' ? h('p', {}, `Won’t renew. Open until ${st.paidUntil ? day(st.paidUntil) : 'the end of what’s paid for'}.`)
-          : h('p', {}, st.paidUntil ? `Paid until ${day(st.paidUntil)}; renews automatically.` : st.trialEnds ? `First payment on ${day(st.trialEnds)}.` : 'Renews automatically.'),
-        st.kind !== 'cancelling' ? h('button', { class: 'btn small ghost', onclick: (e) => cancel(e.currentTarget) }, 'Stop renewing') : null));
-    }
-    const suggested = suggestedSize(sizeFromLink, r.family_size);
-    const left = r.founding_left ?? FOUNDING_PLACES;
-    const cards = h('div', { class: 'plans four' });
-    const draw = () => cards.replaceChildren(...ORDER.map((z) => card(z, st, z === suggested)));
-    const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Pay yearly or monthly' },
-      ...[['yearly', 'Yearly · 2 months free'], ['monthly', 'Monthly']].map(([id, label]) => h('button', {
-        type: 'button', role: 'radio', class: id === period ? 'on' : '', 'aria-checked': String(id === period),
-        onclick: (e) => { period = id; seg.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-checked', String(b === e.currentTarget)); }); draw(); } }, label)));
-    draw();
+    if (st.kind === 'demo') return box.replaceChildren(h('p', {}, 'This is a demo site. It never expires, and there’s nothing to pay.'));
+    if (st.kind === 'moving') return box.replaceChildren(h('p', { class: 'lead' }, `${r.family_name}’s website is moving to the new Vatavan.`),
+      h('p', {}, 'There’s nothing to pay until it has moved. We’ll email you when it’s done, with your plan choices: Free, Family or Lifetime.'));
     box.replaceChildren(...[
-      h('p', { class: 'lead' }, st.kind === 'trial' ? `${r.family_name}’s free trial runs until ${day(st.trialEnds)}. Choose a plan now or any time before then.` : `${r.family_name}’s free trial has ended. Choose a plan to keep the website open for the family.`),
-      h('p', {}, 'Every plan has everything: the family tree, records, photographs, stories, the calendar and reminders. One person pays; everyone in the family joins free. The plan follows how many living people are in your tree; ancestors don’t count.'),
-      left > 0 ? h('p', { class: 'founding' }, `Founding family prices: ${left} of ${FOUNDING_PLACES} places left. Your price stays the same for 2 years.`)
-        : h('p', { class: 'founding bad' }, `All ${FOUNDING_PLACES} founding places are taken. Write to hello@vatavan.com and we’ll keep your website open while we open more.`),
-      seg, cards,
-      h('p', { class: 'small muted' }, 'More than 200 living people? Write to hello@vatavan.com and we’ll set up a plan for you.'),
-      h('p', { class: 'small muted' }, 'If your family grows past its plan, we’ll let you know on your website, and you choose the bigger plan at your next renewal. Nobody is ever locked out mid-year.'),
-      h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI AutoPay, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Stop renewing any time from this page. Payments are non-refundable once made, and your web address can’t be changed later (', h('a', { href: '/refunds.html' }, 'cancellation and refunds'), ').'),
+      h('p', { class: 'lead' }, `${r.family_name} is on ${PLANS[st.plan].name}, with ${st.gb} GB for photos.`),
+      h('p', {}, 'Every plan has everything: the family tree, records, photographs, stories, the calendar and reminders. Everyone in the family joins free. Plans only differ in how much photo space you get.'),
+      h('div', { class: 'plans three' }, ...ORDER.map((id) => planCard(id, st)).filter(Boolean)),
+      st.plan === 'free' ? voucherBox() : null,
+      spaceCard(st), supportCard(st),
+      h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Payments are non-refundable once made (', h('a', { href: '/refunds.html' }, 'cancellation and refunds'), ').'),
       who.email ? h('p', { class: 'small muted' }, `Receipts go to ${who.email}.`) : null].filter(Boolean));
   };
   load();

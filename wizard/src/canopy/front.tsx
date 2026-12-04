@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import * as React from 'react';
 import Overstory, { Kicker, Split, type OvsPlan, type OvsService, type OvsStep, type OvsFaq } from './overstory';
 import './overstory.css';
-import { SIZES, ORDER } from '../plans.js';
+import { PLANS, ORDER, STORAGE_PACK } from '../plans.js';
 
 type Opts = { start: () => void; choose: (size: string) => void; member: boolean; cta: string; traditions: [string, string, string][]; borders: [string, string][] };
 
@@ -22,7 +22,7 @@ const SERVICES: OvsService[] = [
 
 const STEPS: OvsStep[] = [
   { name: 'Seed', when: 'One minute', title: 'Sign up', text: 'With Google, Microsoft, Yahoo or your email. Choose your family’s web address, like sharma.vatavan.com.' },
-  { name: 'Sapling', when: 'Usually within the hour', title: 'We build your website', text: 'Your family’s own private website and database, set up by us. Nothing to install and nothing technical to do.' },
+  { name: 'Sapling', when: 'In seconds', title: 'We build your website', text: 'Your family’s own private website, ready in seconds. Nothing to install and nothing technical to do.' },
   { name: 'Branch', when: 'An evening', title: 'Add your family', text: 'Fill in our Excel sheet and upload it. We check it with you before anything is added.' },
   { name: 'Canopy', when: 'From then on', title: 'Invite everyone', text: 'Send relatives the link. They find themselves in the tree and add their own details and photographs.' },
 ];
@@ -30,21 +30,25 @@ const STEPS: OvsStep[] = [
 const FAQ: OvsFaq[] = [
   { q: 'Who can see our family’s details?', a: 'Only relatives you invite can sign in. Each person chooses who sees each of their details: the whole family, close family, or only themselves. We never sell your data, show ads or look at your family’s details.' },
   { q: 'Do we need anything technical?', a: 'No. We build and run the website for you. You fill in a spreadsheet of your family, and relatives sign in with Google, Microsoft, Yahoo or an email link.' },
-  { q: 'Which plan do we need?', a: 'Plans go by the number of living people in your tree; ancestors are free. Every plan has every feature. You can try everything free for 14 days before you choose.' },
+  { q: 'Which plan do we need?', a: 'Every plan has every feature, for as many relatives as you have. Free gives 2 GB for photos. Family (₹999 a year) and Lifetime (₹9,999 once) give 10 GB, and you can add more.' },
   { q: 'Which languages and traditions?', a: 'Choose from the traditions on our front page, from Hindi and Tamil to Khasi and Goan Catholic. Every relative can pick their own, with family words, festivals and menus to match.' },
-  { q: 'What if we stop paying?', a: 'Nothing is charged during the trial. If no plan is chosen by the end of the 14 days, we email you your family’s records (the family tree file, a printable tree and every photograph) and close the website. If a paid plan ends, you have 7 days to renew; then it closes the same way. We keep no copy.' },
-  { q: 'Can we change our web address later?', a: 'No. The address you choose is permanent. A different address is a new website with its own subscription.' },
+  { q: 'What if we stop paying?', a: 'Your website goes back to Free. Nothing is deleted: if your photos take more than 2 GB, they all stay, but new ones wait until there’s room. If the admin ever deletes the website, we email them the family’s records first, then keep no copy.' },
+  { q: 'Can we change our web address later?', a: 'No. The address you choose is permanent. A different address is a new website.' },
 ];
 
 function plans(member: boolean): OvsPlan[] {
-  return ORDER.map((z, i) => {
-    const s = SIZES[z as keyof typeof SIZES];
+  const feats: Record<string, string[]> = {
+    free: ['Every feature', '2 GB for photos', 'Pay what you like, if you want to'],
+    family: ['Every feature', '10 GB for photos', `More space: ${STORAGE_PACK.price} a year per ${STORAGE_PACK.gb} GB`],
+    lifetime: ['Every feature', '10 GB for photos', 'Pay once, never again'],
+  };
+  return ORDER.map((id) => {
+    const p = PLANS[id as keyof typeof PLANS];
     return {
-      name: s.name,
-      price: num(s.yearly), unit: '/year', quarterly: num(s.monthly),
-      text: i === 0 ? `Up to ${s.people} living people.` : `${SIZES[ORDER[i - 1] as keyof typeof SIZES].people + 1} to ${s.people} living people.`,
-      features: ['Every feature', 'Your own private database', 'Ancestors free', '14 days free'],
-      cta: member ? `Choose ${s.name}` : 'Start free trial', featured: z === 'medium', badge: z === 'medium' ? 'Most families' : undefined,
+      name: p.name, price: num(p.price), unit: p.per === 'a year' ? '/year' : p.per === 'once' ? ' once' : '',
+      text: p.blurb, features: feats[id],
+      cta: id === 'free' ? (member ? 'Your family is on it' : 'Start free') : member ? `Choose ${p.name}` : 'Start free',
+      featured: id === 'family', badge: id === 'family' ? 'Most families' : undefined,
     };
   });
 }
@@ -87,8 +91,8 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
       currency="₹"
       email="hello@vatavan.com"
       bookLabel={cta}
-      onBook={(from) => { const m = /^plan:(.+)$/.exec(from); const z = m && ORDER.find((k) => SIZES[k as keyof typeof SIZES].name === m[1]); if (z && member) choose(z); else start(); }}
-      status="14-day free trial · nothing to install"
+      onBook={(from) => { const m = /^plan:(.+)$/.exec(from); const z = m && ORDER.find((k) => PLANS[k as keyof typeof PLANS].name === m[1]); if (z && member) choose(z); else start(); }}
+      status="Free to start · nothing to install"
       links={[{ label: 'What you get', href: '#services' }, { label: 'How it works', href: '#process' }, { label: 'Pricing', href: '#pricing' }, { label: 'Questions', href: '#faq' }]}
       hero={{ lead: 'One banyan for', words: ['every generation.', 'every tradition.', 'every language.', 'every cousin.'], tail: '', cue: 'Scroll to rise above the banyan', logo: '/brand/logo.webp',
         meaning: <><b>Vatavan</b> = <span lang="hi">वट</span> (<i>vaṭa</i>), banyan + <span lang="hi">वन</span> (<i>van</i>), forest</> }}
@@ -96,17 +100,17 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
       manifesto={{ kicker: 'Why Vatavan', text: 'Vatavan is वट (vaṭa), the banyan, and वन (van), a forest: a forest of banyans. Every family is a banyan: roots in one village, branches across cities and countries. Vatavan gives yours one private place for the tree, the stories and the festivals, in the words your elders use, seen only by your family.' }}
       stats={[
         { value: count, label: 'traditions to choose from' },
-        { value: 14, suffix: ' days', label: 'free trial, nothing charged' },
-        { value: 1, suffix: ' hour', label: 'usually, until your website is ready' },
+        { value: 0, prefix: '₹', label: 'to start, with every feature' },
+        { value: 1, suffix: ' minute', label: 'until your website is ready' },
         { value: 0, label: 'ads, trackers or data sales' },
       ]}
       services={{ kicker: 'What your family gets', title: 'Everything a family needs, in one private place.', text: 'Every feature comes with every plan. Vatavan is subscription software that builds and hosts a private website for one family.', items: SERVICES }}
       work={null}
       process={{ kicker: 'How it works', title: 'From seed to canopy, without a single technical step.', steps: STEPS }}
       quotes={null}
-      pricing={{ kicker: 'Pricing', title: 'One price for your family’s size. Every feature in every plan.', text: 'Plans go by living people in your tree; ancestors are free. Try everything free for 14 days. Payments aren’t refundable once made.', plans: plans(member), quarterlyNote: '2 months free' }}
+      pricing={{ kicker: 'Pricing', title: 'Free to start. Every feature in every plan.', text: 'Plans differ only in photo space, never in features or how many relatives can join. Payments aren’t refundable once made.', plans: plans(member), quarterlyNote: '' }}
       faq={{ kicker: 'Questions', title: 'What families ask us first.', text: 'Anything else, write to hello@vatavan.com. A person answers every email.', items: FAQ }}
-      cta={{ title: 'Plant your family’s banyan.', text: 'Fourteen days free. Usually ready within the hour. Nothing to install.', button: cta }}
+      cta={{ title: 'Plant your family’s banyan.', text: 'Free to start. Ready in a minute. Nothing to install.', button: cta }}
       footer={{
         columns: [
           { title: 'Vatavan', links: [{ label: 'About', href: '/about.html' }, { label: 'Pricing', href: '/pricing.html' }, { label: 'Contact', href: '/contact.html' }] },

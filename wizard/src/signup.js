@@ -33,9 +33,9 @@ export function signupPage(go, onSigned, notice = '') {
   const field = (key, label, attrs = {}, hint) => h('label', { class: 'field' }, h('span', { class: 'lbl' }, label),
     h('input', { name: key, value: f[key] || '', oninput: (e) => { f[key] = e.target.value; }, ...attrs }), hint ? h('span', { class: 'hint' }, hint) : null);
   const sizes = h('div', { class: 'seg sizes', role: 'radiogroup', 'aria-label': 'Living people in your family tree' },
-    SIZE_CHOICES.map(([v, t, plan]) => h('button', { type: 'button', role: 'radio', 'aria-checked': 'false', onclick: (e) => {
+    SIZE_CHOICES.map(([v, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': 'false', onclick: (e) => {
       f.family_size = v; sizes.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-checked', String(b === e.currentTarget)); });
-    } }, t, h('span', {}, plan))));
+    } }, t)));
   const btn = h('button', { class: 'btn big', type: 'submit' }, 'Sign up and start');
   const form = h('form', { class: 'card signup', novalidate: true, onsubmit: async (e) => {
     e.preventDefault(); err.textContent = '';
@@ -59,7 +59,7 @@ export function signupPage(go, onSigned, notice = '') {
       field('city', 'City', { autocomplete: 'address-level2', maxlength: 80 }),
       field('country', 'Country', { autocomplete: 'country-name', value: 'India', maxlength: 80 }),
     ),
-    h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'How many living people are in your family tree?'), sizes, h('p', { class: 'small muted' }, 'A rough guess is fine. Ancestors who have passed away don’t count. You can change plans later.')),
+    h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'How many living people are in your family tree?'), sizes, h('p', { class: 'small muted' }, 'A rough guess is fine. Ancestors who have passed away don’t count. It helps us understand families; it doesn’t change the price.')),
     // people never see or fill this; bots do
     h('label', { class: 'hp', 'aria-hidden': 'true' }, 'Website', h('input', { name: 'website', tabindex: '-1', autocomplete: 'off' })),
     h('label', { class: 'tick consent' }, h('input', { type: 'checkbox', name: 'consent', onchange: sync }), h('span', {}, CONSENT, ' ', h('a', { href: '#privacy' }, 'What we keep.'))),
@@ -128,8 +128,8 @@ export function privacyPage(go) {
 
     card('How long we keep it.', ul(
       'Sign-ups that never became a family website: deleted automatically two years after your last visit, or straight away if you delete them below.',
-      'A family’s website: while its trial or plan lasts.',
-      'When it closes (the 14-day trial ends without a plan, a plan ends and isn’t renewed within 7 days, or the admin deletes it), we email the admin the family’s records (the family tree file, a printable tree and every photograph) and delete the website, its database and its backups. We keep no copy.',
+      'A family’s website: for as long as the family keeps it, on any plan, Free included.',
+      'When a paid plan ends, the website goes back to Free; nothing is deleted. When the admin deletes the website, we email them the family’s records (the family tree file, a printable tree and every photograph) and delete the website, the family’s data and its backups. We keep no copy.',
       'A family site clears some things sooner on its own, such as decided requests to join after 90 days; its own privacy page lists them.',
       'Payment records: as long as tax law requires, usually eight years.')),
 
@@ -142,7 +142,7 @@ export function privacyPage(go) {
       h('p', {}, 'Write to ', mail(), ' from the email you signed up with. On a family site, My privacy does most of this for you, or you can ask the family’s admin. We reply within 7 days and settle every request within 30.'),
       h('p', {}, 'If you aren’t happy with our answer, you can complain to the Data Protection Board of India.')),
 
-    card('Keeping it safe.', h('p', {}, 'Encrypted connections everywhere; no passwords kept (you sign in with Google, Microsoft, Yahoo or an email link); 2-step sign-in for admins; photos in private storage reached only through short-lived links; rate limits against attacks; automatic health checks; and daily encrypted backups of each family’s database.'),
+    card('Keeping it safe.', h('p', {}, 'Encrypted connections everywhere; each family’s records walled off from every other family’s inside our database; no passwords kept (you sign in with Google, Microsoft, Yahoo or an email link); 2-step sign-in for admins; photos in private storage reached only through short-lived links; rate limits against attacks; automatic health checks; and daily encrypted backups.'),
       h('p', {}, 'If your details are ever seen by someone who shouldn’t have seen them, we’ll tell you without delay: what happened, what it could mean for you, what we’re doing about it and what you can do. We’ll also report it to the authorities as required. Found a security problem? Write to ', mail('security@vatavan.com'), '.')),
 
     card('Delete your sign-up.',
@@ -167,16 +167,16 @@ export function termsPage(go) {
   const mailto = (a) => h('a', { href: 'mailto:' + a }, a);
   return doc('Terms of service.',
     h('p', { class: 'lead' }, 'These terms are an agreement between Vatavan, India, and the person who subscribes for their family (“you”, the family’s admin).'),
-    card('The service.', h('p', {}, 'Vatavan is subscription software (software as a service). For a subscription fee we build, host and maintain a private website for your family at an address like sharma.vatavan.com: a family tree, profiles, a family calendar with reminders, and storage for your family’s photographs, stories and notes. Only the relatives you invite can sign in. We provide the software and hosting; we don’t create or review your family’s content.')),
+    card('The service.', h('p', {}, 'Vatavan is software as a service. We build, host and maintain a private website for your family at an address like sharma.vatavan.com: a family tree, profiles, a family calendar with reminders, and storage for your family’s photographs, stories and notes. Only the relatives you invite can sign in. We provide the software and hosting; we don’t create or review your family’s content.')),
     card('Your subscription.', ul(
-      h('span', {}, 'Plans are priced by how many living people are in your family tree; current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '. Every plan includes every feature.'),
-      'New websites start with a 14-day free trial. Nothing is charged during the trial.',
-      'If no plan is chosen by the end of the 14-day free trial, we email the admin the family’s records (the family tree file, a printable tree and every photograph) and delete the website. We keep no copy.',
-      'Plans are paid yearly or monthly in Indian rupees through our payment partner, and renew automatically until you stop them. No GST is added while Vatavan isn’t registered for GST.',
-      'If your family grows past its plan, we’ll tell you, and you move to the bigger plan at your next renewal.',
-      'If we change a price, we’ll tell you at least 30 days before your next renewal. Founding prices stay the same for 2 years.')),
-    card('Cancellation and refunds.', h('p', {}, 'You can stop renewing at any time; your website keeps working until the end of what you have paid for. Each family gets its own dedicated database and servers, so payments are non-refundable once made, in full or in part, including unused time; only a mistaken or duplicate charge is refunded. See our ', h('a', { href: '/refunds.html' }, 'cancellation and refund policy'), '. If a plan ends (a payment fails, or you stop renewing and the paid period is over) and isn’t renewed within 7 days, we email the admin the family’s records and delete the website.')),
-    card('Your web address.', h('p', {}, 'You choose your family’s web address (for example sharma.vatavan.com) once, when you set up. It can’t be renamed or changed later. A different address is a new website and a new subscription, paid in full; payments for the old address aren’t moved, credited or refunded.')),
+      h('span', {}, 'There are three plans: Free, Family (yearly) and Lifetime (paid once). They differ only in photo space; every plan includes every feature. Current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '.'),
+      'Every website starts on Free. Nothing is charged unless you choose to pay.',
+      'On Free you may pay what you like to support Vatavan. It is a one-time payment and changes nothing on your website.',
+      'Family and extra photo space are paid yearly in Indian rupees through our payment partner, and renew automatically until you stop them; Lifetime is paid once. No GST is added while Vatavan isn’t registered for GST.',
+      'When a yearly plan ends, the website goes back to Free. Nothing is deleted; if your photos take more space than Free gives, new photos wait until there’s room.',
+      'If we change a price, we’ll tell you at least 30 days before your next renewal. Lifetime is never charged again.')),
+    card('Cancellation and refunds.', h('p', {}, 'You can stop renewing at any time; it keeps working until the end of what you have paid for, then the website goes back to Free. Payments are non-refundable once made, in full or in part, including unused time; only a mistaken or duplicate charge is refunded. See our ', h('a', { href: '/refunds.html' }, 'cancellation and refund policy'), '.')),
+    card('Your web address.', h('p', {}, 'You choose your family’s web address (for example sharma.vatavan.com) once, when you set up. It can’t be renamed or changed later. A different address is a new website; payments for the old address aren’t moved, credited or refunded.')),
     card('What you agree to.', ul(
       'You’re setting this up for your own family, not for a business, organisation or the public.',
       'You add only people you’re related to, and only details you believe they’re comfortable sharing with the family.',

@@ -3,48 +3,74 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { SIZES, FOUNDING_PLACES, planInfo, sizeOf, periodOf, isPlan, modeOf, checkoutSignatureOk, webhookSignatureOk, startAt, statusFromEvent } from '../project/supabase/functions/vatavan/billing.ts';
+import { PLANS, STORAGE_PACK, SUPPORT, isPlan, discounted, quotaGb, planFrom, recurringInfo, voucherCode, voucherShape, supportPaise, modeOf,
+  checkoutSignatureOk, orderSignatureOk, webhookSignatureOk, statusFromEvent } from '../project/supabase/functions/vatavan/billing.ts';
 
 const hmac = (k, m) => createHmac('sha256', k).update(m).digest('hex');
 
 import * as wizardPlans from '../wizard/src/plans.js';
-import { LIMITS } from '../web/src/lib/plans.ts';
+import * as webPlans from '../web/src/lib/plans.ts';
 
-test('four sizes: Small ₹2,990, Medium ₹4,990, Large ₹7,990, Clan ₹14,990 a year; monthly a tenth', () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(SIZES).map(([z, v]) => [z, v.people])), { small: 20, medium: 75, large: 125, clan: 200 });
-  assert.equal(planInfo('small_yearly').amount, 299_000);
-  assert.equal(planInfo('medium_yearly').amount, 499_000);
-  assert.equal(planInfo('large_yearly').amount, 799_000);
-  assert.equal(planInfo('clan_yearly').amount, 1_499_000);
-  for (const z of Object.keys(SIZES)) assert.equal(SIZES[z].yearly, SIZES[z].monthly * 10, `${z}: yearly = 10 months`);
-  assert.equal(planInfo('medium_monthly').label, 'Medium, ₹499 a month');
-  assert.equal(planInfo('clan_yearly').total, 10);
-  assert.ok(isPlan('clan_monthly') && !isPlan('yearly') && !isPlan('huge_yearly') && !isPlan('small_weekly'));
-  assert.equal(sizeOf('yearly'), 'clan', 'old plans were ₹14,990, now Clan');
-  assert.equal(periodOf('medium_monthly'), 'monthly');
-  assert.equal(FOUNDING_PLACES, 25);
+test('plans: Free 2 GB, Family ₹999 a year and Lifetime ₹9,999 once with 10 GB; ₹399 a year per extra 10 GB', () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, [v.gb, v.amount]])), { free: [2, 0], family: [10, 99_900], lifetime: [10, 999_900] });
+  assert.deepEqual(STORAGE_PACK, { gb: 10, amount: 39_900, max: 20 });
+  assert.ok(isPlan('lifetime') && !isPlan('clan_yearly') && !isPlan(''));
+  assert.equal(recurringInfo('family_yearly', 99_900).label, 'Family, ₹999 a year');
+  assert.equal(recurringInfo('storage_yearly', 39_900).period, 'yearly');
   assert.equal(modeOf('rzp_live_abc'), 'live');
   assert.equal(modeOf('rzp_test_abc'), 'test');
 });
 
-test('vatavan.com and the family sites use the same sizes and prices as the backend', () => {
+test('profit: every paid price keeps at least 30% over what a family costs us (docs/SHARED-DB.md)', () => {
+  // ₹/year per family on the shared platform at 1,000 families: database share, Worker, email and R2 for the plan's space
+  const cost = (gb) => 60 + 0.015 * 83 * 12 * gb;   // ~₹60 common share + R2 at $0.015 per GB-month
+  const fee = (paise) => paise / 100 * (1 - 0.0236);   // Razorpay 2% + GST on the fee
+  assert.ok(fee(PLANS.family.amount) >= cost(10) * 1.3, 'Family');
+  assert.ok(fee(discounted(PLANS.family.amount, 25)) >= cost(10) * 1.3, 'Family with a 25% voucher');
+  assert.ok(fee(discounted(PLANS.lifetime.amount, 25)) >= cost(10) * 1.3 * 10, 'Lifetime with a voucher still covers 10 years');
+  assert.ok(fee(STORAGE_PACK.amount) >= (cost(10) - 60) * 1.3, 'each extra 10 GB');
+});
+
+test('vouchers, support amounts and photo space', () => {
+  assert.equal(discounted(99_900, 25), 74_900, 'rounded down to the rupee');
+  assert.equal(discounted(999_900, 25), 749_900);
+  assert.equal(discounted(99_900, 0), 99_900);
+  assert.equal(discounted(99_900, 150), 0);
+  assert.equal(voucherCode(' diwali-25 '), 'DIWALI25');
+  assert.ok(voucherShape('DIWALI25') && !voucherShape('A1') && !voucherShape('BAD CODE'));
+  assert.equal(supportPaise('499'), 49_900);
+  assert.equal(supportPaise(50), null, 'below ₹99');
+  assert.equal(supportPaise(60_000), null, 'above ₹50,000');
+  assert.equal(supportPaise('abc'), null);
+  assert.equal(SUPPORT.min, 9_900);
+  assert.equal(quotaGb('free', 5), 2, 'extra space only with a paid plan');
+  assert.equal(quotaGb('family', 2), 30);
+  assert.equal(quotaGb('lifetime', 99), 10 + 20 * 10, 'at most 20 packs');
+});
+
+test('a family’s plan comes from its payments', () => {
+  assert.deepEqual(planFrom([], false), { plan: 'free', packs: 0 });
+  assert.deepEqual(planFrom([{ plan: 'family_yearly', status: 'active' }], false), { plan: 'family', packs: 0 });
+  assert.deepEqual(planFrom([{ plan: 'family_yearly', status: 'cancelling' }, { plan: 'storage_yearly', status: 'active', quantity: 2 }], false), { plan: 'family', packs: 2 });
+  assert.deepEqual(planFrom([{ plan: 'family_yearly', status: 'ended' }, { plan: 'storage_yearly', status: 'active', quantity: 2 }], false), { plan: 'free', packs: 0 }, 'a lapsed Family goes back to Free');
+  assert.deepEqual(planFrom([{ plan: 'family_yearly', status: 'created' }], false).plan, 'free', 'not paid yet');
+  assert.deepEqual(planFrom([{ plan: 'storage_yearly', status: 'active' }], true), { plan: 'lifetime', packs: 1 });
+});
+
+test('vatavan.com and the family sites use the same plans as the backend', () => {
   const rupees = (p) => '₹' + (p / 100).toLocaleString('en-IN');
-  assert.deepEqual(wizardPlans.ORDER, Object.keys(SIZES));
-  for (const z of Object.keys(SIZES)) {
-    assert.equal(wizardPlans.SIZES[z].people, SIZES[z].people);
-    assert.equal(LIMITS[z], SIZES[z].people);
-    assert.equal(wizardPlans.SIZES[z].yearly, rupees(SIZES[z].yearly));
-    assert.equal(wizardPlans.SIZES[z].monthly, rupees(SIZES[z].monthly));
+  assert.deepEqual(wizardPlans.ORDER, Object.keys(PLANS));
+  for (const k of Object.keys(PLANS)) {
+    assert.equal(wizardPlans.PLANS[k].gb, PLANS[k].gb);
+    assert.equal(wizardPlans.PLANS[k].price, rupees(PLANS[k].amount));
+    assert.equal(webPlans.PLAN_GB[k], PLANS[k].gb);
   }
-  assert.equal(wizardPlans.FOUNDING_PLACES, FOUNDING_PLACES);
-  assert.equal(wizardPlans.suggestedSize('small', '200-plus'), 'small', 'the family site’s count wins');
-  assert.equal(wizardPlans.suggestedSize(undefined, 'large'), 'large', 'else the size given at sign-up');
-  assert.equal(wizardPlans.suggestedSize(undefined, 'bigger'), 'clan');
-  assert.equal(wizardPlans.suggestedSize(undefined, '50-200'), 'large', 'older sign-ups still map');
-  assert.deepEqual(wizardPlans.SIZE_CHOICES.map((c) => c[1]), ['Up to 20', '21 to 75', '76 to 125', '126 to 200', 'Over 200'], 'sign-up choices follow the plans');
-  assert.equal(wizardPlans.suggestedSize('huge', ''), 'medium');
-  assert.equal(wizardPlans.planName('yearly'), 'Clan yearly');
-  assert.equal(wizardPlans.planPrice('small_monthly'), '₹299 a month');
+  assert.equal(wizardPlans.STORAGE_PACK.price, rupees(STORAGE_PACK.amount));
+  assert.equal(wizardPlans.STORAGE_PACK.gb, STORAGE_PACK.gb);
+  assert.equal(wizardPlans.SUPPORT.min * 100, SUPPORT.min);
+  assert.equal(wizardPlans.SUPPORT.max * 100, SUPPORT.max);
+  assert.equal(wizardPlans.quotaGb('family', 1), quotaGb('family', 1));
+  assert.deepEqual(wizardPlans.SIZE_CHOICES.map((c) => c[1]), ['Up to 20', '21 to 75', '76 to 125', '126 to 200', 'Over 200']);
 });
 
 test('Checkout answers are accepted only with the right signature', async () => {
@@ -63,11 +89,12 @@ test('webhooks are accepted only when Razorpay signed the exact body', async () 
   assert.equal(await webhookSignatureOk(body, hmac('hook', body), ''), false, 'no secret set');
 });
 
-test('charging starts when the trial ends, or now if it already has', () => {
-  const now = Date.parse('2026-12-03T10:00:00Z');
-  assert.equal(startAt('2026-12-10T10:00:00Z', now), Date.parse('2026-12-10T10:00:00Z') / 1000);
-  assert.equal(startAt('2026-12-01T10:00:00Z', now), undefined);
-  assert.equal(startAt(null, now), undefined);
+test('one-time payments (Lifetime, support) are accepted only with the right signature', async () => {
+  const secret = 'made-up-key-secret';
+  const sig = hmac(secret, 'order_1|pay_1');
+  assert.equal(await orderSignatureOk('order_1', 'pay_1', sig, secret), true);
+  assert.equal(await orderSignatureOk('order_2', 'pay_1', sig, secret), false, 'another order');
+  assert.equal(await orderSignatureOk('order_1', 'pay_1', sig, ''), false, 'no key');
 });
 
 test('webhooks become plain statuses', () => {

@@ -5,7 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { emailHtml, emailText, type Email } from './email.ts';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
-import { planInfo, isPlan, modeOf, checkoutSignatureOk, webhookSignatureOk, startAt, statusFromEvent, FOUNDING_PLACES, type PlanId } from './billing.ts';
+import { PLANS, STORAGE_PACK, discounted, quotaGb, planFrom, recurringInfo, voucherCode, voucherShape, supportPaise, modeOf, checkoutSignatureOk, orderSignatureOk, webhookSignatureOk, statusFromEvent, type Plan } from './billing.ts';
 
 // localhost only when the function is run for development (DEV_ORIGINS=1), never in production
 const ORIGINS = ['https://vatavan.com', 'https://www.vatavan.com', ...(Deno.env.get('DEV_ORIGINS') ? ['http://localhost:4179', 'http://localhost:5173'] : [])];
@@ -157,22 +157,45 @@ async function rzp(method: string, path: string, body?: unknown) {
   if (!r.ok) throw new Error('Razorpay: ' + (j?.error?.description || r.status));
   return j;
 }
-/** Razorpay's plan id for this key mode and amount; made the first time it's needed. */
-async function planId(plan: PlanId) {
-  const mode = modeOf(RZP.id), p = planInfo(plan);
-  const { data } = await db.from('billing_plans').select('provider_plan_id').eq('mode', mode).eq('plan', plan).eq('amount', p.amount).maybeSingle();
+/** Razorpay's plan id for this key mode, kind and amount; made the first time it's needed (a voucher price is its own plan). */
+async function planId(kind: 'family_yearly' | 'storage_yearly', amount: number) {
+  const mode = modeOf(RZP.id), p = recurringInfo(kind, amount);
+  const { data } = await db.from('billing_plans').select('provider_plan_id').eq('mode', mode).eq('plan', kind).eq('amount', amount).maybeSingle();
   if (data) return data.provider_plan_id as string;
-  const made = await rzp('POST', '/plans', { period: p.period, interval: 1, item: { name: p.name, amount: p.amount, currency: 'INR' } });
-  await db.from('billing_plans').insert({ mode, plan, amount: p.amount, provider_plan_id: made.id });
+  const made = await rzp('POST', '/plans', { period: p.period, interval: 1, item: { name: p.name, amount, currency: 'INR' } });
+  await db.from('billing_plans').insert({ mode, plan: kind, amount, provider_plan_id: made.id });
   return made.id as string;
 }
-/** The family this browser asked for (by its sign-up token), with the sign-up's name and email. */
-async function familyOf(token: unknown) {
+/** The family this browser asked for (by its sign-up token; `slug` picks one when the account has several). */
+async function familyOf(token: unknown, slug?: unknown) {
   if (!uuid(token)) return null;
-  const { data: f } = await db.from('families').select('id, slug, family_name, status').eq('signup_id', token).not('status', 'in', '(cancelled,deleted)').order('created_at', { ascending: false }).limit(1).maybeSingle();
+  let q = db.from('families').select('id, slug, family_name, status, shared').eq('signup_id', token).not('status', 'in', '(cancelled,deleted)');
+  if (typeof slug === 'string' && slug) q = q.eq('slug', slug.toLowerCase().slice(0, 40));
+  const { data: f } = await q.order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (!f) return null;
   const { data: su } = await db.from('signups').select('name, email').eq('id', token).maybeSingle();
   return { ...f, name: su?.name || '', email: su?.email || '' };
+}
+/** a shared family's plan and photo space, worked out again from its payments and written to the shared database */
+async function syncPlan(familyId: string) {
+  const { data: f } = await db.from('families').select('slug, shared').eq('id', familyId).maybeSingle();
+  if (!f?.shared || !SHARED.url || !SHARED.key) return null;
+  const [{ data: subs }, { data: life }] = await Promise.all([
+    db.from('subscriptions').select('plan, status, quantity').eq('family_id', familyId).eq('provider', 'razorpay'),
+    db.from('payments').select('id').eq('family_id', familyId).eq('kind', 'lifetime').eq('status', 'paid').limit(1)]);
+  const { plan, packs } = planFrom((subs || []) as { plan: string; status: string }[], !!life?.length);
+  const r = await fetch(`${SHARED.url}/rest/v1/rpc/family_set_plan`, { method: 'POST', headers: { apikey: SHARED.key, ...(SHARED.key.startsWith('sb_') ? {} : { Authorization: `Bearer ${SHARED.key}` }), 'content-type': 'application/json' },
+    body: JSON.stringify({ p_slug: f.slug, p_plan: plan, p_quota_gb: quotaGb(plan, packs) }), signal: AbortSignal.timeout(10_000) });
+  if (!r.ok) console.error('plan sync', f.slug, r.status);
+  return { plan, packs, gb: quotaGb(plan, packs) };
+}
+/** Lifetime replaces Family: stop the yearly subscription (nothing more is charged) */
+async function endFamilySub(familyId: string) {
+  const { data: subs } = await db.from('subscriptions').select('id, provider_subscription_id').eq('family_id', familyId).eq('provider', 'razorpay').eq('plan', 'family_yearly').in('status', ['active', 'cancelling', 'past_due', 'created']);
+  for (const x of subs || []) {
+    await rzp('POST', `/subscriptions/${x.provider_subscription_id}/cancel`, { cancel_at_cycle_end: 0 }).catch((e) => console.error('cancel', String(e)));
+    await db.from('subscriptions').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', x.id);
+  }
 }
 const bearerOf = (req: Request) => (req.headers.get('authorization') || '').replace(/^Bearer /, '');
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v);
@@ -202,6 +225,14 @@ Deno.serve(async (req) => {
     if (!RZP.hook || !(await webhookSignatureOk(raw, req.headers.get('x-razorpay-signature') || '', RZP.hook))) return reply({ error: 'Not allowed' }, 401);
     let ev: { event?: string; payload?: { subscription?: { entity?: Record<string, unknown> } } } = {};
     try { ev = JSON.parse(raw); } catch { return reply({ error: 'Send JSON.' }, 400); }
+    const order = (ev.payload as { order?: { entity?: { id?: string; status?: string } } } | undefined)?.order?.entity;
+    if (ev.event === 'order.paid' && order?.id) {
+      const { error: seen } = await db.from('billing_events').insert({ id: (req.headers.get('x-razorpay-event-id') || `order.paid:${order.id}`).slice(0, 200), event: 'order.paid', provider_subscription_id: null });
+      if (seen?.code === '23505') return reply({ ok: true, duplicate: true });
+      const { data: p } = await db.from('payments').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('provider_order_id', order.id).eq('status', 'created').select('family_id, kind');
+      if (p?.[0]?.family_id && p[0].kind === 'lifetime') { await endFamilySub(p[0].family_id); await syncPlan(p[0].family_id); }
+      return reply({ ok: true });
+    }
     const ent = (ev.payload?.subscription?.entity || {}) as { id?: string; status?: string; current_end?: number };
     const eventId = req.headers.get('x-razorpay-event-id') || `${ev.event}:${ent.id}:${ent.current_end || ''}:${ent.status || ''}`;
     const { error: seen } = await db.from('billing_events').insert({ id: eventId.slice(0, 200), event: String(ev.event || '').slice(0, 60), provider_subscription_id: ent.id || null });
@@ -211,7 +242,8 @@ Deno.serve(async (req) => {
       const patch: Record<string, unknown> = { status: change.status, updated_at: new Date().toISOString() };
       if (change.current_period_end !== undefined && change.current_period_end !== null) patch.current_period_end = change.current_period_end;
       // a cancellation asked for at the end of the paid period stays "cancelling" until Razorpay says it has ended
-      await db.from('subscriptions').update(patch).eq('provider_subscription_id', ent.id);
+      const { data: row } = await db.from('subscriptions').update(patch).eq('provider_subscription_id', ent.id).select('family_id');
+      if (row?.[0]?.family_id) await syncPlan(row[0].family_id);
     }
     return reply({ ok: true });
   }
@@ -409,7 +441,8 @@ Deno.serve(async (req) => {
           return reply({ error: /taken/.test(msg) ? 'Another family has just taken that address. Please choose another.' : 'We couldn’t make your family’s website just now. Please try again in a minute.' }, /taken/.test(msg) ? 409 : 502);
         }
         const now = new Date().toISOString();
-        await db.from('families').update({ shared: true, status: 'ready', ready_at: now, started_at: now, updated_at: now }).eq('id', fam.id);
+        const { error: up } = await db.from('families').update({ shared: true, status: 'ready', ready_at: now, site_url: `https://${slug}.vatavan.com`, updated_at: now }).eq('id', fam.id);
+        if (up) throw up;
         await db.from('provision_events').insert({ family_id: fam.id, status: 'ready', message: 'made on the shared platform' });
         return reply({ ok: true, next: 'ready' });
       }
@@ -426,51 +459,95 @@ Deno.serve(async (req) => {
       return reply(data || { status: null });
     }
 
-    if (path === '/billing/subscribe') {
-      // choose a plan: makes a Razorpay subscription that starts charging when the trial ends; Checkout opens in the browser
+    if (path === '/billing/voucher') {
+      // what a voucher takes off Family or Lifetime, before paying
+      if (limited('v' + ip, 20)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
+      const code = voucherCode(b.code), plan = b.plan === 'lifetime' ? 'lifetime' : 'family';
+      const pct = voucherShape(code) ? (await db.rpc('voucher_peek', { p_code: code, p_plan: plan })).data as number | null : null;
+      if (!pct) return reply({ ok: false, message: 'That voucher isn’t valid for this plan. Check the letters, or write to hello@vatavan.com.' });
+      return reply({ ok: true, percent: pct, amount: discounted(PLANS[plan].amount, pct) });
+    }
+
+    if (path === '/billing/subscribe' || path === '/billing/order') {
+      // Family or extra space (a yearly Razorpay subscription), Lifetime or support (a one-time order); Checkout opens in the browser
       if (limited('b' + ip, 10)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
-      if (!RZP.id || !RZP.secret) return reply({ ready: false, message: 'Payments open in a few days. Your website keeps working, and we’ll email you before your trial ends.' });
-      const plan = b.plan;
-      if (!isPlan(plan)) return reply({ error: 'Choose a plan: Small, Medium, Large or Clan, yearly or monthly.' }, 400);
-      const fam = await familyOf(b.token);
+      if (!RZP.id || !RZP.secret) return reply({ ready: false, message: 'Payments open in a few days. Your website keeps working on the Free plan until then.' });
+      const fam = await familyOf(b.token, b.slug);
       if (!fam) return reply({ error: 'We couldn’t find your family’s website from this computer. Sign in on vatavan.com with the email you signed up with.' }, 400);
-      const { data: subs } = await db.from('subscriptions').select('id, plan, status, provider, provider_subscription_id, trial_ends_at, created_at').eq('family_id', fam.id).order('created_at', { ascending: false });
-      if ((subs || []).some((x) => x.provider === 'razorpay' && ['active', 'cancelling', 'past_due'].includes(x.status))) return reply({ already: true });
-      // founding prices are for the first families only (each still has its own database)
-      const { data: paid } = await db.from('subscriptions').select('family_id').eq('provider', 'razorpay').in('status', ['active', 'cancelling', 'past_due']);
-      if (new Set((paid || []).map((x) => x.family_id)).size >= FOUNDING_PLACES)
-        return reply({ full: true, message: `All ${FOUNDING_PLACES} founding places are taken. Write to hello@vatavan.com and we’ll keep your website open while we open more.` });
-      const trialEnds = (subs || []).map((x) => x.trial_ends_at).filter(Boolean).sort()[0] || null;
-      const open = (subs || []).find((x) => x.provider === 'razorpay' && x.status === 'created' && x.plan === plan && Date.now() - new Date(x.created_at).getTime() < 86_400_000);
-      let subId = open?.provider_subscription_id as string | undefined;
-      if (!subId) {
-        const st = startAt(trialEnds);
-        const made = await rzp('POST', '/subscriptions', { plan_id: await planId(plan), total_count: planInfo(plan).total, quantity: 1, customer_notify: 1,
-          ...(st ? { start_at: st } : {}), notes: { family: fam.slug } });
-        subId = made.id;
-        await db.from('subscriptions').insert({ family_id: fam.id, provider: 'razorpay', provider_subscription_id: subId, plan, status: 'created', trial_ends_at: trialEnds });
+      if (!fam.shared) return reply({ error: 'Your website moves to the new plans soon. There’s nothing to pay until then.' }, 409);
+      const { data: subs } = await db.from('subscriptions').select('id, plan, status, quantity, provider_subscription_id').eq('family_id', fam.id).eq('provider', 'razorpay');
+      const { data: life } = await db.from('payments').select('id').eq('family_id', fam.id).eq('kind', 'lifetime').eq('status', 'paid').limit(1);
+      const now = planFrom((subs || []) as { plan: string; status: string }[], !!life?.length);
+      const live = (x: { status: string }) => ['active', 'cancelling', 'past_due'].includes(x.status);
+      const what = String(b.plan || b.kind || '');
+      const base = { ready: true, key_id: RZP.id, name: fam.name, email: fam.email, family_name: fam.family_name };
+      // a voucher (Family or Lifetime only), used up when the payment is set up
+      const code = voucherCode(b.voucher);
+      let pct = 0;
+      if (code && (what === 'family' || what === 'lifetime')) {
+        pct = voucherShape(code) ? ((await db.rpc('voucher_peek', { p_code: code, p_plan: what })).data as number | null) || 0 : 0;
+        if (!pct) return reply({ error: 'That voucher isn’t valid for this plan.' }, 400);
       }
-      return reply({ ready: true, key_id: RZP.id, subscription_id: subId, name: fam.name, email: fam.email, family_name: fam.family_name, label: planInfo(plan).label, starts_at: trialEnds });
+      const take = async () => { if (code && pct) await db.rpc('voucher_take', { p_code: code, p_plan: what }); };
+      if (path === '/billing/subscribe' && what === 'family') {
+        if (now.plan !== 'free') return reply({ already: true, message: `You’re already on ${PLANS[now.plan].name}.` });
+        const amount = discounted(PLANS.family.amount, pct);
+        const made = await rzp('POST', '/subscriptions', { plan_id: await planId('family_yearly', amount), total_count: recurringInfo('family_yearly', amount).total, quantity: 1, customer_notify: 1, notes: { family: fam.slug } });
+        await db.from('subscriptions').insert({ family_id: fam.id, provider: 'razorpay', provider_subscription_id: made.id, plan: 'family_yearly', status: 'created', amount, voucher: code && pct ? code : null });
+        await take();
+        return reply({ ...base, subscription_id: made.id, label: recurringInfo('family_yearly', amount).label });
+      }
+      if (path === '/billing/subscribe' && what === 'storage') {
+        if (now.plan === 'free') return reply({ error: 'Extra photo space comes with Family or Lifetime. Choose one of those first.' }, 400);
+        const packs = Math.round(Number(b.packs) || 1);
+        if (!(packs >= 1 && packs <= STORAGE_PACK.max)) return reply({ error: `Choose between 1 and ${STORAGE_PACK.max} packs of ${STORAGE_PACK.gb} GB.` }, 400);
+        if ((subs || []).some((x) => x.plan === 'storage_yearly' && live(x))) return reply({ error: 'You already have extra space. To change how much, cancel it and choose again, or write to hello@vatavan.com.' }, 409);
+        const made = await rzp('POST', '/subscriptions', { plan_id: await planId('storage_yearly', STORAGE_PACK.amount), total_count: 30, quantity: packs, customer_notify: 1, notes: { family: fam.slug } });
+        await db.from('subscriptions').insert({ family_id: fam.id, provider: 'razorpay', provider_subscription_id: made.id, plan: 'storage_yearly', status: 'created', quantity: packs, amount: STORAGE_PACK.amount * packs });
+        return reply({ ...base, subscription_id: made.id, label: `${packs * STORAGE_PACK.gb} GB more, ₹${(STORAGE_PACK.amount * packs / 100).toLocaleString('en-IN')} a year` });
+      }
+      if (path === '/billing/order' && (what === 'lifetime' || what === 'support')) {
+        if (what === 'lifetime' && now.plan === 'lifetime') return reply({ already: true, message: 'You already have Lifetime.' });
+        const amount = what === 'lifetime' ? discounted(PLANS.lifetime.amount, pct) : supportPaise(b.amount);
+        if (!amount) return reply({ error: 'Choose an amount between ₹99 and ₹50,000.' }, 400);
+        const made = await rzp('POST', '/orders', { amount, currency: 'INR', receipt: `${what}-${fam.slug}`.slice(0, 40), notes: { family: fam.slug, kind: what } });
+        await db.from('payments').insert({ family_id: fam.id, kind: what, provider_order_id: made.id, amount, voucher: code && pct ? code : null });
+        await take();
+        return reply({ ...base, order_id: made.id, amount, label: what === 'lifetime' ? `Lifetime, ₹${(amount / 100).toLocaleString('en-IN')} once` : `Support Vatavan, ₹${(amount / 100).toLocaleString('en-IN')}` });
+      }
+      return reply({ error: 'Choose Family, Lifetime, extra space or support.' }, 400);
     }
 
     if (path === '/billing/confirm') {
-      // Checkout's signed answer once the family has set up the payment (the webhook confirms it too)
-      const fam = await familyOf(b.token);
-      const subId = text(b.razorpay_subscription_id, 60), payId = text(b.razorpay_payment_id, 60);
-      if (!fam || !RZP.secret || !(await checkoutSignatureOk(payId, subId, text(b.razorpay_signature, 200), RZP.secret))) return reply({ error: 'We couldn’t confirm that payment. If money left your account, write to hello@vatavan.com and we’ll sort it out.' }, 400);
+      // Checkout's signed answer once the family has paid or set up the payment (the webhook confirms it too)
+      const fam = await familyOf(b.token, b.slug);
+      const payId = text(b.razorpay_payment_id, 60), sig = text(b.razorpay_signature, 200);
+      const sorry = 'We couldn’t confirm that payment. If money left your account, write to hello@vatavan.com and we’ll sort it out.';
+      if (!fam || !RZP.secret) return reply({ error: sorry }, 400);
+      if (b.razorpay_order_id) {
+        const orderId = text(b.razorpay_order_id, 60);
+        if (!(await orderSignatureOk(orderId, payId, sig, RZP.secret))) return reply({ error: sorry }, 400);
+        const { data: p } = await db.from('payments').update({ status: 'paid', provider_payment_id: payId, paid_at: new Date().toISOString() })
+          .eq('provider_order_id', orderId).eq('family_id', fam.id).eq('status', 'created').select('kind');
+        if (p?.[0]?.kind === 'lifetime') await endFamilySub(fam.id);
+        return reply({ ok: !!p?.length, plan: await syncPlan(fam.id) });
+      }
+      const subId = text(b.razorpay_subscription_id, 60);
+      if (!(await checkoutSignatureOk(payId, subId, sig, RZP.secret))) return reply({ error: sorry }, 400);
       const { data } = await db.from('subscriptions').update({ status: 'active', updated_at: new Date().toISOString() }).eq('provider_subscription_id', subId).eq('family_id', fam.id).in('status', ['created', 'past_due']).select('id');
-      return reply({ ok: !!data?.length });
+      return reply({ ok: !!data?.length, plan: await syncPlan(fam.id) });
     }
 
     if (path === '/billing/cancel') {
-      // stop renewing: the site keeps working until the end of what's paid for
-      const fam = await familyOf(b.token);
+      // stop renewing Family or extra space: it keeps working until the end of what's paid for, then Family goes back to Free
+      const fam = await familyOf(b.token, b.slug);
       if (!fam || !RZP.id) return reply({ error: 'We couldn’t find a plan to cancel from this computer.' }, 400);
-      const { data: s } = await db.from('subscriptions').select('id, provider_subscription_id, current_period_end').eq('family_id', fam.id).eq('provider', 'razorpay').in('status', ['active', 'past_due']).order('created_at', { ascending: false }).limit(1).maybeSingle();
-      if (!s) return reply({ error: 'There’s no plan to cancel.' }, 400);
+      const kind = b.which === 'storage' ? 'storage_yearly' : 'family_yearly';
+      const { data: s } = await db.from('subscriptions').select('id, provider_subscription_id, current_period_end').eq('family_id', fam.id).eq('provider', 'razorpay').eq('plan', kind).in('status', ['active', 'past_due']).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (!s) return reply({ error: 'There’s nothing to cancel.' }, 400);
       await rzp('POST', `/subscriptions/${s.provider_subscription_id}/cancel`, { cancel_at_cycle_end: s.current_period_end ? 1 : 0 });
       await db.from('subscriptions').update({ status: s.current_period_end ? 'cancelling' : 'cancelled', updated_at: new Date().toISOString() }).eq('id', s.id);
-      return reply({ ok: true });
+      return reply({ ok: true, plan: await syncPlan(fam.id) });
     }
 
     if (path === '/family/standing') {
@@ -623,6 +700,13 @@ Deno.serve(async (req) => {
       }
       if (path === '/closing/done') {
         if (!a.closed_mail_at) return reply({ error: 'The records haven’t been sent yet' }, 409);
+        if (a.shared) {
+          // the shared platform: remove the family's rows and its logins there (its photo folder is emptied by the shared Worker)
+          if (!SHARED.url || !SHARED.key) return reply({ error: 'The shared platform isn’t connected' }, 503);
+          const r = await fetch(`${SHARED.url}/rest/v1/rpc/close_family`, { method: 'POST', headers: { apikey: SHARED.key, ...(SHARED.key.startsWith('sb_') ? {} : { Authorization: `Bearer ${SHARED.key}` }), 'content-type': 'application/json' },
+            body: JSON.stringify({ p_slug: a.slug }), signal: AbortSignal.timeout(60_000) });
+          if (!r.ok) return reply({ error: `the shared platform answered ${r.status}` }, 502);
+        }
         await db.from('families').update({ status: 'deleted', deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', a.id);
         await db.from('provision_events').insert({ family_id: a.id, status: 'ready', message: 'closed: records sent to the admin, site deleted' });
         return reply({ ok: true });

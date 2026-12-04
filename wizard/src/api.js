@@ -145,8 +145,11 @@ export async function familyStatus() {
 
 // ---- payments after the free trial (Razorpay; card, UPI and bank details go only to Razorpay) ----
 export const billing = {
-  /** { ready:false, message } until payments are switched on; else what Razorpay Checkout needs */
-  subscribe: (plan) => post('/billing/subscribe', { token: read()?.token, plan }, { timeout: 20000 }),
-  confirm: (r) => post('/billing/confirm', { token: read()?.token, razorpay_payment_id: r.razorpay_payment_id, razorpay_subscription_id: r.razorpay_subscription_id, razorpay_signature: r.razorpay_signature }),
-  cancel: () => post('/billing/cancel', { token: read()?.token }, { timeout: 20000 }),
+  /** { ready:false, message } until payments are switched on; else what Razorpay Checkout needs. `slug` picks the family. */
+  voucher: (code, plan) => post('/billing/voucher', { code, plan }),
+  subscribe: (plan, o = {}) => post('/billing/subscribe', { token: read()?.token, plan, ...o }, { timeout: 20000 }),
+  order: (kind, o = {}) => post('/billing/order', { token: read()?.token, kind, ...o }, { timeout: 20000 }),
+  confirm: (r, slug) => post('/billing/confirm', { token: read()?.token, slug, razorpay_payment_id: r.razorpay_payment_id, razorpay_subscription_id: r.razorpay_subscription_id,
+    razorpay_order_id: r.razorpay_order_id, razorpay_signature: r.razorpay_signature }),
+  cancel: (which, slug) => post('/billing/cancel', { token: read()?.token, which, slug }, { timeout: 20000 }),
 };
