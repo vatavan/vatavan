@@ -70,9 +70,11 @@ export function stageParts(v, step) {
 }
 
 // one line per step of the build, in setup.mjs's order (RUN_STEPS); plain words, never a provider's name
-export const LOG = ['Creating your private database', 'Writing tables and privacy rules', 'Making you the admin', 'Planting the family tree',
-  'Issuing secure keys', 'Reserving your web address', 'Generating notification keys', 'Configuring sign-in', 'Setting up family emails',
-  'Connecting sign-in with Google, Microsoft and Yahoo', 'Starting the secure gateway', 'Building the website', 'Putting it online and issuing its certificate'];
+export const LOG = ['Carving out a private vault, just for your family', 'Writing the house rules: only family gets in',
+  'Handing you the master key (you’re the admin)', 'Planting your banyan', 'Forging secret keys that never leave the vault',
+  'Claiming your own address on the internet', 'Teaching it to tap phones on the shoulder', 'Locking the front door: invitation only',
+  'Training the family postman', 'Asking Google, Microsoft and Yahoo to vouch for you', 'Posting a guard at the gate',
+  'Weaving your website, thread by thread', 'Switching on the padlock and opening the doors'];
 const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); const m = Math.floor(s / 60); return `${m < 60 ? String(m).padStart(2, '0') : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}`}:${String(s % 60).padStart(2, '0')}`; };
 
 const RING = 2 * Math.PI * 54;          // the ring's circumference (r = 54)
@@ -135,8 +137,8 @@ export function readyPage(go) {
       return h('li', { class: st }, h('span', { class: 'rp-tag' }, st === 'ok' ? '[ ok ]' : st === 'run' ? '[ .. ]' : st === 'wait' ? '[ !! ]' : '[    ]'),
         h('span', { class: 'rp-step' }, String(i + 1).padStart(2, '0')), h('span', { class: 'rp-text' }, text), st === 'run' ? h('span', { class: 'rp-caret' }) : null);
     });
-    if (state === 'queued') lines.unshift(h('li', { class: 'run' }, h('span', { class: 'rp-tag' }, '[ .. ]'), h('span', { class: 'rp-step' }, '00'), h('span', { class: 'rp-text' }, 'Waiting for a free builder'), h('span', { class: 'rp-caret' })));
-    if (state === 'complete') lines.push(h('li', { class: 'end' }, h('span', { class: 'rp-tag' }, '[ ✓  ]'), h('span', { class: 'rp-step' }, '>>'), h('span', { class: 'rp-text' }, `Build complete. ${site} is live.`)));
+    if (state === 'queued') lines.unshift(h('li', { class: 'run' }, h('span', { class: 'rp-tag' }, '[ .. ]'), h('span', { class: 'rp-step' }, '00'), h('span', { class: 'rp-text' }, 'Waiting for a free builder (they’re quick, promise)'), h('span', { class: 'rp-caret' })));
+    if (state === 'complete') lines.push(h('li', { class: 'end' }, h('span', { class: 'rp-tag' }, '[ ✓  ]'), h('span', { class: 'rp-step' }, '>>'), h('span', { class: 'rp-text' }, `All locked in. ${site} is live, and it’s all yours.`)));
     return h('div', { class: `rp-console ${state}` },
       h('div', { class: 'rp-bar' }, h('span', { class: 'rp-dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
         h('span', { class: 'rp-title' }, `build · ${site}`), h('span', { class: 'rp-state' }, state), time),
