@@ -444,10 +444,10 @@
 .ovs-plan .ovs-btn{white-space:nowrap;padding:0 16px}
 .ovs-plan-ring{display:none}
 .ovs-plan[data-featured] .ovs-plan-in{margin:0}
-/* the logo always sits on a soft cream pill, so it reads over the trees and the sky */
-.ovs-brand{background:rgba(255,253,248,.9);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);padding:8px 16px;border-radius:999px;box-shadow:0 1px 2px rgba(16,21,13,.08),0 6px 20px rgba(16,21,13,.08);pointer-events:auto}
+/* the logo sits in a subtle glass frame over the trees and the sky */
+.ovs-brand{background:linear-gradient(135deg,rgba(255,255,255,.34),rgba(255,255,255,.14));-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);border:1px solid rgba(255,255,255,.45);padding:8px 16px;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 24px -10px rgba(16,21,13,.25);pointer-events:auto}
 .ovs-brandlogo{height:38px}
-.ovs-root[data-scheme="dark"] .ovs-brand{background:rgba(25,21,16,.85)}
+.ovs-root[data-scheme="dark"] .ovs-brand{background:rgba(25,21,16,.35)}
 @media (max-width:640px){.ovs-brandlogo{height:32px}.ovs-brand{padding:6px 12px}}
 /* Vatavan: what the name means, one quiet line under the headline */
 .ovs-meaning{display:inline-block;margin:clamp(16px,2vw,24px) auto 0;padding:7px 16px;border-radius:999px;font-size:clamp(13.5px,1.05vw,15.5px);line-height:1.4;font-weight:400;letter-spacing:-.003em;color:#1f170f;background:rgba(255,253,248,.82);border:1px solid rgba(255,255,255,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 4px 18px rgba(0,0,0,.12)}
