@@ -1,6 +1,6 @@
 // The simple way: three things on one page, then Vatavan builds the family's site. No technical accounts.
 import { h } from './ui.js';
-import { me, checkAddress, startFamily, myFamily } from './api.js';
+import { me, checkAddress, startFamily, myFamily, sendCode, confirmCode } from './api.js';
 
 export const DOMAIN = 'vatavan.com';
 const PROMISES = [
@@ -47,7 +47,11 @@ export function startPage(go) {
     try {
       await startFamily({ slug: f.slug, family_name: f.family_name.trim(), declaration: f.ticks });
       go('ready');
-    } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'Build our family website'; }
+    } catch (x) {
+      btn.disabled = false; btn.textContent = 'Build our family website';
+      if (x.data?.verify) { askCode(); return; }
+      err.textContent = x.message;
+    }
   } },
     h('div', { class: 'stepblock' },
       h('h3', {}, h('span', { class: 'num' }, '1'), 'Your family’s name'),
@@ -71,13 +75,33 @@ export function startPage(go) {
     h('div', { class: 'row' }, btn),
     h('p', { class: 'muted' }, 'Free for 14 days, no card needed. We’ll remind you before the trial ends.'),
   );
+  // one-time email check before we build anything in this email's name: a 6-digit code
+  const codeBox = h('div', { class: 'card codebox', hidden: true });
+  function askCode() {
+    const say = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' }, 'Sending a code…');
+    const input = h('input', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, pattern: '[0-9]*', 'aria-label': '6-digit code', class: 'code-in' });
+    const ok = h('button', { class: 'btn', type: 'button', onclick: async () => {
+      ok.disabled = true;
+      try { await confirmCode(input.value); codeBox.hidden = true; form.requestSubmit(); }
+      catch (e) { say.textContent = e.message; say.className = 'hint bad'; ok.disabled = false; }
+    } }, 'Confirm');
+    const again = h('button', { class: 'link', type: 'button', onclick: () => send() }, 'Send a new code');
+    const send = async () => {
+      say.textContent = 'Sending a code…'; say.className = 'hint';
+      try { const r = await sendCode(); if (r.verified) { codeBox.hidden = true; form.requestSubmit(); return; } say.textContent = `We’ve emailed a 6-digit code to ${me()?.email || 'your email'}. It works for 15 minutes.`; }
+      catch (e) { say.textContent = e.message; say.className = 'hint bad'; }
+    };
+    codeBox.replaceChildren(h('h3', {}, 'Confirm your email.'), h('p', {}, 'One quick check before we build your website, so nobody can use your email address without you.'),
+      say, h('div', { class: 'row' }, input, ok), again);
+    codeBox.hidden = false; send(); setTimeout(() => input.focus(), 50);
+  }
   showPreview(); if (f.slug) check();
   return h('section', { class: 'start-page' },
     h('div', { class: 'split' },
       h('div', {},
         h('h1', { class: 'h2' }, `Let’s make your family’s website${who?.name ? ', ' + who.name.split(' ')[0] : ''}.`),
         h('p', { class: 'lead' }, 'Three quick things and we do the rest: the website, the database, emails, backups and updates. No technical accounts, nothing to install.'),
-        form),
+        form, codeBox),
       h('aside', { class: 'aside' },
         h('div', { class: 'card t-marigold' }, h('h3', {}, 'What happens next.'),
           h('ol', {}, h('li', {}, 'We build your family’s private website, usually within a day.'), h('li', {}, 'We email you the link. You sign in with Google or an email link: no passwords.'), h('li', {}, 'Add your family, or upload our Excel sheet, and invite relatives on WhatsApp.'))),

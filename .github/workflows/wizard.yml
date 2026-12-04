@@ -28,6 +28,16 @@ jobs:
         run: npm ci && npm run build
         env:
           VITE_VATAVAN_API: ${{ vars.VATAVAN_API_URL }}
+      # vatavan.com is served by Cloudflare Pages (project vatavan-site), which sends the security headers in public/_headers;
+      # GitHub Pages stays as a fallback copy
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "No Cloudflare token; skipping."; exit 0; fi
+          npx --yes wrangler@4 pages project create vatavan-site --production-branch main >/dev/null 2>&1 || true
+          npx --yes wrangler@4 pages deploy wizard/dist --project-name vatavan-site --branch main --commit-dirty=true
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with: { path: wizard/dist }

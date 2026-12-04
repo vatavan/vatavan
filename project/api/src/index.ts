@@ -6,7 +6,7 @@ interface Limiter { limit(o: { key: string }): Promise<{ success: boolean }> }
 // Cloudflare rate limits (wrangler.toml [[ratelimits]]), per visitor address and kept across all of Cloudflare's machines:
 // FORM_LIMIT for sign-ups, addresses, "build our website", sign-in starts and admin; READ_LIMIT for everything else.
 interface Env extends OAuthEnv { FUNCTION_URL?: string; FORM_LIMIT?: Limiter; READ_LIMIT?: Limiter }
-const FORMS = new Set(['/signup', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/address', '/family/start', '/billing/subscribe', '/billing/cancel']);
+const FORMS = new Set(['/signup', '/signup/code', '/signup/confirm', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/address', '/family/start', '/billing/subscribe', '/billing/cancel']);
 async function tooMany(env: Env, req: Request, path: string): Promise<boolean> {
   const ip = req.headers.get('cf-connecting-ip') || 'unknown';
   const form = FORMS.has(path) || path.endsWith('/start');
@@ -19,8 +19,13 @@ const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vata
 // every answer: no sniffing, no referrer, never cached, never framed, HTTPS only
 const SECURITY: Record<string, string> = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cache-control': 'no-store',
   'x-frame-options': 'DENY', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" };
-const ALLOWED = new Set(['https://vatavan.com', 'https://www.vatavan.com', 'http://localhost:4179', 'http://localhost:5173']);
-const PATHS = new Set(['/view', '/signup', '/step', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/address', '/family/start', '/family/status', '/family/standing', '/billing/subscribe', '/billing/confirm', '/billing/cancel']);   // Razorpay's webhook goes to the function directly; /provision/next and /progress are not public: the build job calls the function directly
+const ALLOWED = new Set(['https://vatavan.com', 'https://www.vatavan.com']);
+// proves to the function that a call came through here (it refuses public calls without it); derived from the shared SIGNUP_KEY
+async function helperKey(signupKey: string) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vatavan-helper:' + signupKey));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const PATHS = new Set(['/view', '/signup', '/signup/code', '/signup/confirm', '/step', '/forget', '/admin/claim', '/admin/stats', '/admin/requeue', '/address', '/family/start', '/family/status', '/family/standing', '/billing/subscribe', '/billing/confirm', '/billing/cancel']);   // Razorpay's webhook goes to the function directly; /provision/next and /progress are not public: the build job calls the function directly
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -45,12 +50,13 @@ export default {
     if (origin && !ALLOWED.has(origin)) return new Response('Not allowed', { status: 403, headers: SECURITY });
     if (req.method === 'POST' && await tooMany(env, req, url.pathname)) return slowDown();
     const body = req.method === 'POST' ? await req.text() : undefined;
-    if (body && body.length > 4000) return new Response('Too large', { status: 413 });
+    if (body && body.length > 4000) return new Response('Too large', { status: 413, headers: SECURITY });
     const headers = new Headers();
     for (const h of ['content-type', 'origin', 'access-control-request-method', 'access-control-request-headers']) {
       const v = req.headers.get(h); if (v) headers.set(h, v);
     }
     headers.set('x-forwarded-for', req.headers.get('cf-connecting-ip') || '');
+    if (env.SIGNUP_KEY) headers.set('x-vatavan-helper', await helperKey(env.SIGNUP_KEY));
     const res = await fetch((env.FUNCTION_URL || FUNCTION_URL) + url.pathname, { method: req.method, headers, body });
     const out = new Headers(res.headers);
     for (const [k, v] of Object.entries(SECURITY)) out.set(k, v);

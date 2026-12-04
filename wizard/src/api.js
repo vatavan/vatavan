@@ -1,13 +1,13 @@
 // The Vatavan project site's backend (project/ in the repository): sign-ups, setup progress, daily page counts.
 // Only what the person types into the sign-up form, step names and page names are ever sent. Never the family sheet.
-// Goes through the Cloudflare helper (project/api, because some Indian providers block supabase.co), and straight to
-// the Edge Function only if the helper can't be reached. VITE_VATAVAN_API overrides the helper's address.
+// Always goes through the Cloudflare helper (project/api, because some Indian providers block supabase.co); the function
+// itself refuses calls that don't come through it. VITE_VATAVAN_API overrides the helper's address.
 
 export const FUNCTION_URL = 'https://hpabuhhqdguxyfjwoxik.supabase.co/functions/v1/vatavan';
 export const HELPER_URL = 'https://api.vatavan.com';
 const OLD_HELPER = 'https://vatavan-api.always4vicky.workers.dev';   // the same Worker's workers.dev address, kept as a fallback
 export const API = (import.meta.env?.VITE_VATAVAN_API || HELPER_URL).replace(/\/$/, '');
-const ADDRESSES = [...new Set([API, OLD_HELPER, FUNCTION_URL])];
+const ADDRESSES = [...new Set([API, OLD_HELPER])];
 
 const KEY = 'vatavan-signup';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
@@ -57,6 +57,10 @@ export function signedIn(token, name) {
   const s = read() || {};
   write({ ...s, token, name: name || s.name || '', at: Date.now(), pending: undefined });
 }
+
+/** Email this sign-up a 6-digit code, then confirm it: needed once before a family website is built. */
+export const sendCode = () => post('/signup/code', { token: read()?.token });
+export const confirmCode = (code) => post('/signup/confirm', { token: read()?.token, code });
 
 /** Send a sign-up that couldn't be sent before (called on each page). */
 export async function retryPending() {

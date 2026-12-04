@@ -6,7 +6,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 import { planInfo, isPlan, modeOf, checkoutSignatureOk, webhookSignatureOk, startAt, statusFromEvent, FOUNDING_PLACES, type PlanId } from './billing.ts';
 
-const ORIGINS = ['https://vatavan.com', 'https://www.vatavan.com', 'http://localhost:4179', 'http://localhost:5173'];
+// localhost only when the function is run for development (DEV_ORIGINS=1), never in production
+const ORIGINS = ['https://vatavan.com', 'https://www.vatavan.com', ...(Deno.env.get('DEV_ORIGINS') ? ['http://localhost:4179', 'http://localhost:5173'] : [])];
 const STEPS = ['sheet_checked', 'settings_saved', 'seed_made', 'accounts_started', 'accounts_done', 'oneclick_chosen', 'byhand_chosen'];
 const PAGES = ['home', 'signup', 'start', 'ready', 'privacy', 'terms', 'notfound', 'sheet', 'settings', 'database', 'accounts'];
 const SIZES = ['small', 'medium', 'large', 'clan', 'bigger'];   // living people, one choice per plan (project 0013); older sign-ups kept under-50 / 50-200 / 200-plus
@@ -41,6 +42,44 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().repl
 async function sha256(s: string) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+// equal-length comparison of two secrets, by their fingerprints
+const same = async (a: string, b: string) => !!a && !!b && await sha256(a) === await sha256(b);
+// The public paths are reached only through our helper at api.vatavan.com, which adds this header (from the shared SIGNUP_KEY):
+// calling supabase.co directly can't skip the helper's Cloudflare rate limits, origin check or size cap.
+const helperKey = async () => Deno.env.get('SIGNUP_KEY') ? await sha256('vatavan-helper:' + Deno.env.get('SIGNUP_KEY')) : '';
+// the admin password: PBKDF2-SHA256, 210 000 rounds, its own salt; old plain fingerprints still work once and are upgraded
+const ROUNDS = 210_000;
+const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+async function pbkdf2(password: string, salt: string, rounds = ROUNDS) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: rounds }, k, 256));
+}
+async function hashPassword(password: string) {
+  const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+  return `pbkdf2$${ROUNDS}$${salt}$${await pbkdf2(password, salt)}`;
+}
+async function passwordOk(password: string) {
+  const { data: have } = await db.from('admin_key').select('id, hash').maybeSingle();
+  if (!have) return null;
+  const [kind, rounds, salt, want] = String(have.hash).split('$');
+  if (kind === 'pbkdf2') return await same(await pbkdf2(password, salt, Number(rounds)), want);
+  if (!(await same(await sha256('vatavan-admin:' + password), have.hash))) return false;
+  await db.from('admin_key').update({ hash: await hashPassword(password) }).eq('id', have.id);   // upgrade the old fingerprint
+  return true;
+}
+// a 6-digit code by email proves the sign-up's address before we build anything in its name (Resend, mail.vatavan.com)
+async function sendCode(email: string, name: string, code: string) {
+  const key = Deno.env.get('RESEND_KEY');
+  if (!key) throw new Error('no mail key');
+  const html = `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px;color:#2b1d14"><p>Hello ${name.replace(/[<>&"]/g, '')},</p>
+<p>Your Vatavan code is</p><p style="font-size:32px;letter-spacing:6px;font-weight:700;color:#b5451b">${code}</p>
+<p>Type it on vatavan.com to confirm your email. It works for 15 minutes. If you didn't ask for it, you can ignore this email.</p><p>Vatavan · hello@vatavan.com</p></div>`;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ from: Deno.env.get('MAIL_FROM') || 'Vatavan <hello@mail.vatavan.com>', to: [email], reply_to: 'hello@vatavan.com',
+      subject: `${code} is your Vatavan code`, html, text: `Your Vatavan code is ${code}. It works for 15 minutes. If you didn't ask for it, ignore this email.` }),
+    signal: AbortSignal.timeout(10_000) });
+  if (!r.ok) throw new Error('mail ' + r.status);
 }
 const DAILY_SITES = Number(Deno.env.get('DAILY_SITES') || 20);
 /** Start the build job now (GitHub workflow_dispatch), when a token for it is set; otherwise its 5-minute timer runs it. */
@@ -118,7 +157,12 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply({ error: 'Not found' }, 404);
   if (origin && !ORIGINS.includes(origin)) return reply({ error: 'Not allowed' }, 403);
   const path = new URL(req.url).pathname.replace(/^.*\/vatavan/, '') || '/';
-  const ip = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+  // Razorpay, the build job and the sign-in helper prove themselves in their own way; everything else must come through the helper
+  const OWN_PROOF = ['/billing/webhook', '/progress', '/provision/next', '/signup/verified'];
+  const viaHelper = await same(req.headers.get('x-vatavan-helper') || '', await helperKey());
+  if (!OWN_PROOF.includes(path) && !viaHelper) return reply({ error: 'Not found' }, 404);
+  // the visitor's address: set by the helper from Cloudflare's own header, so it can be trusted here
+  const ip = (viaHelper ? req.headers.get('x-forwarded-for') : req.headers.get('cf-connecting-ip'))?.split(',')[0].trim() || 'unknown';
   // Razorpay's webhooks: the raw body is what's signed, so read it before anything else
   if (path === '/billing/webhook') {
     const raw = await req.text();
@@ -182,11 +226,45 @@ Deno.serve(async (req) => {
       const email = text(b.email, 200).toLowerCase(), name = text(b.name, 120) || email.split('@')[0];
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return reply({ error: 'No email.' }, 400);
       const { data: have } = await db.from('signups').select('id').eq('email', email).maybeSingle();
-      if (have) return reply({ token: have.id, welcome: true });
+      if (have) {
+        await db.from('signups').update({ verified_at: new Date().toISOString() }).eq('id', have.id).is('verified_at', null);
+        return reply({ token: have.id, welcome: true });
+      }
       const { data, error } = await db.from('signups').insert({ name, email, family_name: text(b.family_name, 120) || null,
-        community: text(b.community, 40) || null, consent_text: CONSENT }).select('id').single();
+        community: text(b.community, 40) || null, consent_text: CONSENT, verified_at: new Date().toISOString() }).select('id').single();
       if (error) throw error;
       return reply({ token: data.id, welcome: false });
+    }
+
+    if (path === '/signup/code') {
+      // email this sign-up a 6-digit code (at most 3 an hour); nothing is said about whether an address exists
+      if (!uuid(b.token) || limited('c' + ip, 5)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
+      const { data: su } = await db.from('signups').select('id, name, email, verified_at, code_sent_at, code_count').eq('id', b.token).maybeSingle();
+      if (!su) return reply({ error: 'Please sign up again: we could not find your sign-up.' }, 400);
+      if (su.verified_at) return reply({ ok: true, verified: true });
+      const hourAgo = Date.now() - 3_600_000, recent = su.code_sent_at && Date.parse(su.code_sent_at) > hourAgo;
+      if (recent && (su.code_count || 0) >= 3) return reply({ error: 'We’ve sent 3 codes this hour. Please use the newest one, or try again in an hour.' }, 429);
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+      await db.from('signups').update({ code_hash: await sha256(`vatavan-code:${su.id}:${code}`), code_expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+        code_tries: 0, code_sent_at: recent ? su.code_sent_at : new Date().toISOString(), code_count: recent ? (su.code_count || 0) + 1 : 1 }).eq('id', su.id);
+      try { await sendCode(su.email, su.name, code); } catch (e) { console.error('code mail', e); return reply({ error: 'We couldn’t send the email just now. Please try again in a few minutes, or continue with Google, Microsoft or Yahoo.' }, 503); }
+      return reply({ ok: true, sent: true });
+    }
+
+    if (path === '/signup/confirm') {
+      if (!uuid(b.token) || limited('k' + ip, 10)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
+      const code = text(b.code, 10).replace(/\D/g, '');
+      const { data: su } = await db.from('signups').select('id, verified_at, code_hash, code_expires_at, code_tries').eq('id', b.token).maybeSingle();
+      if (!su) return reply({ error: 'Please sign up again: we could not find your sign-up.' }, 400);
+      if (su.verified_at) return reply({ ok: true });
+      if (!su.code_hash || !su.code_expires_at || Date.parse(su.code_expires_at) < Date.now() || (su.code_tries || 0) >= 5)
+        return reply({ error: 'That code has run out. Ask for a new one.' }, 400);
+      if (!(await same(await sha256(`vatavan-code:${su.id}:${code}`), su.code_hash))) {
+        await db.from('signups').update({ code_tries: (su.code_tries || 0) + 1 }).eq('id', su.id);
+        return reply({ error: 'That code isn’t right. Check the newest email from Vatavan.' }, 400);
+      }
+      await db.from('signups').update({ verified_at: new Date().toISOString(), code_hash: null, code_expires_at: null }).eq('id', su.id);
+      return reply({ ok: true });
     }
 
     if (path === '/step') {
@@ -221,8 +299,9 @@ Deno.serve(async (req) => {
       if (problem) return reply({ error: problem }, 400);
       const answers = (b.declaration && typeof b.declaration === 'object') ? b.declaration as Record<string, unknown> : {};
       if (!DECLARATION_KEYS.every((k) => answers[k] === true)) return reply({ error: 'Please tick every box to continue.' }, 400);
-      const { data: su } = await db.from('signups').select('id, email, family_name, community').eq('id', b.token).maybeSingle();
+      const { data: su } = await db.from('signups').select('id, email, family_name, community, verified_at').eq('id', b.token).maybeSingle();
       if (!su) return reply({ error: 'Please sign up again: we could not find your sign-up.' }, 400);
+      if (!su.verified_at) return reply({ error: 'Please confirm your email first.', verify: true }, 403);
       const familyName = text(b.family_name, 120) || su.family_name;
       if (!familyName) return reply({ error: 'Please write your family\'s name.' }, 400);
       const row = { signup_id: su.id, slug, family_name: familyName, community: su.community, admin_email: su.email,
@@ -253,7 +332,7 @@ Deno.serve(async (req) => {
       if (limited('b' + ip, 10)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
       if (!RZP.id || !RZP.secret) return reply({ ready: false, message: 'Payments open in a few days. Your website keeps working, and we’ll email you before your trial ends.' });
       const plan = b.plan;
-      if (!isPlan(plan)) return reply({ error: 'Choose a plan: Small, Medium or Large, yearly or monthly.' }, 400);
+      if (!isPlan(plan)) return reply({ error: 'Choose a plan: Small, Medium, Large or Clan, yearly or monthly.' }, 400);
       const fam = await familyOf(b.token);
       if (!fam) return reply({ error: 'We couldn’t find your family’s website from this computer. Sign in on vatavan.com with the email you signed up with.' }, 400);
       const { data: subs } = await db.from('subscriptions').select('id, plan, status, provider, provider_subscription_id, trial_ends_at, created_at').eq('family_id', fam.id).order('created_at', { ascending: false });
@@ -325,8 +404,7 @@ Deno.serve(async (req) => {
     if (path === '/admin/requeue') {
       const key = text(b.key, 200);
       if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
-      const { data: have } = await db.from('admin_key').select('hash').maybeSingle();
-      if (!have || have.hash !== await sha256('vatavan-admin:' + key)) return reply({ error: 'That password is not right.' }, 401);
+      if (!(await passwordOk(key))) return reply({ error: 'That password is not right.' }, 401);
       const { data } = await db.rpc('requeue_family', { p_slug: text(b.slug, 40) });
       if (data) await wakeBuilder();
       return reply({ ok: !!data });
@@ -341,16 +419,16 @@ Deno.serve(async (req) => {
       // only the owner can set it: a one-time setup code, kept only as a fingerprint and used up here
       const { data: used } = await db.from('admin_setup_code').delete().eq('hash', await sha256('vatavan-setup:' + text(b.code, 100))).select('hash');
       if (!used?.length) return reply({ error: 'That setup code is not right. Check it, or ask for a new one.' }, 403);
-      await db.from('admin_key').insert({ hash: await sha256('vatavan-admin:' + key) });
+      await db.from('admin_key').insert({ hash: await hashPassword(key) });
       return reply({ ok: true });
     }
 
     if (path === '/admin/stats') {
       const key = text(b.key, 200);
       if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
-      const { data: have } = await db.from('admin_key').select('hash').maybeSingle();
-      if (!have) return reply({ error: 'No admin password yet.', claim: true }, 401);
-      if (have.hash !== await sha256('vatavan-admin:' + key)) return reply({ error: 'That password is not right.' }, 401);
+      const ok = await passwordOk(key);
+      if (ok === null) return reply({ error: 'No admin password yet.', claim: true }, 401);
+      if (!ok) return reply({ error: 'That password is not right.' }, 401);
       const { data, error } = await db.rpc('stats');
       if (error) throw error;
       const { data: hosted } = await db.rpc('hosted_stats');
