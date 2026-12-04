@@ -15,7 +15,7 @@ select t.ok(not exists (
   select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef
     and pg_get_userbyid(p.proowner) <> 'family_owner'
     and p.proname not in ('current_family', 'accept_invitation', 'on_auth_user_created', 'note_first_signin', 'auth_user_guard',
-      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run')
+      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families')
 ), 'every security-definer function runs behind the wall (apart from the listed cross-family ones)');
 select t.ok(not (select rolbypassrls from pg_roles where rolname = 'family_owner'), 'the function owner does not bypass the wall');
 
@@ -126,5 +126,27 @@ select t.ok((select count(*) from welcome_emails where user_id = '00000000-0000-
   'and its welcome email is queued in that family');
 select t.eq((select count(*) from members where user_id = '00000000-0000-0000-0000-0000000000e2' and family_id <> :'f2'), 0,
   'and it joins no other family');
+
+-- ---------------------------------------------------------------- one account, many family trees
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select set_config('request.headers', :'h2', false);
+select t.ok((select array_agg(slug order by slug) from my_families()) = array['family', 'second'], 'a login in two families sees both in its family switcher');
+select t.ok((select slug from my_families() where current) = 'second', 'and knows which one it is in');
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select t.ok((select array_agg(slug) from my_families()) = array['second'], 'someone in one family sees only that one');
+reset role;
+set role anon;
+select t.refused($$select * from my_families()$$, 'signed-out visitors cannot list families');
+reset role;
+select t.as_user('');
+
+-- ---------------------------------------------------------------- replacing a login in one family keeps it in the other
+select t.ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000a'), 'the shared login exists');
+select set_config('request.headers', :'h2', false);
+delete from members where family_id = :'f2' and user_id = '00000000-0000-0000-0000-00000000000a';
+select private.drop_login_if_unused('00000000-0000-0000-0000-00000000000a');
+select t.ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000a'), 'leaving one family never deletes a login another family still has');
+select set_config('request.headers', '{}', false);
 
 \echo ALL TWO-FAMILY TESTS PASSED

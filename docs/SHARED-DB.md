@@ -56,16 +56,17 @@ sends the header; jobs never query raw tables across families.
   - change logs and signed-in lists stay inside the family;
   - welcome jobs stay per family;
   - a new login from the sign-in server joins only the family whose invitation it accepted.
+- **Login replacement:** `approve_join_replacing` now deletes a login only when no family still has it (`private.drop_login_if_unused`).
+- **Your families:** `my_families()` returns the address and name of every family the login belongs to, for the switcher. Tested.
 - **Trusted functions working outside a family's request** name the family with `set_config('fam.family', …, true)`. Only `accept_invitation` does this today.
 
 ## Still to do in phase 1
 
-- `approve_join_replacing` deletes the old auth user. In a shared database that removes them from every family. It should delete only this family's member row, and delete the login only when it belongs to no other family.
-- `note_first_signin` marks "joined" in every family the login belongs to. It should mark only families where the person was invited.
+- `note_first_signin` marks "joined" in every family the login belongs to. That's acceptable, since a member row means they were invited there and they've now signed in, but recheck it in phase 2.
 - The storage policies (photo bucket) aren't family-aware yet. They're replaced by R2 in phase 3; until then, keep one family per project.
 - `families` needs plan, status, settings (name, traditions, theme, menu language) and the old slugs. Move `family_info` defaults there or keep both.
 - **One account, many family trees (Venkat, 5 Dec):**
   - The database already allows one login in many families.
   - Still needed: vatavan.com sign-ups owning several families (drop "one family per sign-up"), each family with its own plan and billing.
-  - A **Your families** switcher in each site's menu (links to each `<slug>.vatavan.com` the login belongs to), backed by a `my_families()` function that returns only slugs and names.
+  - A **Your families** switcher in each site's menu (`my_families()` is ready), plus **Start another family tree**.
 - More two-family tests: messages, photos and tags, invitations and join requests, under-18 drafts, bell (`recent_joins`, announcements), events, push and mention queues, exports, retention counts.

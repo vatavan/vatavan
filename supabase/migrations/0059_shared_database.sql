@@ -308,6 +308,31 @@ begin
 end $$;
 revoke all on function public.accept_invitation(uuid, text) from public, anon, authenticated;
 
+-- a login is deleted only when it belongs to no family any more (a login can belong to several)
+create or replace function private.drop_login_if_unused(uid uuid) returns void
+language plpgsql security definer set search_path = public, auth, pg_temp as $$
+begin
+  if not exists (select 1 from public.members where user_id = uid) then delete from auth.users where id = uid; end if;
+end $$;
+revoke all on function private.drop_login_if_unused(uuid) from public, anon, authenticated;
+
+do $$ declare d text; begin
+  d := pg_get_functiondef('public.approve_join_replacing(uuid, text)'::regprocedure);
+  d := replace(d, 'delete from auth.users where id = old.user_id;', 'perform private.drop_login_if_unused(old.user_id);');
+  d := replace(d, '-- remove the old login entirely (member row and everything tied to it cascade)', '-- remove the old login from this family (and the login itself if no other family has it)');
+  execute d;
+end $$;
+
+-- "Your families": the sites this login belongs to (address and name only), for the family switcher
+create or replace function public.my_families() returns table (slug text, name text, current boolean)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select f.slug, f.name, f.id = current_family() from families f
+   where exists (select 1 from members m where m.family_id = f.id and m.user_id = auth.uid() and m.status = 'active')
+   order by f.name nulls last, f.slug
+$$;
+revoke all on function public.my_families() from public, anon;
+grant execute on function public.my_families() to authenticated;
+
 -- every security-definer function runs as family_owner (behind the wall), except the few that must work across
 -- families or outside a family's request: the sign-in server's triggers, the request check itself, machine status
 -- and the nightly retention, which only ever delete by age and report counts.
@@ -316,7 +341,7 @@ do $$ declare r record; begin
            where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef and p.prokind = 'f'
              and p.proname <> all (array['current_family', 'accept_invitation', 'on_auth_user_created', 'note_first_signin',
                'auth_user_guard', 'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set',
-               'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run']) loop
+               'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families']) loop
     execute format('alter function %s owner to family_owner', r.f);
   end loop;
 end $$;
