@@ -38,7 +38,6 @@ export function contactPage(go) {
       h('span', {}, h('b', {}, 'Questions, help and billing: '), mail(BUSINESS.hello)),
       h('span', {}, h('b', {}, 'Your personal data and privacy requests: '), mail(BUSINESS.privacy)),
       h('span', {}, h('b', {}, 'Security problems: '), mail(BUSINESS.security)))),
-    card('Where we are.', h('p', {}, `${BUSINESS.name}, ${BUSINESS.city}.`)),
     card('Already a customer?', h('p', {}, 'Write from the email you signed up with and tell us your family’s web address, so we can find your account quickly.')),
     back(go));
 }
