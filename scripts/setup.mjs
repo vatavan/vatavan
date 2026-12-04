@@ -42,12 +42,13 @@ export function checkSlug(slug) {
   return null;
 }
 /** Everything a hosted family's addresses and names are made from. */
-export function hostedNames(slug, domain, mailDomain) {
+export function hostedNames(slug, domain, mailDomain, buildName) {
   return {
     siteUrl: `https://${slug}.${domain}`,
     apiUrl: `https://${slug}-api.${domain}`,   // one level under the domain, so the free certificate covers it
     emailFrom: `${slug}@${mailDomain}`,
-    project: `vatavan-${slug}`,                 // Supabase project, Worker and Pages project all share this name
+    // Supabase project, Worker and Pages project all share this name; it is fixed at the first build and kept if the address changes
+    project: buildName && /^vatavan-[a-z0-9-]{3,40}$/.test(buildName) ? buildName : `vatavan-${slug}`,
   };
 }
 const EMAIL = /^[^@\s'"\\;]+@[^@\s'"\\;]+\.[a-z]{2,}$/i;
@@ -113,13 +114,16 @@ export async function setup(io, { seed } = {}) {
     ...(hosted ? ['VATAVAN_DOMAIN', 'VATAVAN_MAIL_DOMAIN', 'VATAVAN_SLUG', 'VATAVAN_ADMIN_EMAIL', 'RESEND_API_KEY'] : [])].filter((k) => !env[k]);
   if (missing.length) throw new StepError(`Add ${missing.join(', ')} as ${env.GITHUB_ACTIONS === 'true' ? 'repository secrets (Settings → Secrets and variables → Actions)' : 'environment variables'}, then run this again. docs/SETUP.md, "One-click setup", says where each comes from.`);
   const cfg = JSON.parse(io.read('site.config.json'));
-  const names = hosted ? hostedNames(env.VATAVAN_SLUG, env.VATAVAN_DOMAIN, env.VATAVAN_MAIL_DOMAIN) : null;
+  const names = hosted ? hostedNames(env.VATAVAN_SLUG, env.VATAVAN_DOMAIN, env.VATAVAN_MAIL_DOMAIN, env.VATAVAN_BUILD_NAME) : null;
   if (hosted) {
     const bad = checkSlug(env.VATAVAN_SLUG);
     if (bad) throw new StepError(`Family address "${env.VATAVAN_SLUG}": ${bad}`);
     if (!EMAIL.test(env.VATAVAN_ADMIN_EMAIL)) throw new StepError('VATAVAN_ADMIN_EMAIL is not an email address.');
     // the addresses are Vatavan's to choose, never the sheet's
-    Object.assign(cfg, { siteUrl: names.siteUrl, apiUrl: names.apiUrl, emailFrom: names.emailFrom, otherSiteUrls: [], emailSignIn: true,
+    // a family's former addresses (Vatavan changed them): the site sends their visitors to the new one
+    const formerSiteUrls = String(env.VATAVAN_OLD_SLUGS || '').split(',').filter((o) => o && !checkSlug(o) && o !== env.VATAVAN_SLUG)
+      .map((o) => hostedNames(o, env.VATAVAN_DOMAIN, env.VATAVAN_MAIL_DOMAIN).siteUrl);
+    Object.assign(cfg, { siteUrl: names.siteUrl, apiUrl: names.apiUrl, emailFrom: names.emailFrom, otherSiteUrls: [], formerSiteUrls, emailSignIn: true,
       privacyEmail: env.VATAVAN_PRIVACY_EMAIL || cfg.privacyEmail || `privacy@${env.VATAVAN_DOMAIN}` });
   }
   const free = !hosted && host(cfg.siteUrl).endsWith('.pages.dev');

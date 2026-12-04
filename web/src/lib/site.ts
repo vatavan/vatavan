@@ -16,6 +16,8 @@ export const DOMAIN: string = new URL(SITE_URL).host;
 export const API_URL: string = strip(cfg.apiUrl);
 /** every address the site may be opened at: main, www. and any extra (e.g. the pages.dev address) */
 export const SITE_URLS: string[] = [SITE_URL, `https://www.${DOMAIN}`, ...cfg.otherSiteUrls.map(strip)];
+/** addresses this family's site had before (Vatavan changed it): visitors there are sent to SITE_URL */
+export const FORMER_HOSTS: string[] = ((cfg as { formerSiteUrls?: string[] }).formerSiteUrls ?? []).map((u) => new URL(u).host);
 export const EMAIL_FROM: string = cfg.emailFrom;
 export const PRIVACY_EMAIL: string = cfg.privacyEmail;
 export const ADMIN = {

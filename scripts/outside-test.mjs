@@ -3,10 +3,10 @@
 // internet could, and checks every door that should be shut is shut. Non-destructive: it reads, it never
 // changes anything, and the one sign-up it tries uses a reserved .example address that must be refused.
 // Prints statuses only (the repository is public), never response bodies beyond a short word.
-//   node scripts/outside-test.mjs [family-slug]      (default: pbvr)
+//   node scripts/outside-test.mjs [family-slug]      (default: sathyamangalam)
 // Runs from GitHub Actions (`Outside security test`), which sits outside India, so supabase.co is reachable.
 
-const SLUG = process.argv[2] || process.env.TEST_SLUG || 'pbvr';
+const SLUG = process.argv[2] || process.env.TEST_SLUG || 'sathyamangalam';
 const SITE = 'https://vatavan.com';
 const HELPER = 'https://api.vatavan.com';
 const FAM = `https://${SLUG}.vatavan.com`;

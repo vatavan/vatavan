@@ -53,6 +53,8 @@ async function claim() {
   writeFileSync(FAMILY_CONFIG, JSON.stringify(familyConfig(JSON.parse(readFileSync('site.config.json', 'utf8')), f), null, 2) + '\n');
   setEnv('VATAVAN_SLUG', f.slug);
   setEnv('VATAVAN_ADMIN_EMAIL', f.admin_email);
+  setEnv('VATAVAN_BUILD_NAME', f.build_name || `vatavan-${f.slug}`);   // kept when Vatavan changes a family's address
+  setEnv('VATAVAN_OLD_SLUGS', (f.old_slugs || []).join(','));
   mask(runToken); setEnv('VATAVAN_PROGRESS_TOKEN', runToken || '');   // this run's pass for reporting progress
   console.log(`Building ${f.slug}.`);
   out('found', 'true');

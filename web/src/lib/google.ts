@@ -3,7 +3,7 @@
  * domain, so Google's popup names our own domain instead of the Supabase project address.
  * The ID token it returns is exchanged for a Supabase session (signInWithIdToken).
  */
-import { DOMAIN, GOOGLE_ID, SITE_URLS } from './site';
+import { DOMAIN, FORMER_HOSTS, GOOGLE_ID, SITE_URLS } from './site';
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)
   || GOOGLE_ID; // public identifier, not a secret (site.config.json → googleClientId)
 
@@ -12,11 +12,11 @@ export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string
 export const GSI_ORIGINS = SITE_URLS;
 export const gsiAllowed = (origin = typeof location !== 'undefined' ? location.origin : '') => !!GOOGLE_CLIENT_ID && GSI_ORIGINS.includes(origin);   // hosted sites have no Google app of their own: full-page sign-in through Vatavan's shared address
 
-/** The canonical address: www.<domain> → <domain>, keeping the path, query and #. */
-export function canonicalUrl(href: string): string | null {
+/** The canonical address: www.<domain> and the site's former addresses → <domain>, keeping the path, query and #. */
+export function canonicalUrl(href: string, former: string[] = FORMER_HOSTS): string | null {
   const u = new URL(href);
-  if (u.hostname !== `www.${DOMAIN}`) return null;
-  u.hostname = DOMAIN;
+  if (u.hostname !== `www.${DOMAIN}` && !former.includes(u.host)) return null;
+  u.protocol = 'https:'; u.host = DOMAIN;
   return u.toString();
 }
 

@@ -3,7 +3,7 @@ name: Outside security test
 on:
   workflow_dispatch:
     inputs:
-      slug: { description: 'Family site to test (its <slug>.vatavan.com)', default: 'pbvr' }
+      slug: { description: 'Family site to test (its <slug>.vatavan.com)', default: 'sathyamangalam' }
   schedule:
     - cron: '17 21 * * 0'   # Mondays 02:47 IST
 permissions:
@@ -19,4 +19,4 @@ jobs:
       - name: Probe from outside
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: node scripts/outside-test.mjs "${{ inputs.slug || 'pbvr' }}"
+        run: node scripts/outside-test.mjs "${{ inputs.slug || 'sathyamangalam' }}"

@@ -292,7 +292,7 @@ Deno.serve(async (req) => {
       const slug = text(b.slug, 40).toLowerCase();
       const problem = slugProblem(slug);
       if (problem) return reply({ available: false, problem });
-      const { count } = await db.from('families').select('id', { count: 'exact', head: true }).eq('slug', slug).neq('status', 'deleted');
+      const { count } = await db.from('families').select('id', { count: 'exact', head: true }).or(`slug.eq.${slug},old_slugs.cs.{${slug}}`).neq('status', 'deleted');
       return reply({ available: !count, problem: count ? 'Another family has that address. Try adding your town or a word, like sharma-jaipur.' : null });
     }
 

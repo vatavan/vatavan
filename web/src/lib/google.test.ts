@@ -25,6 +25,9 @@ describe('addresses', () => {
   it('sends www to the main address, keeping the rest', () => {
     expect(canonicalUrl('https://www.ourfamily.example/?x=1#/join/abc')).toBe('https://ourfamily.example/?x=1#/join/abc');
     expect(canonicalUrl('https://ourfamily.example/#/tree')).toBeNull();
+    // a former address (Vatavan changed it): everything, sign-in links included, moves to the new one
+    expect(canonicalUrl('https://old.vatavan.example/#/auth?token_hash=t', ['old.vatavan.example'])).toBe('https://ourfamily.example/#/auth?token_hash=t');
+    expect(canonicalUrl('https://other.vatavan.example/', ['old.vatavan.example'])).toBeNull();
   });
   it('uses Google\'s button only where it is registered, and only with a Google app of its own', () => {
     // the sample settings have no googleClientId (like a hosted site): full-page sign-in instead

@@ -256,6 +256,21 @@ test('hosted: makes the family\'s own site on Vatavan\'s accounts, under Vatavan
   assert.equal(todo.length, 1);
 });
 
+test('hosted: a new address keeps the family\'s own database, helper and website, and sends the old address on', async () => {
+  const { s, io } = world({ hosted: true });
+  Object.assign(io.env, { VATAVAN_SLUG: 'rao-mysuru', VATAVAN_BUILD_NAME: 'vatavan-rao-kutumba', VATAVAN_OLD_SLUGS: 'rao-kutumba' });
+  await setup(io);
+  assert.equal(s.created.name, 'vatavan-rao-kutumba');
+  assert.match(s.files['reminders/wrangler.toml'], /^name = "vatavan-rao-kutumba"$/m);
+  assert.match(s.files['reminders/wrangler.toml'], /pattern = "rao-mysuru-api\.vatavan\.com"/);
+  assert.ok(s.pages.includes('vatavan-rao-kutumba'));
+  assert.ok(s.pageDomains.includes('rao-mysuru.vatavan.com'));
+  const cfg = JSON.parse(s.files['site.config.json']);
+  assert.equal(cfg.siteUrl, 'https://rao-mysuru.vatavan.com');
+  assert.deepEqual(cfg.formerSiteUrls, ['https://rao-kutumba.vatavan.com']);
+  assert.equal(hostedNames('rao', 'vatavan.com', 'm.vatavan.com', 'not a name').project, 'vatavan-rao');
+});
+
 test('hosted: running again changes nothing and doesn\'t invite a second admin', async () => {
   const { s, io } = world({ hosted: true });
   await setup(io);
