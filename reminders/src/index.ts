@@ -49,6 +49,8 @@ import { dailyPushes } from './pushjobs';
 import { layout } from './brand';
 
 export interface Env extends LimitEnv, SharedEnv, HookEnv {
+  /** shared Worker: 'vatavan-standing:' + Vatavan's SIGNUP_KEY, from which each family's STANDING_KEY is derived */
+  STANDING_ROOT?: string;
   /** shared Worker: the built website (Workers static assets) */
   ASSETS?: { fetch(req: Request): Promise<Response> };
   /** shared Worker: photo files (Cloudflare R2), <family_id>/<path> */
@@ -331,6 +333,11 @@ export function cronsDue(t: Date): string[] {
 
 const same = (a: string, b: string) => a.length === b.length && [...a].reduce((x, c, i) => x | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
 
+/** HMAC(root, slug) in hex: the per-family key Vatavan's backend derives the same way (project function standingKey) */
+async function standingKeyFor(root: string, slug: string): Promise<string> {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(root), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(slug)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 interface Work { family_id: string; push: number; emails: number }
 /** Files the database removed (a declined child's photo): delete them from R2 too (one family, inside withFamily). */
 async function purgePhotos(env: Env): Promise<string[]> {
@@ -437,8 +444,8 @@ async function apiHandle(req: Request, env: Env, ctx?: ExecutionContext, family?
   if (u.pathname.startsWith('/oauth/')) return oauth(req, env);
   if (u.pathname.startsWith('/ai/')) return ai(req, env);
   if (family && u.pathname.startsWith('/photos/')) return photos(req, env, u.pathname);
-  if (!family && u.pathname === '/standing') return standing(req, env);
-  if (!family && u.pathname === '/export/run' && req.method === 'POST') return exportRun(req, env);
+  if (u.pathname === '/standing') return standing(req, env);
+  if (u.pathname === '/export/run' && req.method === 'POST') return exportRun(req, env);
   const stopped = await checkApi(req, env);
   if (stopped) { ctx?.waitUntil(noteStopped(env, stopped, req)); return tooMany(req.headers.get('origin')); }
   const records = /^\/(rest|storage)\/v1\//.test(u.pathname) && req.method !== 'OPTIONS';
@@ -482,7 +489,9 @@ async function sharedFetch(req: Request, env: Env, ctx?: ExecutionContext): Prom
     if (u.pathname === '/api' || u.pathname.startsWith('/api/')) {
       const inner = new URL(req.url);
       inner.pathname = u.pathname.slice(4) || '/';
-      return apiHandle(new Request(inner.toString(), req), env, ctx, row);
+      // this family's own key for Vatavan's plan and closing calls, the same one a family's own helper was given
+      const famEnv = env.STANDING_ROOT ? { ...env, STANDING_KEY: await standingKeyFor(env.STANDING_ROOT, row.slug) } : env;
+      return apiHandle(new Request(inner.toString(), req), famEnv, ctx, row);
     }
     if (!env.ASSETS) return page(503, 'Back in a moment.', 'The website is being updated.');
     // the app icon: South Indian traditions keep the gopuram, every other family gets the banyan (as web/vite.config.ts does per build)

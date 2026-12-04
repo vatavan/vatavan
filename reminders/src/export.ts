@@ -1,3 +1,4 @@
+import type { R2Like } from './photos';
 // Hosted sites (Vatavan): when a site closes because no plan was chosen after the trial, Vatavan's backend asks this
 // helper (POST /export/run, with the site's own STANDING_KEY) to copy the family's records out before the site is deleted:
 // the family tree file (GEDCOM), a printable family tree (HTML) and every shared photograph with its caption.
@@ -10,7 +11,7 @@ import type { ParentLink, Partnership, Person, ProfileField } from '../../web/sr
 import { S } from './site';
 import { serverHeaders } from './keys';
 
-export interface ExportEnv { AUTH_BROKER?: string; STANDING_KEY?: string; SUPABASE_URL?: string; SUPABASE_SERVICE_KEY?: string }
+export interface ExportEnv { AUTH_BROKER?: string; STANDING_KEY?: string; SUPABASE_URL?: string; SUPABASE_SERVICE_KEY?: string; PHOTOS?: R2Like }
 export interface Photo { path: string; caption: string | null; taken_year: number | null }
 const PER_CALL = 25;   // photographs copied per call (each one streams; the backend calls again)
 const SKIP_FIELDS = new Set(['phone', 'email', 'address', 'horoscope', 'whatsapp', 'mobile']);
@@ -109,10 +110,18 @@ export async function exportRun(req: Request, env: ExportEnv, fetcher: typeof fe
     const names = batch.map((p, k) => photoName(cursor + k, p));
     const urls = await uploadUrls(env, slug, exportId, names, fetcher);
     for (let k = 0; k < batch.length; k++) {
-      const src = await fetch(`${env.SUPABASE_URL}/storage/v1/object/photos/${batch[k].path.split('/').map(encodeURIComponent).join('/')}`, { headers: serverHeaders(env.SUPABASE_SERVICE_KEY), signal: AbortSignal.timeout(60_000) });
-      if (!src.ok) continue;   // a missing file is skipped, never stops the copy
-      const bytes = await src.arrayBuffer();
-      await put(urls[names[k]], bytes, src.headers.get('content-type') || 'image/jpeg', fetcher);
+      // shared Worker: the family's R2 folder; a family's own helper: Supabase Storage
+      let bytes: ArrayBuffer, type = 'image/jpeg';
+      if (env.PHOTOS && S.ID) {
+        const o = await env.PHOTOS.get(`${S.ID}/${batch[k].path}`);
+        if (!o) continue;   // a missing file is skipped, never stops the copy
+        bytes = await new Response(o.body).arrayBuffer(); type = o.httpMetadata?.contentType || type;
+      } else {
+        const src = await fetch(`${env.SUPABASE_URL}/storage/v1/object/photos/${batch[k].path.split('/').map(encodeURIComponent).join('/')}`, { headers: serverHeaders(env.SUPABASE_SERVICE_KEY), signal: AbortSignal.timeout(60_000) });
+        if (!src.ok) continue;
+        bytes = await src.arrayBuffer(); type = src.headers.get('content-type') || type;
+      }
+      await put(urls[names[k]], bytes, type, fetcher);
       files.push({ path: names[k], caption: batch[k].caption, year: batch[k].taken_year, kind: 'photo', size: bytes.byteLength });
     }
   }
