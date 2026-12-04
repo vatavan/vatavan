@@ -70,3 +70,18 @@ sends the header; jobs never query raw tables across families.
   - Still needed: vatavan.com sign-ups owning several families (drop "one family per sign-up"), each family with its own plan and billing.
   - A **Your families** switcher in each site's menu (`my_families()` is ready), plus **Start another family tree**.
 - More two-family tests: messages, photos and tags, invitations and join requests, under-18 drafts, bell (`recent_joins`, announcements), events, push and mention queues, exports, retention counts.
+
+## Live (5 Dec 2026)
+
+- **Shared Supabase project:** `vatavan-families` (ref `vxnzwoymzieyroduonnn`, Mumbai), migrations 0001–0064 applied.
+- **Shared Worker:** `vatavan-families` (vatavan-families.always4vicky.workers.dev), deployed by **Set up the shared platform**.
+- **Cloudflare routes:**
+  - `*.vatavan.com/*` goes to `vatavan-families`.
+  - "No Worker" exclusions for sathyamangalam, balasubramanian, pbvr and www, so the old per-family sites keep working until they move.
+  - The `*-api` helpers and `api` are custom domains, which win anyway.
+- **Test family:** `shared-test.vatavan.com`. The sign-in page shows its name, and a sign-in email request created the login, which joined as that family's admin through the send-email hook.
+
+**Waiting:**
+- **R2:** needs Venkat to add the R2 subscription in the Cloudflare dashboard (free tier; it asks to accept terms). Then give the build token "Workers R2 Storage: Edit" and re-run the setup. Until then photo uploads on shared sites answer 404.
+- **Vatavan's function:** needs `SHARED_SUPABASE_URL` and `SHARED_SERVICE_KEY`, and `SIGNUPS_PAUSED=off`, to make new families on the shared platform.
+- **Shared Worker:** needs `STANDING_ROOT` (`'vatavan-standing:' + SIGNUP_KEY`) as a secret for plan status and closing.
