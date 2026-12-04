@@ -1,0 +1,6 @@
+{
+  "note": "Public values of the shared family platform (written by scripts/shared-setup.mjs). No secrets here.",
+  "supabaseRef": "",
+  "supabasePublishableKey": "",
+  "vapidPublicKey": ""
+}

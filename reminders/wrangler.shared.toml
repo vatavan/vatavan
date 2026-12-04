@@ -36,6 +36,11 @@ VAPID_PUBLIC = ""
 [ai]
 binding = "AI"
 
+# photo files (src/photos.ts): <family_id>/<path>
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "vatavan-family-photos"
+
 [[ratelimits]]
 name = "API_LIMIT"
 namespace_id = "3401"

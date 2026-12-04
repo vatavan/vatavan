@@ -28,7 +28,7 @@ import { withFamily } from './site';
 import { sendEmailHook, type HookEnv } from './hook';
 import { photos, type R2Like } from './photos';
 import { getStanding, isPaused, pausedResponse, standing } from './standing';
-import { proxyToken, serverHeaders } from './keys';
+import { proxyToken, serverHeaders, sha256Hex } from './keys';
 import { emailReady } from './mail';
 import { dailyMessages, monthlyMessage, todayIST, ymd, type FeedRow } from './messages';
 import { welcomeEmail, type WelcomeRow } from './welcome';
@@ -372,6 +372,8 @@ export async function sharedSchedule(t: Date, env: Env): Promise<string[]> {
           sendMentions(env).catch((e) => [`mentions failed: ${e}`]), sendNews(env).catch((e) => [`news failed: ${e}`])])).flat().map((x) => `${row.slug}: ${x}`);
       }));
     }
+    // 0047: register this Worker's proof with the database (refuses member/anon calls without it)
+    await rpcAs(env, 'proxy_token_set', { h: await sha256Hex(await proxyToken(env.SUPABASE_SERVICE_KEY)) }).catch((e) => log.push(`proxy token failed: ${e}`));
     // admins without 2-step: the database loops over the families itself (0060)
     await rpcAs(env, 'admin_mfa_run').catch((e) => log.push(`2-step job failed: ${e}`));
     // closed families: empty their photo folders (0063); nothing is kept

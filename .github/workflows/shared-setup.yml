@@ -1,0 +1,40 @@
+name: Set up the shared platform
+# One Supabase project and one Worker for every family (docs/SHARED-DB.md). Safe to run again: applies new
+# migrations, refreshes keys and settings, rebuilds the website and redeploys the shared Worker.
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: 'Shared Supabase project ref', required: true, default: 'vxnzwoymzieyroduonnn' }
+permissions:
+  contents: write   # saves shared.config.json and reminders/wrangler.shared.toml (public values only)
+concurrency: { group: shared-setup, cancel-in-progress: false }
+jobs:
+  setup:
+    if: github.repository == 'vatavan/vatavan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - run: npm ci --no-audit --no-fund
+        working-directory: reminders
+      - name: Set up the shared platform
+        run: node scripts/shared-setup.mjs
+        env:
+          SHARED_REF: ${{ inputs.ref }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          STANDING_ROOT: ${{ secrets.STANDING_ROOT }}
+      - name: Save the public settings
+        if: success() || failure()
+        run: |
+          git add shared.config.json reminders/wrangler.shared.toml
+          if git diff --cached --quiet; then echo "Settings unchanged."; exit 0; fi
+          git -c user.name="Set up the shared platform" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Shared platform settings (public values)"
+          git push
