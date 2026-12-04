@@ -15,7 +15,7 @@ select t.ok(not exists (
   select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef
     and pg_get_userbyid(p.proowner) <> 'family_owner'
     and p.proname not in ('current_family', 'accept_invitation', 'on_auth_user_created', 'note_first_signin', 'auth_user_guard',
-      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families')
+      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run')
 ), 'every security-definer function runs behind the wall (apart from the listed cross-family ones)');
 select t.ok(not (select rolbypassrls from pg_roles where rolname = 'family_owner'), 'the function owner does not bypass the wall');
 
@@ -147,6 +147,98 @@ select set_config('request.headers', :'h2', false);
 delete from members where family_id = :'f2' and user_id = '00000000-0000-0000-0000-00000000000a';
 select private.drop_login_if_unused('00000000-0000-0000-0000-00000000000a');
 select t.ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000a'), 'leaving one family never deletes a login another family still has');
+select set_config('request.headers', '{}', false);
+
+-- ---------------------------------------------------------------- the sign-in page's look, and each family's plan
+set role anon;
+select set_config('request.headers', :'h2', false);
+select t.ok((select name from family_public()) = 'Second', 'a signed-out visitor sees only the family''s name and look');
+select t.refused($$select * from persons$$, 'and still nobody in it');
+select t.refused($$select * from family_plan()$$, 'signed-out visitors cannot see the plan');
+reset role;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select t.ok((select plan from family_plan()) = 'free', 'a new family starts on the free plan');
+select set_config('request.headers', :'h1', false);
+select t.eq((select count(*) from family_plan()), 0, 'someone outside a family cannot see its plan');
+select t.as_user('00000000-0000-0000-0000-0000000000ff');
+select t.ok((select plan from family_plan()) = 'family', 'an existing site keeps every feature');
+reset role;
+select t.as_user('');
+
+-- ---------------------------------------------------------------- messages stay inside a family
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select set_config('request.headers', :'h2', false);
+select dm_open('B') as conv2 \gset
+insert into dm_messages(conversation_id, body) values (:'conv2', 'Second family secret');
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select set_config('request.headers', :'h1', false);
+select t.eq((select count(*) from dm_messages where body = 'Second family secret'), 0, 'family one''s Bala never sees family two''s messages to Bhanu');
+select t.refused(format($$insert into dm_messages(conversation_id, body) values (%L, 'sneak')$$, :'conv2'), 'and cannot post into a family-two conversation');
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select set_config('request.headers', :'h2', false);
+select t.eq((select count(*) from dm_messages where body = 'Second family secret'), 1, 'family two''s Bhanu reads it');
+select set_config('request.headers', :'h1', false);
+select t.refused($$select dm_open('A')$$, 'someone in family two only cannot open chats in family one');
+
+-- ---------------------------------------------------------------- join requests are per family
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select set_config('request.headers', :'h1', false);
+insert into join_requests(full_name, note) values ('Bhanu', 'I am family two''s Bhanu, asking to join family one');
+select set_config('request.headers', :'h2', false);
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select t.eq((select count(*) from join_requests where full_name = 'Bhanu'), 0, 'family two''s admin never sees a request made to family one');
+select t.as_user('00000000-0000-0000-0000-0000000000ff');
+select set_config('request.jwt.claim.aal', 'aal2', false);   -- family one's admin set up 2-step earlier
+select set_config('request.headers', :'h1', false);
+reset role;   -- (the privacy tests demoted family one's admin in the 2-step checks; make them admin again)
+update members set role = 'admin', admin_since = now() where user_id = '00000000-0000-0000-0000-0000000000ff' and family_id = :'f1';
+set role authenticated;
+select t.eq((select count(*) from join_requests where full_name = 'Bhanu'), 1, 'family one''s admin sees it');
+select set_config('request.jwt.claim.aal', '', false);
+
+-- ---------------------------------------------------------------- photos, tags, events and notices
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select set_config('request.headers', :'h2', false);
+insert into photos(id, path, caption) values ('22222222-2222-2222-2222-222222222222', 'album/f2-p1.jpg', 'Second family picnic');
+insert into events(title, kind, starts_at, place) values ('Second family reunion', 'reunion', now() + interval '20 days', 'Kochi');
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select set_config('request.headers', :'h1', false);
+select t.eq((select count(*) from photos where caption = 'Second family picnic'), 0, 'family one never sees family two''s photos');
+select t.eq((select count(*) from events where title = 'Second family reunion'), 0, 'or its events');
+select t.refused($$insert into photo_tags(photo_id, person_id) values ('22222222-2222-2222-2222-222222222222', 'A')$$, 'nobody can tag into another family''s photo');
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select set_config('request.headers', :'h2', false);
+select t.eq((select count(*) from photos where caption = 'Second family picnic'), 1, 'family two''s members see them');
+select t.eq((select count(*) from events where title = 'Second family reunion'), 1, 'and its events');
+-- notices to everyone, and change logs, stay in their family
+select t.as_user('00000000-0000-0000-0000-0000000000ff');
+select set_config('request.jwt.claim.aal', 'aal2', false);
+select set_config('request.headers', :'h1', false);
+select announce('Family one news', 'only for family one', '#/');
+select set_config('request.jwt.claim.aal', '', false);
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select set_config('request.headers', :'h2', false);
+select t.eq((select count(*) from announcements where title = 'Family one news'), 0, 'a notice to everyone in family one never reaches family two');
+select t.ok(not exists (select 1 from recent_joins() r where r.person_id not in (select id from persons)), 'the bell''s new-joins list comes only from this family');
+select t.ok(not exists (select 1 from export_left_out() x where x not in (select id from persons)), 'family books leave out only this family''s people');
+reset role;
+select t.as_user('');
+
+-- ---------------------------------------------------------------- nightly jobs run once per family
+set role service_role;
+select set_config('request.headers', '{}', false);
+select retention_run() as ret \gset
+reset role;
+select t.ok((:'ret'::jsonb) ? 'family' and (:'ret'::jsonb) ? 'second', 'the nightly clean-up runs once for each family');
+select t.ok(jsonb_typeof((:'ret'::jsonb)->'second') = 'object', 'and reports each family separately');
+set role service_role;
+select admin_mfa_run() as mfa \gset
+reset role;
+select t.ok((:'mfa'::jsonb) ? 'family' and (:'mfa'::jsonb) ? 'second', 'the 2-step reminder job runs once for each family');
+select t.ok(not exists (select 1 from dm_messages m join dm_conversations c on c.id = m.conversation_id where m.family_id <> c.family_id), 'every message sits in its own conversation''s family');
+select t.ok(not exists (select 1 from push_queue q where not exists (select 1 from members m where m.user_id = q.user_id and m.family_id = q.family_id)), 'every phone notice goes only to a member of the family it is about');
 select set_config('request.headers', '{}', false);
 
 \echo ALL TWO-FAMILY TESTS PASSED

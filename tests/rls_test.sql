@@ -788,7 +788,7 @@ insert into join_requests(id, user_id, email, full_name) values ('77777777-7777-
 update join_requests set status = 'declined', decided_at = now() - interval '100 days' where id = '77777777-7777-7777-7777-777777777777';
 insert into audit_log(actor, action, table_name, record_key, after) values (null, 'insert', 'join_requests', '77777777-7777-7777-7777-777777777777', '{"email":"asker@x.in"}');
 set role service_role;
-select t.ok((select (retention_run()->>'deleted_people_cleared')::int >= 1), 'the clean-up runs with the server key');
+select t.ok((select (retention_run()->'family'->>'deleted_people_cleared')::int >= 1), 'the clean-up runs with the server key');
 reset role;
 select t.eq((select count(*) from audit_log where record_key = 'RET01' or record_key like 'RET01/%'), 0, 'a year after someone is deleted, the audit log forgets them');
 select t.eq((select count(*) from audit_log where record_key = 'RET02' and at < now() - interval '3 years'), 0, 'audit entries over 3 years old are removed');
@@ -807,7 +807,7 @@ set role anon;
 select t.refused($$select is_minor('A')$$, 'signed-out visitors cannot call is_minor');
 select t.refused($$select household('A')$$, 'signed-out visitors cannot call household');
 select t.refused($$select has_consent('A')$$, 'signed-out visitors cannot call has_consent');
-select t.ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and p.proname not in ('invite_hint', 'current_family') and has_function_privilege('anon', p.oid, 'execute')), 'no other security-definer function is open to signed-out visitors');
+select t.ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and p.proname not in ('invite_hint', 'current_family', 'family_public') and has_function_privilege('anon', p.oid, 'execute')), 'no other security-definer function is open to signed-out visitors');
 reset role;
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000099');   -- signed in, never invited
