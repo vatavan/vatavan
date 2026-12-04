@@ -82,35 +82,76 @@ export function signupPage(go, onSigned, notice = '') {
   );
 }
 
-const UPDATED = '2 December 2026';
+const UPDATED = '4 December 2026';
 const CONTACT = 'privacy@vatavan.com';
-const doc = (title, ...cards) => h('section', { class: 'legal' }, h('h2', {}, title), h('p', { class: 'muted' }, `Last updated ${UPDATED}.`), ...cards);
-const card = (title, ...kids) => h('div', { class: 'card' }, h('h3', {}, title), ...kids);
+const doc = (title, ...cards) => h('section', { class: 'legal' }, h('h1', {}, title), h('p', { class: 'muted' }, `Last updated ${UPDATED}.`), ...cards);
+const card = (title, ...kids) => h('div', { class: 'card' }, h('h2', {}, title), ...kids);
 const ul = (...items) => h('ul', {}, items.map((i) => h('li', {}, i)));
+const mail = (a = CONTACT) => h('a', { href: 'mailto:' + a }, a);
+const item = (what, why) => h('li', {}, h('b', {}, what), ' ', why);
 
 export function privacyPage(go) {
   const s = me();
   const msg = h('p', { class: 'good', role: 'status' });
   return doc('Privacy notice.',
-    card('Who we are.', h('p', {}, 'Vatavan makes private websites for Indian families, from Bengaluru, India. For the details on this page we are the “data fiduciary” under India’s Digital Personal Data Protection Act, 2023. Write to us any time at ', h('a', { href: 'mailto:' + CONTACT }, CONTACT), '.')),
-    card('When you sign up on this site.', ul(
-      'What you type: your name and email; your family’s name, traditions, city, country and rough size, if you give them; the web address you choose; the promises you ticked and when.',
-      'How far you got (for example “chose an address”), so we can help people who get stuck.',
-      'How many people opened each page each day: a count only. No tracking, no advertising tools.',
-      'If you continue with Google, Microsoft or Yahoo, they tell us your name and verified email. For those few minutes one small cookie on api.vatavan.com checks that the sign-in came back to the same browser; it holds only a random check code (and the family name you typed, if any), lasts at most 10 minutes and is deleted as soon as you’re back. This site sets no other cookies, so there is nothing to accept.'),
-      h('p', {}, 'Why: to build and run your family’s website and to contact you about it. Stored in a database in Mumbai.')),
+    h('p', { class: 'lead' }, 'Vatavan builds private websites for Indian families. This page says, in plain words, what we keep about you, why, who helps us, how long we keep it, and what you can ask us to do. We ask for your agreement before we keep anything, and you can take it back as easily as you gave it.'),
+
+    card('Who we are.', h('p', {}, 'Vatavan, Bengaluru, India, decides how the details on this page are used and is responsible for them. Questions, requests or complaints go to our grievance officer at ', mail(), '. Ask us and we’ll send you this notice in Hindi, Tamil or any other language of the Indian Constitution’s Eighth Schedule.')),
+
+    card('What we keep when you sign up, and why.',
+      h('ul', {},
+        item('Your name and email.', 'To set up your family’s website, make you its first admin, and write to you about it.'),
+        item('Your family’s name, traditions, city, country and roughly how many living people are in your tree, if you give them.', 'To name the site, set up its language, festivals and family words, and suggest the right plan.'),
+        item('The web address you choose, and the promises you ticked, with the date.', 'To build the site at that address, and as a record of what you agreed to.'),
+        item('How far you got (for example “chose an address”).', 'To help people who get stuck.'),
+        item('How many people opened each page each day.', 'A count only, with nothing that identifies you.'),
+        item('If you continue with Google, Microsoft or Yahoo:', 'they give us your name and verified email, nothing else. For those few minutes one small cookie on api.vatavan.com checks the sign-in came back to the same browser; it holds a random code (and the family name you typed, if any) and is deleted within 10 minutes.')),
+      h('p', {}, 'Your browser also remembers your sign-up so you don’t have to sign up again. We set no other cookies and use no advertising or tracking tools, so there is nothing to accept or decline.')),
+
     card('Your family’s website.', ul(
-      'Each family gets its own separate website and its own database. Families never share one.',
-      'Only relatives your family invites can sign in. Each relative decides who sees each of their details, and can withdraw their consent at any time.',
-      'Children under 18 can’t consent for themselves: a parent does. We never store a child’s phone number, email or address.',
-      'We use your family’s data only to run your site: never to sell, to advertise, or to train AI. Our staff look at it only when you ask us for help, or to keep the site safe and working.',
-      'The family’s admin decides who joins; each person can ask the admin, or us, to correct or remove their details.')),
+      'Each family gets its own website and its own database. Families never share one.',
+      'Only relatives your family invites can sign in. When each relative joins, they agree for themselves to what the site keeps, and decide who sees each of their details: the whole family, close family or only them.',
+      'A living relative’s details are shown to others only while their agreement stands. They can take it back at any time under My privacy on the site, and their details are hidden at once.',
+      'What a family adds (names, relationships, dates, places, photos, conversations, messages) is used only to run that family’s site: never sold, never used for advertising, never used to train AI.',
+      'Our team looks at a family’s data only when the family’s admin asks us for help, or to keep the site safe and working. Every change on a family site is recorded, so the family can see who changed what.')),
+
+    card('Children.', ul(
+      'Anyone under 18 joins only with a parent’s agreement, and a parent checks anything a child adds before others see it.',
+      'We never keep a child’s phone number, email or postal address.',
+      'Children are never tracked, shown as online, profiled or shown advertising.')),
+
     card('Paying for your plan.', ul(
-      'Payments are made through Razorpay. Your card, UPI and bank details go only to Razorpay; we never see or keep them.',
-      'We keep what we need for accounts and tax: your plan, the dates and amounts paid, and Razorpay’s reference numbers.')),
-    card('How long we keep it.', ul('Sign-ups: until you delete them, or two years after your last visit.', 'A family’s website: while your family uses it. If you leave, we delete it within 30 days; backups roll off within 30 more days.')),
-    card('Your rights.', h('p', {}, 'You can ask to see, correct or delete what we hold about you, withdraw your consent, or nominate someone to act for you. Write to ', h('a', { href: 'mailto:' + CONTACT }, CONTACT), '. We reply within 7 days and resolve within 30. If you’re not satisfied, you can complain to the Data Protection Board of India.')),
-    card('Keeping it safe.', h('p', {}, 'Encrypted connections everywhere, no passwords stored (sign-in by Google or email link), 2-step sign-in for admins, private photo storage with short-lived links, automatic health checks, nightly encrypted backups and rate limits against attacks. If something ever goes wrong with your data, we’ll tell you and the authorities as the law requires. Found a problem? ', h('a', { href: 'mailto:security@vatavan.com' }, 'security@vatavan.com'), '.')),
+      'Payments go through Razorpay. Your card, UPI and bank details go only to Razorpay; we never see or keep them.',
+      'We keep your plan, the dates and amounts paid and Razorpay’s reference numbers, because tax and accounting law requires it.')),
+
+    card('Who helps us.', h('p', {}, 'These companies run parts of the service for us. Each may use your details only to do that work for us, and must keep them safe.'),
+      h('ul', {},
+        item('Supabase:', 'databases, sign-in and photo storage. Stored in Mumbai, India.'),
+        item('Cloudflare:', 'delivering the websites, the sign-in helper, protection from attacks and the optional writing help on family sites. Runs on servers worldwide, closest to the person using it.'),
+        item('Resend:', 'sending emails, such as sign-in links and reminders. Its servers are in the United States.'),
+        item('Razorpay:', 'payments. In India.'),
+        item('Google, Microsoft and Yahoo:', 'only if you choose to sign in with them.'),
+        item('GitHub:', 'hosts this sign-up site and runs our build tools. It never receives family data.')),
+      h('p', {}, 'Some of these providers work outside India. We send them only what their work needs.')),
+
+    card('How long we keep it.', ul(
+      'Sign-ups that never became a family website: deleted automatically two years after your last visit, or straight away if you delete them below.',
+      'A family’s website: while your family uses it. If your family leaves or your plan ends, we keep it for 60 days so you can come back or take a copy of your tree, then delete it. Backups are gone within a further 30 days.',
+      'A family site clears some things sooner on its own, such as decided requests to join after 90 days; its own privacy page lists them.',
+      'Payment records: as long as tax law requires, usually eight years.')),
+
+    card('What you can ask us to do.',
+      ul('See a summary of what we hold about you and who we have shared it with.',
+        'Correct, complete or update it.',
+        'Delete it, when we no longer need it to run your site or keep payment records.',
+        'Take back your agreement. We then stop using your details, except where the law requires us to keep them.',
+        'Name someone to act for you if you die or can’t act yourself.'),
+      h('p', {}, 'Write to ', mail(), ' from the email you signed up with. On a family site, My privacy does most of this for you, or you can ask the family’s admin. We reply within 7 days and settle every request within 30.'),
+      h('p', {}, 'If you aren’t happy with our answer, you can complain to the Data Protection Board of India.')),
+
+    card('Keeping it safe.', h('p', {}, 'Encrypted connections everywhere; no passwords kept (you sign in with Google, Microsoft, Yahoo or an email link); 2-step sign-in for admins; photos in private storage reached only through short-lived links; rate limits against attacks; automatic health checks; and nightly encrypted backups.'),
+      h('p', {}, 'If your details are ever seen by someone who shouldn’t have seen them, we’ll tell you without delay: what happened, what it could mean for you, what we’re doing about it and what you can do. We’ll also report it to the authorities as required. Found a security problem? Write to ', mail('security@vatavan.com'), '.')),
+
     card('Delete your sign-up.',
       s ? h('p', {}, `This browser signed up as ${s.name || 'you'}.`) : h('p', {}, 'This browser hasn’t signed up.'),
       s ? h('button', { class: 'btn ghost', onclick: async (e) => {
@@ -120,8 +161,9 @@ export function privacyPage(go) {
         catch (x) { msg.textContent = x.message; e.target.disabled = false; }
       } }, 'Delete my sign-up') : null,
       msg,
-      h('p', { class: 'muted' }, 'Signed up on another device? Write to ', h('a', { href: 'mailto:' + CONTACT }, CONTACT), ' and we’ll delete it.')),
-    card('Changes.', h('p', {}, 'If we change this notice in a way that matters, we’ll email you before it applies.')),
+      h('p', { class: 'muted' }, 'Signed up on another device, or already have a family website? Write to ', mail(), ' and we’ll take care of it.')),
+
+    card('Changes.', h('p', {}, 'If we change this notice in a way that affects you, we’ll email you before the change applies, and ask again where your agreement is needed.')),
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go('') }, 'Back to the start')),
   );
 }

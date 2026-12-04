@@ -234,7 +234,7 @@ footer { margin-top: 40px; background: var(--maroon); color: #FCE3C7; }
 .tick.pledge input { margin-top: 3px; }
 .tick.pledge b { font-weight: 650; }
 .tick.pledge .sub { display: block; color: var(--ink3); font-size: 14px; margin-top: 2px; }
-.legal .card h3 { margin-top: 0; }
+.legal .card h3, .legal .card h2 { margin-top: 0; } .legal .card h2 { font-size: 20px; margin: 0 0 8px; } .legal .card li { margin: 4px 0; }
 @media (max-width: 560px) { .addr .pre { display: none; } .addr { font-size: 16px; } }
 
 @media (max-width: 900px) { .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } .how { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
