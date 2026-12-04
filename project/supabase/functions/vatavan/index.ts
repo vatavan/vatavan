@@ -3,6 +3,7 @@
 // Reached from India through the Cloudflare helper (api/ in the repo), since supabase.co is blocked by some providers.
 // Deployed to the `vatavan` Supabase project with verify_jwt = false (it checks its own input and the admin password).
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { emailHtml, emailText, type Email } from './email.ts';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 import { planInfo, isPlan, modeOf, checkoutSignatureOk, webhookSignatureOk, startAt, statusFromEvent, FOUNDING_PLACES, type PlanId } from './billing.ts';
 
@@ -70,16 +71,9 @@ async function passwordOk(password: string) {
 }
 // a 6-digit code by email proves the sign-up's address before we build anything in its name (Resend, mail.vatavan.com)
 async function sendCode(email: string, name: string, code: string) {
-  const key = Deno.env.get('RESEND_KEY');
-  if (!key) throw new Error('no mail key');
-  const html = `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px;color:#2b1d14"><p>Hello ${name.replace(/[<>&"]/g, '')},</p>
-<p>Your Vatavan code is</p><p style="font-size:32px;letter-spacing:6px;font-weight:700;color:#b5451b">${code}</p>
-<p>Type it on vatavan.com to confirm your email. It works for 15 minutes. If you didn't ask for it, you can ignore this email.</p><p>Vatavan · hello@vatavan.com</p></div>`;
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: Deno.env.get('MAIL_FROM') || 'Vatavan <hello@mail.vatavan.com>', to: [email], reply_to: 'hello@vatavan.com',
-      subject: `${code} is your Vatavan code`, html, text: `Your Vatavan code is ${code}. It works for 15 minutes. If you didn't ask for it, ignore this email.` }),
-    signal: AbortSignal.timeout(10_000) });
-  if (!r.ok) throw new Error('mail ' + r.status);
+  await mail(email, `${code} is your Vatavan code`, { headline: 'Confirm your email.', preheader: `${code} is your code. It works for 15 minutes.`,
+    paras: [`Hello ${escH(name.split(/\s+/)[0] || 'there')},`, 'Type this code on vatavan.com to confirm your email and start building your family’s private website.',
+      'If you didn’t ask for it, you can ignore this email: nothing happens without the code.'], code, codeNote: 'Works for 15 minutes' }, {}, 10_000);
 }
 const DAILY_SITES = Number(Deno.env.get('DAILY_SITES') || 20);
 /** Start the build job now (GitHub workflow_dispatch), when a token for it is set; otherwise its 5-minute timer runs it. */
@@ -126,13 +120,12 @@ const MAIL_FROM = () => Deno.env.get('MAIL_FROM') || 'Vatavan <hello@mail.vatava
 const escH = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const longDay = (d: string | Date) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const WHY = 'During the 14-day free trial, Vatavan paid for your family’s own private database, website and email, so you could try everything at no cost. After the trial that running cost has to be met by the family, which is what the plans are for (from ₹299 a month, every feature included).';
-async function mail(to: string, subject: string, paras: string[], extra: Record<string, unknown> = {}) {
+async function mail(to: string, subject: string, e: Email, extra: Record<string, unknown> = {}, timeout = 30_000) {
   const key = Deno.env.get('RESEND_KEY');
   if (!key) throw new Error('no mail key');
-  const html = `<div style="font-family:Georgia,serif;max-width:560px;margin:auto;padding:24px;color:#3b1e0e;line-height:1.55">${paras.map((p) => `<p>${p}</p>`).join('')}<p style="color:#7e5f4a">Vatavan · hello@vatavan.com</p></div>`;
-  const text = paras.map((p) => p.replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g, '$2 ($1)').replace(/<[^>]+>/g, '')).join('\n\n') + '\n\nVatavan · hello@vatavan.com';
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: MAIL_FROM(), to: [to], reply_to: 'hello@vatavan.com', subject, html, text, ...extra }), signal: AbortSignal.timeout(30_000) });
+    body: JSON.stringify({ from: MAIL_FROM(), to: [to], reply_to: 'hello@vatavan.com', subject, html: emailHtml(e), text: emailText(e),
+      headers: { 'X-Entity-Ref-ID': crypto.randomUUID() }, ...extra }), signal: AbortSignal.timeout(timeout) });
   if (!r.ok) throw new Error('mail ' + r.status + ' ' + (await r.text()).slice(0, 120));
 }
 async function adminOf(slug: string) {
@@ -337,9 +330,10 @@ Deno.serve(async (req) => {
         await db.from('signups').update({ code_hash: await sha256(`vatavan-delete:${su.id}:${code}`), code_expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
           code_tries: 0, code_sent_at: recent ? su.code_sent_at : new Date().toISOString(), code_count: recent ? (su.code_count || 0) + 1 : 1 }).eq('id', su.id);
         try {
-          await mail(su.email, `${code} confirms deleting ${fam.slug}.vatavan.com`, [`Hello ${escH(String(su.name || '').split(/\s+/)[0] || 'there')},`,
-            `Your code to delete <b>${escH(fam.family_name)}</b>’s website is</p><p style="font-size:32px;letter-spacing:6px;font-weight:700;color:#b5451b">${code}`,
-            'It works for 15 minutes. If you didn’t ask to delete your family’s website, ignore this email: nothing changes without the code.']);
+          await mail(su.email, `${code} confirms deleting ${fam.slug}.vatavan.com`, { headline: 'Confirm deleting your website.', preheader: `${code} is your code. It works for 15 minutes.`,
+            paras: [`Hello ${escH(String(su.name || '').split(/\s+/)[0] || 'there')},`,
+              `Type this code on vatavan.com to delete <b>${escH(fam.family_name)}</b>’s website (${fam.slug}.vatavan.com). Before it goes, we’ll email you your family’s records.`,
+              'If you didn’t ask to delete your family’s website, ignore this email: nothing changes without the code.'], code, codeNote: 'Works for 15 minutes' });
         } catch (e) { console.error('delete code mail', e); return reply({ error: 'We couldn’t send the email just now. Please try again in a few minutes.' }, 503); }
         return reply({ ok: true, sent: true });
       }
@@ -521,12 +515,13 @@ Deno.serve(async (req) => {
           const a = await adminOf(w.slug); if (!a) continue;
           const site = `https://${w.slug}.vatavan.com`, until = longDay(w.ends_at), trial = w.kind === 'trial';
           try {
-            await mail(w.admin_email, trial ? `Your free trial ends on ${until}: choose a plan to keep ${w.slug}.vatavan.com` : `Your plan has ended: renew by ${until} to keep ${w.slug}.vatavan.com`, [
+            await mail(w.admin_email, trial ? `Your free trial ends on ${until}: choose a plan to keep ${w.slug}.vatavan.com` : `Your plan has ended: renew by ${until} to keep ${w.slug}.vatavan.com`, {
+              headline: trial ? `Your free trial ends on ${until}.` : 'Your plan has ended.', button: { label: trial ? 'Choose a plan' : 'Renew your plan', href: 'https://vatavan.com/#billing' }, paras: [
               `Hello ${escH(a.first)},`,
               trial ? `The 14-day free trial for <b>${escH(w.family_name)}</b> ends on ${until}. To keep your website, <a href="${site}">${w.slug}.vatavan.com</a>, <a href="https://vatavan.com/#billing">choose a plan</a> before then.`
                 : `The plan for <b>${escH(w.family_name)}</b> has ended (a payment didn’t go through, or it was cancelled). To keep your website, <a href="${site}">${w.slug}.vatavan.com</a>, <a href="https://vatavan.com/#billing">renew</a> by ${until}.`,
               `If not, on ${until} we’ll email you your family’s records (the family tree file, a printable tree and every photograph) and delete the website. After that we keep no copy.`,
-              trial ? WHY : 'Thank you for being with Vatavan.']);
+              trial ? WHY : 'Thank you for being with Vatavan.'] });
             await db.from('families').update(trial ? { closing_warned_at: new Date().toISOString() } : { lapse_warned_at: new Date().toISOString() }).eq('slug', w.slug);
             warned++;
           } catch (e) { console.error('warn', w.slug, String(e)); }
@@ -585,7 +580,8 @@ Deno.serve(async (req) => {
           why === 'admin' ? 'Renewal has stopped, so you won’t be charged again. Payments already made aren’t refunded.' : WHY,
           `If you’d like your family’s website again, you can start a new one any time at <a href="https://vatavan.com">vatavan.com</a>. Thank you for trying Vatavan.`]
           : [`Hello ${escH(a.first)},`, `Here are more of <b>${escH(a.family_name)}</b>’s photographs (email ${k + 1} of ${total}). Please save them: we keep no copy.`];
-        await mail(a.admin_email, subject, paras, attach.length ? { attachments: attach } : {});
+        const headline = k > 0 ? `More of your photographs (${k + 1} of ${total}).` : why === 'admin' ? 'Your family’s records, as you asked.' : 'Your family’s records.';
+        await mail(a.admin_email, subject, { headline, paras }, attach.length ? { attachments: attach } : {});
         if (k + 1 < total) { await db.from('families').update({ mail_cursor: k + 1 }).eq('id', a.id); return reply({ ok: true, done: false, sent: k + 1, total }); }
         // the last email has gone: delete the working copy now
         const paths = files.map((x) => exportPath(slug, a.export_id, x.path));
