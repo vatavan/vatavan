@@ -192,7 +192,7 @@ export function supabaseApi(): Api {
       const removals = changes.filter((c) => !c.value.trim()).map((c) => c.field);
       const upserts = changes.filter((c) => c.value.trim())
         .map((c) => ({ person_id: personId, field: c.field, value: c.value.trim(), visibility: c.visibility }));
-      if (upserts.length) must(await sb.from('profile_fields').upsert(upserts, { onConflict: 'person_id,field' }));
+      if (upserts.length) must(await sb.from('profile_fields').upsert(upserts, { onConflict: 'family_id,person_id,field' }));
       if (removals.length) must(await sb.from('profile_fields').delete().eq('person_id', personId).in('field', removals));
     },
 
@@ -244,7 +244,7 @@ export function supabaseApi(): Api {
 
     async savePrefs(patch) {
       const { data: u } = await sb.auth.getUser();
-      must(await sb.from('member_prefs').upsert({ user_id: u.user!.id, ...patch }, { onConflict: 'user_id' }));
+      must(await sb.from('member_prefs').upsert({ user_id: u.user!.id, ...patch }, { onConflict: 'family_id,user_id' }));
     },
 
     async sharePhoto(file, caption, takenYear, tagIds, eventId) {
@@ -362,7 +362,7 @@ export function supabaseApi(): Api {
     async listRsvps(eventId) { return (must(await sb.from('event_rsvps').select('*').eq('event_id', eventId)) as Rsvp[]) || []; },
     async rsvp(eventId, answer, adults, kids, note) {
       const { data: u } = await sb.auth.getUser();
-      must(await sb.from('event_rsvps').upsert({ event_id: eventId, user_id: u.user!.id, answer, adults, kids, note: note.trim() }, { onConflict: 'event_id,user_id' }));
+      must(await sb.from('event_rsvps').upsert({ event_id: eventId, user_id: u.user!.id, answer, adults, kids, note: note.trim() }, { onConflict: 'family_id,event_id,user_id' }));
     },
     async approveJoinReplacing(id, personId) { must(await sb.rpc('approve_join_replacing', { req: id, person: personId })); },
     async declineJoin(id, note) { must(await sb.rpc('decline_join', { req: id, note: note || null })); },

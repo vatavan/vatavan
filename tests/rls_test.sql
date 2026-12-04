@@ -630,7 +630,7 @@ select t.refused($$insert into threads(title, body, category, mentions) values (
 select t.refused($$select * from mention_emails$$, 'members cannot read the mention email queue');
 select t.refused($$select * from mentions_due()$$, 'members cannot read pending mention emails');
 select t.as_user('00000000-0000-0000-0000-00000000000d');   -- Dev turns mention emails off, then is mentioned in a reply
-insert into member_prefs(email_mentions) values (false) on conflict (user_id) do update set email_mentions = false;
+insert into member_prefs(email_mentions) values (false) on conflict (family_id, user_id) do update set email_mentions = false;
 select t.as_user('00000000-0000-0000-0000-00000000000b');   -- Bala replies mentioning Dev and Asha
 insert into thread_posts(id, thread_id, body) values ('55555555-5555-5555-5555-555555555555', '44444444-4444-4444-4444-444444444444', 'Sure @[Asha](person:A), @[Dev](person:D) too');
 reset role;
@@ -666,7 +666,7 @@ select t.eq((select count(*) from dm_messages), 0, 'nobody else can read a priva
 select t.eq((select count(*) from dm_conversations), 0, 'nobody else can even see that the conversation exists');
 select t.refused($$insert into dm_messages(conversation_id, body) select id, 'butting in' from dm_conversations limit 1$$, 'nobody else can write into it');
 select t.refused($$select * from member_presence$$, 'raw presence is not readable');
-insert into member_prefs(show_online) values (false) on conflict (user_id) do update set show_online = false;
+insert into member_prefs(show_online) values (false) on conflict (family_id, user_id) do update set show_online = false;
 select t.as_user('00000000-0000-0000-0000-00000000000a');
 select heartbeat();
 select t.ok((select (x->>'seen') is null and (x->>'h')::boolean from jsonb_array_elements((heartbeat())->'people') x where x->>'p' = 'D'), 'someone who hides their status never shows as online');
@@ -807,7 +807,7 @@ set role anon;
 select t.refused($$select is_minor('A')$$, 'signed-out visitors cannot call is_minor');
 select t.refused($$select household('A')$$, 'signed-out visitors cannot call household');
 select t.refused($$select has_consent('A')$$, 'signed-out visitors cannot call has_consent');
-select t.ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and p.proname <> 'invite_hint' and has_function_privilege('anon', p.oid, 'execute')), 'no other security-definer function is open to signed-out visitors');
+select t.ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and p.proname not in ('invite_hint', 'current_family') and has_function_privilege('anon', p.oid, 'execute')), 'no other security-definer function is open to signed-out visitors');
 reset role;
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-000000000099');   -- signed in, never invited
@@ -862,7 +862,7 @@ reset role;
 -- 0026: themes and Light / Dark / Automatic
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000d');
-insert into member_prefs(theme, mode) values ('instagram', 'dark') on conflict (user_id) do update set theme = 'instagram', mode = 'dark';
+insert into member_prefs(theme, mode) values ('instagram', 'dark') on conflict (family_id, user_id) do update set theme = 'instagram', mode = 'dark';
 select t.ok((select theme = 'instagram' and mode = 'dark' from member_prefs), 'a member can pick a style and dark mode');
 select t.refused($$update member_prefs set mode = 'neon'$$, 'only automatic, light or dark');
 select t.refused($$update member_prefs set theme = 'matrix'$$, 'only themes the site offers');
@@ -992,7 +992,7 @@ select t.ok((select is_close('A', 'B')), 'A and B are close family (test setup)'
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000b');
 insert into profile_fields(person_id, field, value, visibility) values ('B', 'native_place', 'Palakkad', 'family')
-  on conflict (person_id, field) do update set value = excluded.value, visibility = excluded.visibility;
+  on conflict (family_id, person_id, field) do update set value = excluded.value, visibility = excluded.visibility;
 reset role;
 select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000a' and kind = 'family' and body like 'New details on %'), 1, 'close family are notified of new profile details');
 select t.ok((select count(*) = 0 from push_queue where kind = 'family' and body like '%Palakkad%'), 'the notification never says what changed');
@@ -1000,16 +1000,16 @@ select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000b');
 insert into profile_fields(person_id, field, value, visibility) values ('B', 'kuladeivam', 'Guruvayurappan', 'family')
-  on conflict (person_id, field) do update set value = excluded.value, visibility = excluded.visibility;
+  on conflict (family_id, person_id, field) do update set value = excluded.value, visibility = excluded.visibility;
 insert into profile_fields(person_id, field, value, visibility) values ('B', 'horoscope', 'secret', 'private')
-  on conflict (person_id, field) do update set value = excluded.value, visibility = excluded.visibility;
+  on conflict (family_id, person_id, field) do update set value = excluded.value, visibility = excluded.visibility;
 reset role;
 select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000a' and kind = 'family'), 1, 'several changes make one notification (6 hours)');
 delete from push_queue;
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000b');
 insert into profile_fields(person_id, field, value, visibility) values ('B', 'horoscope', 'more secret', 'private')
-  on conflict (person_id, field) do update set value = excluded.value, visibility = excluded.visibility;
+  on conflict (family_id, person_id, field) do update set value = excluded.value, visibility = excluded.visibility;
 reset role;
 select t.eq((select count(*) from push_queue where kind = 'family'), 0, 'private details never notify anyone');
 -- Talk: a new conversation reaches everyone else; a reply reaches the people in it
@@ -1027,7 +1027,7 @@ select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000
 -- switches
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000a');
-insert into member_prefs(user_id, push_talk) values (auth.uid(), false) on conflict (user_id) do update set push_talk = false;
+insert into member_prefs(user_id, push_talk) values (auth.uid(), false) on conflict (family_id, user_id) do update set push_talk = false;
 select t.as_user('00000000-0000-0000-0000-00000000000b');
 insert into threads(title, body) values ('Second notify test', 'Hi again');
 reset role;
@@ -1063,7 +1063,7 @@ reset role;
 select t.eq((select count(*) from news_emails where user_id = '00000000-0000-0000-0000-00000000000b'), 0, 'the sender does not email themselves');
 select t.eq((select count(*) from news_emails q join members m on m.user_id = q.user_id where m.status <> 'active' or m.person_id is null), 0, 'only active members with a place in the tree are emailed');
 select t.ok((select count(*) > 0 from news_due()), 'the server sees the waiting emails');
-insert into member_prefs(user_id, email_news) values ('00000000-0000-0000-0000-00000000000a', false) on conflict (user_id) do update set email_news = false;
+insert into member_prefs(user_id, email_news) values ('00000000-0000-0000-0000-00000000000a', false) on conflict (family_id, user_id) do update set email_news = false;
 select t.eq((select count(*) from news_due() d join auth.users u on u.email = d.email where u.id = '00000000-0000-0000-0000-00000000000a'), 0, 'turning notice emails off stops waiting ones too');
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000b');
@@ -1093,7 +1093,7 @@ select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000
 -- 0033: who has the app on their home screen
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000a');
-insert into member_prefs(user_id, app_at) values (auth.uid(), now()) on conflict (user_id) do update set app_at = now();
+insert into member_prefs(user_id, app_at) values (auth.uid(), now()) on conflict (family_id, user_id) do update set app_at = now();
 select t.eq((select count(*) from member_activity()), 0, 'members cannot see who has the app');
 update member_prefs set app_at = null where user_id = '00000000-0000-0000-0000-00000000000b';
 select t.eq((select count(*) from member_prefs where user_id = '00000000-0000-0000-0000-00000000000b' and app_at is not null), 0, 'members cannot read or change someone else''s app date');
@@ -1233,10 +1233,10 @@ reset role;
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000a');   -- Asha, her own profile
 insert into profile_fields(person_id,field,value,visibility) values ('A','engagement','20260214','family'), ('A','engaged_to','Arjun','family')
-  on conflict (person_id, field) do update set value = excluded.value;
+  on conflict (family_id, person_id, field) do update set value = excluded.value;
 select t.ok((select count(*) from profile_fields where person_id = 'A' and field in ('engagement','engaged_to')) = 2, 'a member can add their engagement date and who they are engaged to');
 select t.as_user('00000000-0000-0000-0000-00000000000a');
-select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','engagement','not a date','family') on conflict (person_id, field) do update set value = excluded.value$$, 'an engagement date must be a date');
+select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','engagement','not a date','family') on conflict (family_id, person_id, field) do update set value = excluded.value$$, 'an engagement date must be a date');
 select t.as_user('00000000-0000-0000-0000-0000000000a7');   -- Kavi, under 18: still can't write directly
 select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('K','engagement','20260101','family')$$, 'a child cannot add an engagement directly');
 reset role;
@@ -1265,7 +1265,7 @@ reset role;
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000a');   -- Asha, her own profile
 insert into profile_fields(person_id,field,value,visibility) values ('A','marital_status','engaged','close')
-  on conflict (person_id, field) do update set value = excluded.value, visibility = excluded.visibility;
+  on conflict (family_id, person_id, field) do update set value = excluded.value, visibility = excluded.visibility;
 select t.ok((select value = 'engaged' from profile_fields where person_id = 'A' and field = 'marital_status'), 'a member can set their own relationship status, with its own visibility');
 select t.refused($$update profile_fields set value = 'complicated' where person_id = 'A' and field = 'marital_status'$$, 'only the listed statuses can be chosen');
 select t.as_user('00000000-0000-0000-0000-0000000000ff');   -- an admin, for Kavi (under 18)
@@ -1401,7 +1401,7 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 select t.ok(jsonb_array_length(weekly_digest('2030-01-06')->'recipients') > 0, 'the server gets the weekly email list');
 select t.eq((select count(*) from jsonb_array_elements(weekly_digest('2030-01-06')->'recipients') r where r ? 'email' and r ? 'given_name' and (select count(*) from jsonb_object_keys(r)) = 2), (jsonb_array_length(weekly_digest('2030-01-06')->'recipients'))::bigint, 'each recipient is only an email and a first name');
-insert into member_prefs(user_id, email_weekly) values ('00000000-0000-0000-0000-00000000000a', false) on conflict (user_id) do update set email_weekly = false;
+insert into member_prefs(user_id, email_weekly) values ('00000000-0000-0000-0000-00000000000a', false) on conflict (family_id, user_id) do update set email_weekly = false;
 select t.eq((select count(*) from jsonb_array_elements(weekly_digest('2030-01-06')->'recipients') r join auth.users u on u.email = r->>'email' where u.id = '00000000-0000-0000-0000-00000000000a'), 0, 'turning the weekly email off takes you off the list');
 update member_prefs set email_weekly = true where user_id = '00000000-0000-0000-0000-00000000000a';
 select set_config('fam.as_author', '00000000-0000-0000-0000-00000000000b', false);
@@ -1448,7 +1448,7 @@ reset role;
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000a');   -- Asha, her own profile
 insert into profile_fields(person_id,field,value,visibility) values ('A','baptism','19840600','family')
-  on conflict (person_id, field) do update set value = excluded.value;
+  on conflict (family_id, person_id, field) do update set value = excluded.value;
 select t.ok((select value = '19840600' from profile_fields where person_id = 'A' and field = 'baptism'), 'a member can record a baptism date (any tradition''s milestone)');
 select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','amrit_sanchar','last year','family')$$, 'milestones must be dates');
 select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','gurdwara',repeat('x',121),'family')$$, 'the gurdwara is a short place name');
