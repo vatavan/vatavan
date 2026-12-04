@@ -257,4 +257,33 @@ reset role;
 select t.as_user('');
 select set_config('request.headers', '{}', false);
 
+-- ---------------------------------------------------------------- photo files (R2) follow the same rules as Storage did
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select set_config('request.headers', :'h2', false);
+select set_config('request.jwt.claim.aal', '', false);
+select t.ok((select array_agg(x) from photo_access(array['album/f2-p1.jpg', 'family/banner.jpg', 'Zp/me.jpg'], 'read') x) = array['album/f2-p1.jpg', 'family/banner.jpg', 'Zp/me.jpg'],
+  'family two''s admin may read its album photo, its banner and their own profile photo');
+select photo_file_put('album/f2-new.jpg', 1000);
+select t.ok((select count(*) from photo_access(array['album/f2-new.jpg'], 'write')) = 0, 'nobody can write over a file that is already there');
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select t.eq((select count(*) from photo_access(array['album/f2-new.jpg'], 'delete')), 0, 'only the uploader or an admin may delete a shared photo');
+select t.eq((select count(*) from photo_access(array['family/x.jpg'], 'write')), 0, 'only admins change the family page pictures');
+select t.eq((select count(*) from photo_access(array['Zp/me.jpg'], 'write')), 0, 'nobody changes someone else''s profile photo');
+select t.eq((select count(*) from photo_access(array['../etc/passwd', 'album/../x.jpg'], 'read')), 0, 'paths that try to climb out are refused');
+select t.refused($$select * from photo_files$$, 'members cannot list the file records');
+select set_config('request.headers', :'h1', false);
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select t.eq((select count(*) from photo_access(array['album/f2-p1.jpg', 'album/f2-new.jpg'], 'read')), 0, 'family one can read none of family two''s photos');
+select t.eq((select count(*) from photo_access(array['album/f2-new.jpg'], 'delete')), 0, 'or delete them');
+reset role;
+update families set photo_quota_gb = 0 where id = :'f2';
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000f2');
+select set_config('request.headers', :'h2', false);
+select t.refused($$select photo_file_put('album/f2-big.jpg', 5000)$$, 'a family''s photo allowance is enforced');
+reset role;
+select t.as_user('');
+select set_config('request.headers', '{}', false);
+
 \echo ALL TWO-FAMILY TESTS PASSED
