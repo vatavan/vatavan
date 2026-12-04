@@ -75,13 +75,15 @@ sends the header; jobs never query raw tables across families.
 
 - **Shared Supabase project:** `vatavan-families` (ref `vxnzwoymzieyroduonnn`, Mumbai), migrations 0001–0064 applied.
 - **Shared Worker:** `vatavan-families` (vatavan-families.always4vicky.workers.dev), deployed by **Set up the shared platform**.
-- **Cloudflare routes:**
+- **Cloudflare routes** (zone vatavan.com → Workers Routes; the build token can't change routes, so these are set by hand):
   - `*.vatavan.com/*` goes to `vatavan-families`.
   - "No Worker" exclusions for sathyamangalam, balasubramanian, pbvr and www, so the old per-family sites keep working until they move.
-  - The `*-api` helpers and `api` are custom domains, which win anyway.
-- **Test family:** `shared-test.vatavan.com`. The sign-in page shows its name, and a sign-in email request created the login, which joined as that family's admin through the send-email hook.
+  - **The wildcard route beats Workers custom domains**, so every other Worker host needs its own route (found 5 Dec 2026, when `api.vatavan.com` and the old `*-api` helpers answered "No family website here"): `api.vatavan.com/*` → `vatavan-api`, `sathyamangalam-api` and `pbvr-api` → `vatavan-pbvr`, `balasubramanian-api` → `vatavan-balasubramanian`. Add one for any new Worker host under vatavan.com.
+- **Test family:** `shared-test.vatavan.com`. Sign-in email arrives (send-email hook), the login joined as the family's admin, and a photo upload landed in R2.
+- **Photos:** R2 bucket `vatavan-family-photos`, bound to the shared Worker (5 Dec 2026).
+- **Vatavan's function:** has `SHARED_SUPABASE_URL`, `SHARED_SERVICE_KEY` and `SHARED_STANDING_ROOT`, set by **Set up the shared platform** on every run (with the Worker's `STANDING_ROOT`). New families are made there in seconds once `SIGNUPS_PAUSED=off`.
+- **Plans** (project 0026): Free 2 GB · Family ₹999/yr 10 GB · Lifetime ₹9,999 once 10 GB · extra space ₹399/yr per 10 GB · pay-what-you-like support · vouchers (`insert into vouchers (code, percent, uses_left, expires_at, note) …` in the project database). Plan and photo space are written to the shared database by `syncPlan()` after every payment event. A lapsed Family goes back to Free; shared families never enter the trial closing path.
 
 **Waiting:**
-- **R2:** needs Venkat to add the R2 subscription in the Cloudflare dashboard (free tier; it asks to accept terms). Then give the build token "Workers R2 Storage: Edit" and re-run the setup. Until then photo uploads on shared sites answer 404.
-- **Vatavan's function:** needs `SHARED_SUPABASE_URL` and `SHARED_SERVICE_KEY`, and `SIGNUPS_PAUSED=off`, to make new families on the shared platform.
-- **Shared Worker:** needs `STANDING_ROOT` (`'vatavan-standing:' + SIGNUP_KEY`) as a secret for plan status and closing.
+- **Payments:** the new Razorpay account (IT and Software → SaaS). Until its keys are set, every plan page answers "Payments open in a few days".
+- **Sign-ups:** paused (`SIGNUPS_PAUSED`) until Sathyamangalam and Balasubramanian have moved.
