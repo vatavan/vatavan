@@ -15,7 +15,7 @@ import { h, download, copy, logo, people } from './ui.js';
 import { signedUp, me, step, view, retryPending, myFamily, signedIn, signOut, familyStatus } from './api.js';
 import { startPage } from './start.js';
 import { readyPage } from './progress.js';
-import { landingPage } from './landing.js';
+import { landingPage, leaveLanding } from './landing.js';
 import { signupPage, privacyPage, termsPage, SIGNIN_ERRORS } from './signup.js';
 import { adminPage } from './admin.js';
 import { aboutPage, contactPage, pricingPage, refundsPage } from './pages.js';
@@ -110,6 +110,7 @@ function arrive() {
 
 function render() {
   arrive();
+  leaveLanding();
   const app = document.getElementById('app');
   let page = current();
   if ((WIZARD.includes(page) || ['start', 'ready', 'billing'].includes(page)) && !signedUp()) { history.replaceState(null, '', '#signup'); page = 'signup'; }   // sign up first
@@ -130,8 +131,9 @@ function render() {
     : page === 'notfound' ? notFoundPage()
     : { sheet: sheetPage, settings: settingsPage, database: databasePage, accounts: accountsPage }[page]();
   app.className = page === '' ? 'home' : 'inner';
+  const home = page === '';
   app.replaceChildren(...[
-    h('header', { class: 'bar' },
+    home ? null : h('header', { class: 'bar' },
       h('a', { href: '/', class: 'brandlink', 'aria-label': 'Vatavan home' }, logo(false, 'bar-logo')),
       h('nav', { class: 'barnav', 'aria-label': 'Site' },
         h('a', { href: '/pricing.html' }, 'Pricing'),
@@ -145,8 +147,8 @@ function render() {
         PAGES.map((p) => h('a', { href: '#' + p.id, class: p.id === page ? 'on' : '', 'aria-current': p.id === page ? 'step' : null },
           h('span', { class: 'n' }, stepMark(p.id) ? '✓' : p.n), p.title)))) : null,
     toast ? h('p', { class: 'toast', role: 'status' }, toast) : null,
-    h('main', { class: page === '' ? 'wide' : '' }, body),
-    h('footer', {},
+    home ? h('div', { class: 'homebox' }, body) : h('main', {}, body),   // the front page has its own <main>
+    home ? null : h('footer', {},
       people('people foot-people'),
       h('div', { class: 'footin' },
         logo(true, 'foot-logo'),
