@@ -77,8 +77,8 @@ sends the header; jobs never query raw tables across families.
 - **Shared Worker:** `vatavan-families` (vatavan-families.always4vicky.workers.dev), deployed by **Set up the shared platform**.
 - **Cloudflare routes** (zone vatavan.com → Workers Routes; the build token can't change routes, so these are set by hand):
   - `*.vatavan.com/*` goes to `vatavan-families`.
-  - "No Worker" exclusions for sathyamangalam, balasubramanian, pbvr and www, so the old per-family sites keep working until they move.
-  - **The wildcard route beats Workers custom domains**, so every other Worker host needs its own route (found 5 Dec 2026, when `api.vatavan.com` and the old `*-api` helpers answered "No family website here"): `api.vatavan.com/*` → `vatavan-api`, `sathyamangalam-api` and `pbvr-api` → `vatavan-pbvr`, `balasubramanian-api` → `vatavan-balasubramanian`. Add one for any new Worker host under vatavan.com.
+  - "No Worker" exclusion for www (vatavan.com's own site).
+  - **The wildcard route beats Workers custom domains**, so every other Worker host needs its own route (found 5 Dec 2026, when `api.vatavan.com` and the old `*-api` helpers answered "No family website here"): `api.vatavan.com/*` → `vatavan-api` (the old `*-api` helpers had routes too until their sites were deleted). Add one for any new Worker host under vatavan.com.
 - **Test family:** `shared-test.vatavan.com`. Sign-in email arrives (send-email hook), the login joined as the family's admin, and a photo upload landed in R2.
 - **Photos:** R2 bucket `vatavan-family-photos`, bound to the shared Worker (5 Dec 2026).
 - **Vatavan's function:** has `SHARED_SUPABASE_URL`, `SHARED_SERVICE_KEY` and `SHARED_STANDING_ROOT`, set by **Set up the shared platform** on every run (with the Worker's `STANDING_ROOT`). New families are made there in seconds once `SIGNUPS_PAUSED=off`.
@@ -86,4 +86,6 @@ sends the header; jobs never query raw tables across families.
 
 **Waiting:**
 - **Payments:** the new Razorpay account (IT and Software → SaaS). Until its keys are set, every plan page answers "Payments open in a few days".
-- **Sign-ups:** paused (`SIGNUPS_PAUSED`) until Sathyamangalam and Balasubramanian have moved.
+- **Sign-ups:** paused (`SIGNUPS_PAUSED`) until launch (security pass, then merge `shared-db` into main and set `SIGNUPS_PAUSED=off`).
+
+**Moved (5 Dec 2026):** Sathyamangalam (demo, Lifetime 10 GB; pbvr redirects to it) and Balasubramanian (Free 2 GB), with **Move a family to the shared platform** (`scripts/move-family.mjs`: a practice run first, row counts checked, logins and 2-step factors kept; members sign in once more). Their old databases, helpers, Pages projects, DNS names and email keys were then deleted with **Delete a moved family's old site** (`scripts/retire-old-site.mjs`, refuses unless the family is on the shared platform).
