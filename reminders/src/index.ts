@@ -27,6 +27,7 @@ import { families, familyForHost, fillPage, isShared, siteFor, slotOf, type Fami
 import { withFamily } from './site';
 import { sendEmailHook, type HookEnv } from './hook';
 import { photos, type R2Like } from './photos';
+import { storageBucket } from './storage-r2like';
 import { getStanding, isPaused, pausedResponse, standing } from './standing';
 import { proxyToken, serverHeaders, sha256Hex } from './keys';
 import { emailReady } from './mail';
@@ -352,7 +353,8 @@ async function purgePhotos(env: Env): Promise<string[]> {
  * The shared Worker's jobs, from one every-minute trigger. Only families with something waiting are visited; the
  * 7 am run is spread over the hour after it (each family in its own minute, slotOf), so 1,000 families never run at once.
  */
-export async function sharedSchedule(t: Date, env: Env): Promise<string[]> {
+export async function sharedSchedule(t: Date, env0: Env): Promise<string[]> {
+  const env = withPhotos(env0);
   const log: string[] = [];
   const all = await families(env);
   const byId = new Map(all.map((r) => [r.id, r]));
@@ -490,7 +492,11 @@ const page = (status: number, title: string, text: string) => new Response(
   { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS } });
 
 /** One Worker for every family (docs/SHARED-DB.md): <slug>.<BASE_DOMAIN> → that family's website, its /api and its look. */
-async function sharedFetch(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+/** shared Worker: photo files in R2 when bound, else in the shared project's private Storage bucket */
+const withPhotos = (env: Env): Env => (env.PHOTOS || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY ? env : { ...env, PHOTOS: storageBucket(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY) });
+
+async function sharedFetch(req: Request, env0: Env, ctx?: ExecutionContext): Promise<Response> {
+  const env = withPhotos(env0);
   const u = new URL(req.url);
   // Supabase's send-email hook (sign-in emails as each family): signed, on any of our addresses
   if (u.pathname === '/hooks/send-email' && req.method === 'POST') return sendEmailHook(req, env);

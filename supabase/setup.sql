@@ -1,4 +1,4 @@
--- The whole family website database: privacy rules, tables and functions (64 steps).
+-- The whole family website database: privacy rules, tables and functions (65 steps).
 -- Paste all of this into Supabase → SQL Editor → New query, and press Run. Run it once, on a new project.
 -- Made by: npm run sql (from supabase/migrations/). Don't edit this file; edit the migrations.
 
@@ -5518,4 +5518,13 @@ begin;
 -- so it inherits it from anon, which has exactly that and almost nothing else (anon's policies only ever refuse).
 -- (family_owner was made noinherit in 0059, so this membership names inherit explicitly.)
 grant anon to family_owner with inherit true;
+commit;
+
+-- ===================================================== 0065_family_photos_bucket.sql
+begin;
+-- 0065 · Shared platform: a private bucket for every family's photo files, <family_id>/<path>. No policies: only the
+-- Worker reaches it, with the server key, after the database has said yes (photo_access, 0062). R2 can replace it.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('family-photos', 'family-photos', false, 26214400, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
 commit;
