@@ -708,3 +708,6 @@ code { background: var(--cream2); }
 .intake details.closed { margin-top: 16px; } .intake details.closed ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted, #6b6b6b); }
 @media (max-width: 600px) { .money .mrow { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .fcard .meter .fill { transition: none; } }
+
+.fgroup.paid { border-top: 4px solid var(--leaf); } .fgroup.free { border-top: 4px solid var(--cream2); }
+.fcard.paid { box-shadow: inset 4px 0 0 var(--leaf); } .fcard.free { box-shadow: inset 4px 0 0 var(--cream2); }

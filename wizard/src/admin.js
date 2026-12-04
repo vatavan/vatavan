@@ -3,7 +3,6 @@
 import { h, download } from './ui.js';
 import { admin } from './api.js';
 import { TRADITIONS } from './landing.js';
-import { monthlyCost, familyShare } from './costs.js';
 import { PLANS, currentPlan } from './plans.js';
 
 const NAME = Object.fromEntries(TRADITIONS.map(([id, n]) => [id, n]));
@@ -75,7 +74,7 @@ function planLabel(r, p) {
 }
 
 /** One family as a card: who, plan, how full its photo space is, how many relatives have joined, its share of the bill. */
-function familyCard(r, i, { key, refresh, count, plan, live, totalBytes }) {
+function familyCard(r, i, { key, refresh, count, plan, paid }) {
   const [label, tone] = STATUS[r.status] || [r.status, 'wait'];
   const say = h('small', { class: 'fsay', role: 'status', 'aria-live': 'polite' });
   const trad = r.community ? h('span', { class: 'chip' }, NAME[r.community] || r.community) : (() => {
@@ -89,7 +88,7 @@ function familyCard(r, i, { key, refresh, count, plan, live, totalBytes }) {
   const [pname, pnote] = planLabel(r, plan);
   const used = count?.photo_bytes || 0, quota = (count?.quota_gb || 2) * 1024 ** 3, full = Math.min(100, Math.round((used / quota) * 100));
   const site = `${r.slug}.vatavan.com`;
-  return h('article', { class: `fcard rise tone-${tone}`, style: `--i:${Math.min(i, 12)}` },
+  return h('article', { class: `fcard rise tone-${tone} ${paid ? 'paid' : 'free'}`, style: `--i:${Math.min(i, 12)}` },
     h('header', {},
       h('div', {}, h('h4', {}, r.family_name), h('a', { href: `https://${site}`, target: '_blank', rel: 'noopener', class: 'faddr' }, site, ' ↗'),
         (r.old_slugs || []).length ? h('small', { class: 'muted' }, ` · was ${r.old_slugs.join(', ')}`) : null),
@@ -102,54 +101,52 @@ function familyCard(r, i, { key, refresh, count, plan, live, totalBytes }) {
       h('div', { class: 'wide' }, h('dt', {}, 'Photo space'), h('dd', {},
         h('div', { class: 'meter', role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': full, 'aria-label': `Photo space used: ${full}%` }, h('span', { class: 'fill', 'data-w': String(Math.max(full, used ? 2 : 0)) })),
         h('small', {}, `${gb(used)} of ${count?.quota_gb || 2} GB`))),
-      h('div', {}, h('dt', {}, 'Last sign-in'), h('dd', {}, ago(count?.last_seen))),
-      h('div', {}, h('dt', {}, 'Its share of the bill'), h('dd', {}, `${rupees(familyShare(used, live, totalBytes))} a month`))),
+      h('div', {}, h('dt', {}, 'Last sign-in'), h('dd', {}, ago(count?.last_seen)))),
     h('footer', {}, say));
 }
 
-/** Families: how many, on which plan, what comes in and what it costs; every family as a card; closed ones folded away. */
+/** Families: paid and free shown apart, what comes in, every family as a card; closed ones folded away. */
 function intake(hs, ctx, sh = {}) {
   const all = (hs?.recent || []);
   const counts = Object.fromEntries((sh.counts || []).map((c) => [c.slug, c]));
   const plans = sh.plans || {}, money = sh.money || {};
   const liveRows = all.filter((r) => LIVE.includes(r.status)), closed = all.filter((r) => !LIVE.includes(r.status));
-  const live = liveRows.length;
+  const isPaid = (r) => !r.demo && currentPlan(plans[r.slug]) !== 'free';
+  const paidRows = liveRows.filter(isPaid), freeRows = liveRows.filter((r) => !isPaid(r));
+  const by = { family: paidRows.filter((r) => currentPlan(plans[r.slug]) === 'family').length, lifetime: paidRows.filter((r) => currentPlan(plans[r.slug]) === 'lifetime').length };
   const totalBytes = (sh.counts || []).reduce((n, c) => n + Number(c.photo_bytes || 0), 0);
-  const by = { free: 0, family: 0, lifetime: 0 };
-  liveRows.forEach((r) => { if (!r.demo) by[currentPlan(plans[r.slug])] += 1; });
   const joined = (sh.counts || []).reduce((n, c) => n + c.joined, 0);
-  const cost = monthlyCost(totalBytes);
-  const income = (money.yearly || 0) / 12 / 100;   // recurring, a month
   const t = hs?.today || {};
-  const week = all.filter((r) => Date.now() - new Date(r.created_at).getTime() < 7 * 86_400_000 && LIVE.includes(r.status)).length;
-  const list = h('div', { class: 'fgrid' });
-  const paint = (q = '') => {
-    const want = q.trim().toLowerCase();
-    const rows = liveRows.filter((r) => !want || [r.family_name, r.slug, NAME[r.community]].some((x) => String(x || '').toLowerCase().includes(want)));
-    list.replaceChildren(...(rows.length ? rows.map((r, i) => familyCard(r, i, { ...ctx, count: counts[r.slug], plan: plans[r.slug], live, totalBytes }))
-      : [h('p', { class: 'muted' }, live ? 'No family matches that.' : 'No families yet.')]));
+  const week = liveRows.filter((r) => Date.now() - new Date(r.created_at).getTime() < 7 * 86_400_000).length;
+  const group = (title, note, rows, paid) => {
+    const box = h('div', { class: 'fgrid' });
+    const paint = (q = '') => {
+      const want = q.trim().toLowerCase();
+      const shown = rows.filter((r) => !want || [r.family_name, r.slug, NAME[r.community]].some((x) => String(x || '').toLowerCase().includes(want)));
+      box.replaceChildren(...(shown.length ? shown.map((r, i) => familyCard(r, i, { ...ctx, count: counts[r.slug], plan: plans[r.slug], paid }))
+        : [h('p', { class: 'muted' }, rows.length ? 'No family matches that.' : paid ? 'No paying families yet.' : 'No free families.')]));
+    };
+    paint();
+    return h('div', { class: `card rise fgroup ${paid ? 'paid' : 'free'}`, style: `--i:${paid ? 4 : 5}` },
+      h('div', { class: 'row spread' }, h('h3', {}, title, h('span', { class: 'count' }, String(rows.length))), h('span', { class: 'muted small' }, note),
+        rows.length > 3 ? h('input', { type: 'search', class: 'fsearch', placeholder: 'Find a family, address or tradition', 'aria-label': `Find a ${paid ? 'paying' : 'free'} family`, oninput: (e) => paint(e.target.value) }) : null),
+      box);
   };
-  paint();
   return h('div', { class: 'intake' },
     h('div', { class: 'stats' },
-      tile(live, 'family websites', 0), tile(week, 'new this week', 1), tile(t.signups || 0, 'sign-ups today', 2), tile(joined, 'relatives signed in', 3),
-      tile(by.free, 'on Free', 4), tile(by.family, 'on Family', 5), tile(by.lifetime, 'on Lifetime', 6), tile(gb(totalBytes), 'photos stored', 7)),
+      tile(liveRows.length, 'family websites', 0), tile(paidRows.length, 'paying families', 1), tile(freeRows.length, 'on Free (and demo)', 2), tile(week, 'new this week', 3),
+      tile(by.family, 'on Family', 4), tile(by.lifetime, 'on Lifetime', 5), tile(joined, 'relatives signed in', 6), tile(gb(totalBytes), 'photos stored', 7)),
     h('div', { class: 'card rise money', style: '--i:3' },
-      h('h3', {}, 'Money, a month'),
+      h('h3', {}, 'Coming in'),
       h('div', { class: 'mrow' },
-        h('div', {}, h('b', {}, rupees(income)), h('span', {}, 'coming in from yearly plans')),
-        h('div', {}, h('b', {}, rupees(cost.month)), h('span', {}, 'running costs')),
-        h('div', {}, h('b', { class: income >= cost.month ? 'good' : 'bad' }, `${income >= cost.month ? '+' : '−'}${rupees(Math.abs(income - cost.month))}`), h('span', {}, income >= cost.month ? 'ahead' : 'behind'))),
-      h('p', { class: 'small muted' }, `Also, once: ${rupees((money.lifetime || 0) / 100)} from Lifetime plans and ${rupees((money.support || 0) / 100)} from ${money.supporters || 0} supporter${money.supporters === 1 ? '' : 's'}.`),
-      h('details', { class: 'cost' }, h('summary', {}, 'What the running costs are'),
-        h('ul', {}, cost.parts.map(([what, v]) => h('li', {}, h('span', {}, what), h('b', {}, v ? rupees(v) + '/mo' : 'free')))))),
-    h('div', { class: 'card rise', style: '--i:4' },
-      h('div', { class: 'row spread' }, h('h3', {}, 'Families', h('span', { class: 'count' }, String(live))),
-        live > 3 ? h('input', { type: 'search', class: 'fsearch', placeholder: 'Find a family, address or tradition', 'aria-label': 'Find a family', oninput: (e) => paint(e.target.value) }) : null),
-      list,
-      closed.length ? h('details', { class: 'closed' }, h('summary', {}, `Closed websites (${closed.length})`),
-        h('ul', {}, closed.map((r) => h('li', {}, h('b', {}, r.family_name), ` · ${r.slug}.vatavan.com · ${STATUS[r.status]?.[0] || r.status} · started ${fmt(r.created_at)}`)))) : null),
-    hs?.funnel ? h('div', { class: 'card rise', style: '--i:5' }, h('h3', {}, 'From visit to family website'), h('p', { class: 'muted' }, 'All time. The share is of everyone who opened vatavan.com.'),
+        h('div', {}, h('b', {}, rupees((money.yearly || 0) / 100)), h('span', {}, 'a year, from Family plans and extra space')),
+        h('div', {}, h('b', {}, rupees((money.lifetime || 0) / 100)), h('span', {}, 'from Lifetime plans, once')),
+        h('div', {}, h('b', {}, rupees((money.support || 0) / 100)), h('span', {}, `from ${money.supporters || 0} supporter${money.supporters === 1 ? '' : 's'} on Free`)))),
+    group('Paying families', 'Family and Lifetime', paidRows, true),
+    group('Free families', 'Free plan and demo sites', freeRows, false),
+    closed.length ? h('details', { class: 'card closed' }, h('summary', {}, `Closed websites (${closed.length})`),
+      h('ul', {}, closed.map((r) => h('li', {}, h('b', {}, r.family_name), ` · ${r.slug}.vatavan.com · ${STATUS[r.status]?.[0] || r.status} · started ${fmt(r.created_at)}`)))) : null,
+    hs?.funnel ? h('div', { class: 'card rise', style: '--i:6' }, h('h3', {}, 'From visit to family website'), h('p', { class: 'muted' }, 'All time. The share is of everyone who opened vatavan.com.'),
       h('div', { class: 'hbars' }, [['Opened vatavan.com', hs.funnel.visits], ['Opened the sign-up page', hs.funnel.signup_views], ['Signed up', hs.funnel.signups], ['Started a family website', hs.funnel.requests]].map(([label, n]) => h('div', { class: 'hbar' },
         h('span', { class: 'hl' }, label), h('span', { class: 'track' }, h('span', { class: 'fill', 'data-w': Math.round(((n || 0) / Math.max(1, hs.funnel.visits)) * 100) })),
         h('span', { class: 'hn' }, `${n || 0} · ${pct(n || 0, hs.funnel.visits)}`))))) : null);

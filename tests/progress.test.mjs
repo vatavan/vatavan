@@ -82,12 +82,3 @@ test('the billing page knows where the plan stands', () => {
   assert.equal(planState({ status: 'ready', shared: true, plans: { lifetime: true, family: { status: 'active' } } }).plan, 'lifetime');
 });
 
-test('admin cost estimate: one shared database, so the month stays flat as families join', async () => {
-  const { monthlyCost, familyShare, COSTS } = await import('../wizard/src/costs.js');
-  const GB = 1024 ** 3;
-  assert.equal(Math.round(monthlyCost(0).month), Math.round(COSTS.fixedUsd * COSTS.usdInr), 'photos within R2’s free 10 GB cost nothing');
-  assert.ok(monthlyCost(20 * GB).month > monthlyCost(0).month, 'past 10 GB, storage is paid');
-  assert.ok(familyShare(0, 10) < familyShare(0, 2), 'more families, smaller share each');
-  assert.equal(Math.round(familyShare(5 * GB, 2, 30 * GB) + familyShare(25 * GB, 2, 30 * GB)), Math.round(monthlyCost(30 * GB).month), 'shares add up to the month');
-  assert.ok(monthlyCost().parts.some(([, v]) => v === 0));
-});
