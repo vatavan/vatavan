@@ -13,11 +13,12 @@
  * sign-up/sign-in, password recovery, GraphQL, Realtime and the admin API answer 404 here. Responses carry
  * nosniff, and photo files a sandbox policy, so a stored file can never run as a page on this domain.
  */
-export const PROXY_HOST = API_HOST;
+/** our API address's host (read when used) */
+export const proxyHost = () => S.API_HOST;
 const DROP = ['host', 'cf-connecting-ip', 'cf-ipcountry', 'cf-ray', 'cf-visitor', 'x-forwarded-proto', 'x-real-ip', 'cookie'];
 
 import { PROXY_HEADER } from './keys';
-import { API_HOST } from './site';
+import { S } from './site';
 
 const AUTH_PATHS: Record<string, string[]> = {
   '/auth/v1/otp': ['POST'],

@@ -15,7 +15,7 @@
  */
 import { serverHeaders } from './keys';
 import { checkNote } from './broker';
-import { API_URL, SITE_URLS } from './site';
+import { S } from './site';
 
 export interface OAuthEnv {
   SUPABASE_URL: string;
@@ -31,8 +31,9 @@ export interface OAuthEnv {
   BROKER_PUBLIC_KEY?: string;
 }
 
-const API = API_URL;
-export const SITES = SITE_URLS;
+/** read when used (the shared Worker serves many families) */
+const api = () => S.API_URL;
+export const sites = () => S.SITE_URLS;
 const MSA_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad'; // Microsoft's tenant for personal accounts
 const YAHOO_DOMAINS = /@(yahoo\.[a-z.]+|ymail\.com|rocketmail\.com|myyahoo\.com)$/i;
 
@@ -120,7 +121,7 @@ export function verifiedEmail(p: P, c: Record<string, unknown>, clientId: string
 /** Code → tokens at the provider's token endpoint, authenticated with our app secret. */
 function redeem(p: P, clientId: string, secret: string, code: string) {
   const cfg = PROVIDERS[p];
-  const body = new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: `${API}/oauth/${p}/callback`, client_id: clientId });
+  const body = new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: `${api()}/oauth/${p}/callback`, client_id: clientId });
   const headers: Record<string, string> = { 'Content-Type': 'application/x-www-form-urlencoded' };
   if (cfg.auth === 'basic') headers.Authorization = `Basic ${btoa(`${clientId}:${secret}`)}`;
   else body.set('client_secret', secret);
@@ -176,9 +177,9 @@ async function viaBroker(req: Request, env: OAuthEnv, prov: string, step: string
   const clear = `${cname}=; Path=/oauth/broker; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
   if (step === 'start') {
     const ret = u.searchParams.get('return') || '';
-    const site = SITES.find((s) => ret === s || ret.startsWith(s + '/')) || SITES[0];
+    const site = sites().find((s) => ret === s || ret.startsWith(s + '/')) || sites()[0];
     // our own address is <slug>-api.<domain>; the shared sign-in sends the person back here
-    const slug = new URL(API).hostname.split('.')[0].replace(/-api$/, '');
+    const slug = new URL(api()).hostname.split('.')[0].replace(/-api$/, '');
     const state = rand();
     const sealed = await seal(env, { state, site, exp: Date.now() + 10 * 60_000 });
     const to = new URL(`${env.AUTH_BROKER}/oauth/${prov === 'azure' ? 'microsoft' : prov}/start`);
@@ -188,10 +189,10 @@ async function viaBroker(req: Request, env: OAuthEnv, prov: string, step: string
   }
   // /oauth/broker/callback?a=<note>
   const st = await unseal<{ state: string; site: string; exp: number }>(env, cookie(req, cname));
-  const site = st && SITES.includes(st.site) ? st.site : SITES[0];
+  const site = st && sites().includes(st.site) ? st.site : sites()[0];
   const fail = (code: string) => { const r = back(site, code); const h = new Headers(r.headers); h.append('Set-Cookie', clear); return new Response(null, { status: 302, headers: h }); };
   if (!st || st.exp < Date.now()) return fail('provider_expired');
-  const v = await checkNote(u.searchParams.get('a') || '', { publicKeyX: env.BROKER_PUBLIC_KEY || '', issuer: env.AUTH_BROKER || '', sites: SITES, state: st.state });
+  const v = await checkNote(u.searchParams.get('a') || '', { publicKeyX: env.BROKER_PUBLIC_KEY || '', issuer: env.AUTH_BROKER || '', sites: sites(), state: st.state });
   if ('error' in v) { console.error('broker note refused', v.error); return fail('provider_failed'); }
   return signInFor(env, v.email, v.site, fail, clear);
 }
@@ -205,12 +206,12 @@ export async function oauth(req: Request, env: OAuthEnv): Promise<Response> {
   if (prov !== 'azure' && prov !== 'yahoo' && prov !== 'google') return new Response('Not found', { status: 404 });
   const p = prov as P, cfg = PROVIDERS[p];
   const clientId = cfg.id(env), secret = cfg.secret(env);
-  const redirectUri = `${API}/oauth/${p}/callback`;
+  const redirectUri = `${api()}/oauth/${p}/callback`;
   const cname = `fam_oauth_${p}`;
 
   if (step === 'start') {
     const ret = u.searchParams.get('return') || '';
-    const site = SITES.find((s) => ret === s || ret.startsWith(s + '/')) || SITES[0];
+    const site = sites().find((s) => ret === s || ret.startsWith(s + '/')) || sites()[0];
     if (!clientId || !secret) return back(site, 'provider_not_ready');
     const state = rand(), nonce = rand();
     const auth = new URL(cfg.authorize);
@@ -225,7 +226,7 @@ export async function oauth(req: Request, env: OAuthEnv): Promise<Response> {
 
   if (step === 'callback') {
     const st = await unseal<{ state: string; nonce: string; site: string; exp: number }>(env, cookie(req, cname));
-    const site = st && SITES.includes(st.site) ? st.site : SITES[0];
+    const site = st && sites().includes(st.site) ? st.site : sites()[0];
     const clear = `${cname}=; Path=/oauth/${p}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
     const fail = (code: string) => { const r = back(site, code); const h = new Headers(r.headers); h.append('Set-Cookie', clear); return new Response(null, { status: 302, headers: h }); };
     if (!st || st.exp < Date.now()) return fail('provider_expired');

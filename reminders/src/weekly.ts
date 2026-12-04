@@ -6,10 +6,10 @@
  * shraddhams or birthdays that aren't shared). Then what happened on the site in the last 7 days, from
  * weekly_digest(): who joined, conversation titles and reply counts, how many new photos, notices to everyone.
  */
-import { box, button, C, esc, h2, layout, p, SITE } from './brand.ts';
+import { box, button, C, esc, h2, layout, p, B } from './brand.ts';
 import { occasions, type Day, type FeedRow } from './messages.ts';
 import { findDay, shownFor } from '../../web/src/lib/calendar';
-import { PACK } from './tradition.ts';
+import { pack } from './tradition.ts';
 
 export interface WeeklyData {
   recipients: { email: string; given_name: string }[];
@@ -27,7 +27,7 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const ymd = (d: Day) => d.toISOString().slice(0, 10);
 const addDays = (d: Day, n: number) => new Date(d.getTime() + n * 86400000);
 export const dayLabel = (d: Day) => `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
-const link = (url: string) => `${SITE}/${/^#\/[\w\-/]*$/.test(url) ? url : '#/'}`;
+const link = (url: string) => `${B.SITE}/${/^#\/[\w\-/]*$/.test(url) ? url : '#/'}`;
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 /** The coming week (today and the 6 days after), in date order. */
@@ -41,7 +41,7 @@ export function upcoming(rows: FeedRow[], today: Day): Upcoming[] {
   }
   for (let i = 0; i < 7; i++) {
     const d = addDays(today, i);
-    for (const e of findDay(ymd(d))?.events || []) if (e.kind === 'festival' && shownFor(e, PACK.festivals)) out.push({ day: d, icon: '🌼', text: e.title });
+    for (const e of findDay(ymd(d))?.events || []) if (e.kind === 'festival' && shownFor(e, pack().festivals)) out.push({ day: d, icon: '🌼', text: e.title });
   }
   return out.sort((a, b) => a.day.getTime() - b.day.getTime());
 }
@@ -76,25 +76,25 @@ export function weeklyEmail(w: WeeklyData, up: Upcoming[], given: string, today:
   if (up.length) {
     parts.push(h2('Coming up.'), table(up.map((u) => row(dayLabel(u.day), `${u.icon} ${esc(u.text)}`))));
     if (up.some((u) => u.icon === '🎂')) parts.push(p(`Send a wish: open <b>Coming up</b> on the website and tap <b>Send a wish</b>.`, `font-size:14px;color:${C.grey}`));
-    parts.push(button(`${SITE}/#/calendar/${ymd(today).slice(0, 7)}`, 'Open the calendar'));
-    txt.push('COMING UP', ...up.map((u) => `${dayLabel(u.day)}  ${u.icon} ${u.text}`), `${SITE}/#/calendar`, '');
+    parts.push(button(`${B.SITE}/#/calendar/${ymd(today).slice(0, 7)}`, 'Open the calendar'));
+    txt.push('COMING UP', ...up.map((u) => `${dayLabel(u.day)}  ${u.icon} ${u.text}`), `${B.SITE}/#/calendar`, '');
   }
 
   const news: string[] = [];
   const ntxt: string[] = [];
   if (w.joined.length) {
     const names = w.joined.slice(0, 8).map(esc).join(', ') + (w.joined.length > 8 ? ` and ${w.joined.length - 8} more` : '');
-    news.push(row('Joined', `👋 ${names}. Say hello in ${a(`${SITE}/#/chat`, 'Messages')}.`));
+    news.push(row('Joined', `👋 ${names}. Say hello in ${a(`${B.SITE}/#/chat`, 'Messages')}.`));
     ntxt.push(`👋 Joined: ${w.joined.join(', ')}`);
   }
   for (const t of w.threads) {
     const what = t.new ? (t.replies ? `new, ${plural(t.replies, 'reply', 'replies')}` : 'new conversation') : plural(t.replies, 'new reply', 'new replies');
-    news.push(row('Talk', `💬 ${a(`${SITE}/#/talk/${t.id}`, esc(t.title))} <span style="color:${C.grey}">· ${what}</span>`));
-    ntxt.push(`💬 ${t.title} (${what}): ${SITE}/#/talk/${t.id}`);
+    news.push(row('Talk', `💬 ${a(`${B.SITE}/#/talk/${t.id}`, esc(t.title))} <span style="color:${C.grey}">· ${what}</span>`));
+    ntxt.push(`💬 ${t.title} (${what}): ${B.SITE}/#/talk/${t.id}`);
   }
   if (w.photos) {
-    news.push(row('Photos', `📷 ${a(`${SITE}/#/photos`, plural(w.photos, 'new photo'))}. Can you name everyone in them?`));
-    ntxt.push(`📷 ${plural(w.photos, 'new photo')}: ${SITE}/#/photos`);
+    news.push(row('Photos', `📷 ${a(`${B.SITE}/#/photos`, plural(w.photos, 'new photo'))}. Can you name everyone in them?`));
+    ntxt.push(`📷 ${plural(w.photos, 'new photo')}: ${B.SITE}/#/photos`);
   }
   // a notice that only points at a conversation already listed would say the same thing twice
   for (const n of w.notices.filter((x) => !w.threads.some((t) => x.url === `#/talk/${t.id}`))) {
@@ -108,12 +108,12 @@ export function weeklyEmail(w: WeeklyData, up: Upcoming[], given: string, today:
 
   if (w.living > w.members) {
     const left = w.living - w.members;
-    parts.push(box(`<b>${w.members} of ${w.living} relatives are on the website.</b> ${left} still aren’t. Know one of them? Open their profile in the ${a(`${SITE}/#/tree`, 'Family tree')} and tap <b>Invite</b>. It takes a minute.`));
-    txt.push(`${w.members} of ${w.living} relatives are on the website. Invite one: open their profile in the Family tree and tap Invite. ${SITE}/#/tree`, '');
+    parts.push(box(`<b>${w.members} of ${w.living} relatives are on the website.</b> ${left} still aren’t. Know one of them? Open their profile in the ${a(`${B.SITE}/#/tree`, 'Family tree')} and tap <b>Invite</b>. It takes a minute.`));
+    txt.push(`${w.members} of ${w.living} relatives are on the website. Invite one: open their profile in the Family tree and tap Invite. ${B.SITE}/#/tree`, '');
   }
-  parts.push(button(SITE, 'Open the family website'));
-  parts.push(p(`Don’t want this weekly email? Turn off <b>This week in the family</b> in ${a(`${SITE}/#/privacy`, 'My privacy')}.`, `font-size:13px;color:${C.grey}`));
-  txt.push(SITE, '', `Turn this weekly email off: ${SITE}/#/privacy`);
+  parts.push(button(B.SITE, 'Open the family website'));
+  parts.push(p(`Don’t want this weekly email? Turn off <b>This week in the family</b> in ${a(`${B.SITE}/#/privacy`, 'My privacy')}.`, `font-size:13px;color:${C.grey}`));
+  txt.push(B.SITE, '', `Turn this weekly email off: ${B.SITE}/#/privacy`);
 
   const first = up[0] ? `${up[0].icon} ${up[0].text}, ${dayLabel(up[0].day)}` : w.joined.length ? `${plural(w.joined.length, 'new face')} on the website` : 'What’s new in the family';
   return { subject, html: layout({ preheader: first, headline: 'This week in the family.', body: parts.join('\n') }), text: txt.join('\n') };

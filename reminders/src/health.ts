@@ -10,8 +10,8 @@ import { emailReady } from './mail';
  * GET /ops/health?key=<PREVIEW_KEY> shows the same checks as JSON, sending nothing.
  */
 import { proxyToken, serverHeaders, sha256Hex } from './keys';
-import { C, DOMAIN, esc, layout, p, SITE } from './brand';
-import { API_HOST } from './site';
+import { C, esc, layout, p, B } from './brand';
+import { S } from './site';
 import { sendEmail } from './mail';
 
 export interface HealthEnv {
@@ -43,7 +43,7 @@ export const FIX: Record<string, string> = {
   storage: 'Photos may not load. Check Supabase → Storage (the photos bucket must exist and stay private) and status.supabase.com.',
   ai: 'Only Help me write and Speak are affected. Check Cloudflare → AI → Workers AI for usage limits or errors.',
   emails: 'Emails are waiting. Check resend.com → Emails/Logs. If the key was revoked, create a new one and paste it into Cloudflare → family-reminders → Settings → Variables → RESEND_API_KEY.',
-  digest: `The 7 am reminder digest didn’t go out. Open https://${API_HOST}/ops/health?key=… for the error, and check resend.com logs.`,
+  digest: `The 7 am reminder digest didn’t go out. Open https://${S.API_HOST}/ops/health?key=… for the error, and check resend.com logs.`,
   jobs: 'The 10-minute email job failed. The detail shows the error; Cloudflare → family-reminders → Logs has more.',
   reading: 'Someone read the site unusually fast and was slowed down. If it was not you testing, check who it was (Supabase → Authentication → Users, search the id), suspend them in Admin → Members & roles if needed, and see the breach plan in the handbook.',
   signin_ms: 'Continue with Microsoft is failing. In portal.azure.com → App registrations → your app → Certificates & secrets, create a new client secret, copy its Value (not the Secret ID) and paste it into Cloudflare → family-reminders → Settings → Variables and Secrets → MS_CLIENT_SECRET. Note the new expiry date in the handbook.',
@@ -90,7 +90,7 @@ export async function runChecks(env: HealthEnv, now: Date, withAi: boolean, with
   const svc = serverHeaders(env.SUPABASE_SERVICE_KEY);
   let queues: Queues | null = null;
   const [site, db, auth, storage, ai, ms, yahoo, google] = await Promise.all([
-    timed(() => expectOk(SITE + '/', undefined, 'id="root"')),
+    timed(() => expectOk(B.SITE + '/', undefined, 'id="root"')),
     timed(async () => { queues = await rpcAs<Queues>(env, 'ops_queues'); return `ok, ${queues.members} active members`; }),
     timed(() => expectOk(`${env.SUPABASE_URL}/auth/v1/health`, { headers: svc })),
     timed(() => expectOk(`${env.SUPABASE_URL}/storage/v1/bucket/photos`, { headers: svc })),
@@ -145,8 +145,8 @@ export function alertEmail(s: Sync): { subject: string; html: string; text: stri
   const bad = [...s.started, ...s.still];
   if (!bad.length && !s.cleared.length) return null;
   const subject = bad.length
-    ? `⚠️ ${DOMAIN}: ${bad.length === 1 ? bad[0].summary.split(':')[0] + ' needs attention' : `${bad.length} problems`}`
-    : `✅ ${DOMAIN}: all working again`;
+    ? `⚠️ ${B.DOMAIN}: ${bad.length === 1 ? bad[0].summary.split(':')[0] + ' needs attention' : `${bad.length} problems`}`
+    : `✅ ${B.DOMAIN}: all working again`;
   const item = (x: Problem, note: string) => `<div style="border:1px solid ${C.line};border-radius:12px;padding:14px 16px;margin:0 0 12px">
 <p style="margin:0 0 6px;font-weight:600;color:${C.ink}">${esc(x.summary)}</p>
 <p style="margin:0 0 6px;color:${C.grey};font-size:14px">${esc(note)}</p>
@@ -156,7 +156,7 @@ ${FIX[x.key] ? `<p style="margin:0;color:${C.ink};font-size:14px"><b>What to do:
     ...s.started.map((x) => item(x, 'Just started.')),
     ...s.still.map((x) => item(x, `Still happening. ${since(x.since)}`)),
     s.cleared.length ? p(`<b style="color:${C.green}">Fixed:</b> ${s.cleared.map((x) => esc(x.summary.split(':')[0])).join(', ')}.`) : '',
-    p(`<span style="color:${C.light};font-size:13px">Checked automatically every 10 minutes. Full status: ${API_HOST}/ops/health?key=… (PREVIEW_KEY).</span>`),
+    p(`<span style="color:${C.light};font-size:13px">Checked automatically every 10 minutes. Full status: ${S.API_HOST}/ops/health?key=… (PREVIEW_KEY).</span>`),
   ].join('\n');
   const html = layout({ preheader: subject, headline: bad.length ? 'Something needs attention.' : 'All working again.', body });
   const text = [subject, '',

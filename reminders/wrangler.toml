@@ -1,6 +1,7 @@
 name = "family-reminders"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_als"]   # AsyncLocalStorage: the shared Worker runs each family in its own context (src/site.ts)
 workers_dev = true
 preview_urls = false
 # keep variables and secrets set in the dashboard when deploying from Git

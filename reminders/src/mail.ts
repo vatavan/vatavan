@@ -5,9 +5,9 @@
  * notices into one thread), a List-Unsubscribe header on optional emails, and a Resend tag per kind.
  * No open or click tracking: links stay plain links to the site.
  */
-import { borderForMember, DOMAIN, FAMILY, SITE, withBorder, type EmailBorder } from './brand';
+import { borderForMember, withBorder, type EmailBorder, B } from './brand';
 import { gmailReady, sendGmail, type SmtpEnv } from './smtp';
-import { EMAIL_FROM } from './site';
+import { S } from './site';
 
 /** Each member's border by email address (lower case), loaded by the Worker from email_borders(); unknown → default. */
 const borders = new Map<string, EmailBorder>();
@@ -24,24 +24,24 @@ export interface MailEnv extends SmtpEnv { RESEND_API_KEY?: string; EMAIL_FROM?:
 /** Email is set up: Resend (own domain), or the admin's Gmail (free setup, smtp.ts). */
 export const emailReady = (env: MailEnv) => !!env.RESEND_API_KEY || gmailReady(env);
 /** With Gmail, mail goes out from the Gmail address itself (Gmail rewrites any other sender). */
-const gmailFrom = (env: MailEnv) => `${FAMILY} <${env.GMAIL_USER}>`;
+const gmailFrom = (env: MailEnv) => `${B.FAMILY} <${env.GMAIL_USER}>`;
 export type Kind = 'welcome' | 'mention' | 'news' | 'weekly' | 'join' | 'invite' | 'digest' | 'alert';
 export interface Mail { to: string[]; bcc?: string[]; subject: string; html: string; text: string }
 
-export const DEFAULT_FROM = `${FAMILY} <${EMAIL_FROM}>`;
-export const fromOf = (env: MailEnv) => env.EMAIL_FROM || DEFAULT_FROM;
+export const defaultFrom = () => `${B.FAMILY} <${S.EMAIL_FROM}>`;
+export const fromOf = (env: MailEnv) => env.EMAIL_FROM || defaultFrom();
 
 /** The same footer the HTML layout shows, for the plain-text part. */
-export const TEXT_FOOTER = `--\nSent by the ${FAMILY} family website, ${SITE}, a private site only for invited family.\nWe never ask for passwords, bank details or money. Our links only ever go to ${DOMAIN}, and we never ask you to install anything, prove you’re human or run a command.`;
+export const textFooter = () => `--\nSent by the ${B.FAMILY} family website, ${B.SITE}, a private site only for invited family.\nWe never ask for passwords, bank details or money. Our links only ever go to ${B.DOMAIN}, and we never ask you to install anything, prove you’re human or run a command.`;
 
 /** Kinds a person can turn off in My privacy get a List-Unsubscribe header pointing there. */
 const OPTIONAL: Kind[] = ['mention', 'news', 'weekly'];
 
 export function payload(env: MailEnv, m: Mail, kind: Kind, ref: string = crypto.randomUUID()) {
-  const text = m.text.includes('We never ask for passwords') ? m.text : `${m.text.trimEnd()}\n\n${TEXT_FOOTER}`;
+  const text = m.text.includes('We never ask for passwords') ? m.text : `${m.text.trimEnd()}\n\n${textFooter()}`;
   const headers: Record<string, string> = { 'X-Entity-Ref-ID': ref };
   if (OPTIONAL.includes(kind)) {
-    headers['List-Unsubscribe'] = `<mailto:${EMAIL_FROM}?subject=Stop%20${kind}%20emails>, <${SITE}/#/privacy>`;
+    headers['List-Unsubscribe'] = `<mailto:${S.EMAIL_FROM}?subject=Stop%20${kind}%20emails>, <${B.SITE}/#/privacy>`;
   }
   const html = withBorder(m.html, borderOf(m.to[0]));
   return {

@@ -1,18 +1,18 @@
 import { TEXTILES } from '../../web/src/lib/textiles';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FROM, payload, TEXT_FOOTER } from './mail';
+import { defaultFrom, payload, textFooter } from './mail';
 import { emailHtml } from './index';
 
 const m = { to: ['a@example.com'], subject: 'Hi', html: '<p>Hi</p>', text: 'Hello' };
 
 describe('outgoing email', () => {
   it('always sends from family@ourfamily.example with a name', () => {
-    expect(payload({}, m, 'welcome').from).toBe(DEFAULT_FROM);
-    expect(DEFAULT_FROM).toMatch(/^Our Family <family@ourfamily\.example>$/);
+    expect(payload({}, m, 'welcome').from).toBe(defaultFrom());
+    expect(defaultFrom()).toMatch(/^Our Family <family@ourfamily\.example>$/);
   });
   it('adds the footer to the plain-text part once', () => {
-    expect(payload({}, m, 'welcome').text.endsWith(TEXT_FOOTER)).toBe(true);
-    const again = payload({}, { ...m, text: `Hello\n\n${TEXT_FOOTER}` }, 'welcome').text;
+    expect(payload({}, m, 'welcome').text.endsWith(textFooter())).toBe(true);
+    const again = payload({}, { ...m, text: `Hello\n\n${textFooter()}` }, 'welcome').text;
     expect(again.split('We never ask for passwords').length).toBe(2);
   });
   it('gives each email its own reference, so Gmail does not fold them together', () => {

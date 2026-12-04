@@ -7,7 +7,7 @@
 // "Private" for anyone whose consent says no to family books and backups.
 import { toGedcom } from '../../web/src/lib/gedcom';
 import type { ParentLink, Partnership, Person, ProfileField } from '../../web/src/lib/types';
-import { FAMILY, SITE_URL } from './site';
+import { S } from './site';
 import { serverHeaders } from './keys';
 
 export interface ExportEnv { AUTH_BROKER?: string; STANDING_KEY?: string; SUPABASE_URL?: string; SUPABASE_SERVICE_KEY?: string }
@@ -82,7 +82,7 @@ export async function exportRun(req: Request, env: ExportEnv, fetcher: typeof fe
   const exportId = String(b.export_id || '');
   if (!/^[0-9a-f-]{36}$/.test(exportId)) return json({ error: 'No export id' }, 400);
   const cursor = Math.max(0, Number(b.cursor) || 0);
-  const slug = new URL(SITE_URL).hostname.split('.')[0];
+  const slug = new URL(S.SITE_URL).hostname.split('.')[0];
   const files: { path: string; caption?: string | null; year?: number | null; kind: string; size?: number }[] = [];
   // every photograph the family shared, then the home page's family photos
   const album = await rest<Photo[]>(env, 'photos?select=path,caption,taken_year&order=created_at.asc');
@@ -97,8 +97,8 @@ export async function exportRun(req: Request, env: ExportEnv, fetcher: typeof fe
     const living = new Set(persons.filter((p) => p.is_living).map((p) => p.id));
     const leftOut = new Set<string>(left as string[]);
     const safeFields = fields.filter((f) => !SKIP_FIELDS.has(String(f.field)) && !living.has(f.person_id));
-    const ged = toGedcom({ persons, links, partners, fields: safeFields, leftOut, livingDetails: false, canShowCouple: () => false, by: FAMILY, today });
-    const html = treeHtml(persons, links, partners, leftOut, FAMILY, today);
+    const ged = toGedcom({ persons, links, partners, fields: safeFields, leftOut, livingDetails: false, canShowCouple: () => false, by: S.FAMILY, today });
+    const html = treeHtml(persons, links, partners, leftOut, S.FAMILY, today);
     const urls = await uploadUrls(env, slug, exportId, ['family-tree.ged', 'family-tree.html'], fetcher);
     await put(urls['family-tree.ged'], ged, 'text/plain; charset=utf-8', fetcher);
     await put(urls['family-tree.html'], html, 'text/html; charset=utf-8', fetcher);

@@ -1,5 +1,5 @@
 /** "Someone mentioned you in Talk": one email per person per run, listing each new mention. */
-import { box, button, esc, layout, p, SITE } from './brand.ts';
+import { box, button, esc, layout, p, B } from './brand.ts';
 
 export interface MentionRow {
   id: number; user_id: string; email: string; given_name: string; by_name: string | null;
@@ -26,7 +26,7 @@ export function groupByPerson(rows: MentionRow[]): MentionRow[][] {
 export function mentionEmail(rows: MentionRow[]) {
   const first = rows[0];
   const who = (r: MentionRow) => r.by_name || 'Someone in the family';
-  const link = (r: MentionRow) => `${SITE}/#/talk/${r.thread_id}`;
+  const link = (r: MentionRow) => `${B.SITE}/#/talk/${r.thread_id}`;
   const one = rows.length === 1;
   const subject = one ? `${who(first)} mentioned you in “${first.title}”` : `You were mentioned ${rows.length} times in Talk`;
   const items = rows.map((r) => box(
@@ -39,13 +39,13 @@ export function mentionEmail(rows: MentionRow[]) {
       p(`Hi ${esc(first.given_name)}, ${one ? 'someone mentioned you' : 'family members mentioned you'} in Talk on the family website.`),
       items,
       button(link(first), one ? 'Open the conversation' : 'Open Talk'),
-      p(`Don’t want these emails? Turn them off in <a href="${SITE}/#/privacy" style="color:#6e6e73">My privacy</a>. Mentions still show in your bell.`, 'font-size:13px;color:#6e6e73'),
+      p(`Don’t want these emails? Turn them off in <a href="${B.SITE}/#/privacy" style="color:#6e6e73">My privacy</a>. Mentions still show in your bell.`, 'font-size:13px;color:#6e6e73'),
     ].join('\n'),
   });
   const text = [
     `Hi ${first.given_name}, ${one ? 'someone mentioned you' : 'family members mentioned you'} in Talk:`, '',
     ...rows.flatMap((r) => [`${who(r)} in “${r.title}”:`, excerpt(r.body), link(r), '']),
-    `Turn these emails off: ${SITE}/#/privacy`,
+    `Turn these emails off: ${B.SITE}/#/privacy`,
   ].join('\n');
   return { subject, html, text };
 }

@@ -1,25 +1,58 @@
 /**
- * The family's own settings, from site.config.json at the top of the project (see docs/SETUP.md).
+ * The family's own settings. A family's own Worker (self-host, or the old one-site-per-family hosting) reads them
+ * from site.config.json. The shared Worker (one database for every family, docs/SHARED-DB.md) serves many families
+ * from one isolate, so it runs each request and each family's jobs inside withFamily(), and everything here is read
+ * at the moment of use through S: never copy a value into a module-level constant.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import cfg from '../../site.config.json' with { type: 'json' };
 
 const strip = (u: string) => u.replace(/\/+$/, '');
 
-export const FAMILY: string = cfg.familyName;
-export const SITE_URL: string = strip(cfg.siteUrl);
-export const DOMAIN: string = new URL(SITE_URL).host;
-export const API_URL: string = strip(cfg.apiUrl);
-export const API_HOST: string = new URL(API_URL).host;
-export const SITE_URLS: string[] = [SITE_URL, `https://www.${DOMAIN}`, ...cfg.otherSiteUrls.map(strip)];
-export const EMAIL_FROM: string = cfg.emailFrom;
-export const PRIVACY_EMAIL: string = cfg.privacyEmail;
-const phone = cfg.admin.phone;
-export const ADMIN = {
-  short: cfg.admin.shortName,
-  full: cfg.admin.name,
-  phone,
-  tel: phone.replace(/[^\d+]/g, ''),
-  wa: (cfg.admin.whatsapp || phone).replace(/\D/g, ''),
-  /** "Asha (Asha Raman)", or just the name when both are the same */
-  who: cfg.admin.shortName === cfg.admin.name ? cfg.admin.name : `${cfg.admin.shortName} (${cfg.admin.name})`,
+export interface FamilySite {
+  /** the family's id in the shared database (absent for a one-family site) */
+  id?: string;
+  slug?: string;
+  familyName: string;
+  siteUrl: string;
+  apiUrl: string;
+  otherSiteUrls: string[];
+  emailFrom: string;
+  privacyEmail: string;
+  community: string;
+  admin: { name: string; shortName: string; phone: string; whatsapp?: string };
+}
+
+const FILE: FamilySite = {
+  familyName: cfg.familyName, siteUrl: strip(cfg.siteUrl), apiUrl: strip(cfg.apiUrl), otherSiteUrls: cfg.otherSiteUrls.map(strip),
+  emailFrom: cfg.emailFrom, privacyEmail: cfg.privacyEmail, community: cfg.community, admin: cfg.admin,
+};
+
+const store = new AsyncLocalStorage<FamilySite>();
+/** Run fn as this family: every S value, the database header and the email look follow it. */
+export const withFamily = <T>(f: FamilySite, fn: () => T): T => store.run(f, fn);
+/** The family in hand (shared Worker), or null for a one-family site. */
+export const currentFamily = (): FamilySite | null => store.getStore() ?? null;
+const c = (): FamilySite => store.getStore() ?? FILE;
+
+export const S = {
+  get ID(): string | undefined { return c().id; },
+  get FAMILY(): string { return c().familyName; },
+  get SITE_URL(): string { return c().siteUrl; },
+  get DOMAIN(): string { return new URL(c().siteUrl).host; },
+  get API_URL(): string { return c().apiUrl; },
+  get API_HOST(): string { return new URL(c().apiUrl).host; },
+  get SITE_URLS(): string[] { const s = c(); return [s.siteUrl, `https://www.${new URL(s.siteUrl).host}`, ...s.otherSiteUrls]; },
+  get EMAIL_FROM(): string { return c().emailFrom; },
+  get PRIVACY_EMAIL(): string { return c().privacyEmail; },
+  get COMMUNITY(): string { return c().community; },
+  get ADMIN() {
+    const a = c().admin;
+    return {
+      short: a.shortName, full: a.name, phone: a.phone, tel: a.phone.replace(/[^\d+]/g, ''),
+      wa: (a.whatsapp || a.phone).replace(/\D/g, ''),
+      /** "Asha (Asha Raman)", or just the name when both are the same */
+      who: a.shortName === a.name ? a.name : `${a.shortName} (${a.name})`,
+    };
+  },
 };

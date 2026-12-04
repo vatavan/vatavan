@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { welcomeEmail } from './welcome';
 import { DAILY } from './index';
-import { ADMIN } from './site';
+import { S } from './site';
 
 describe('welcome email', () => {
   const m = welcomeEmail({ given_name: 'Ananya', invited_by_name: 'Meera Iyer', admins: 'Arjun Sharma, Lakshmi Menon', people: 141 });
@@ -21,9 +21,9 @@ describe('welcome email', () => {
   });
 
   it('is signed by the admin with their phone and WhatsApp (site.config.json)', () => {
-    expect(m.html).toContain(`tel:${ADMIN.tel}`);
-    expect(m.html).toContain(`https://wa.me/${ADMIN.wa}`);
-    expect(m.text).toContain(ADMIN.phone);
+    expect(m.html).toContain(`tel:${S.ADMIN.tel}`);
+    expect(m.html).toContain(`https://wa.me/${S.ADMIN.wa}`);
+    expect(m.text).toContain(S.ADMIN.phone);
   });
 
   it('links only to the family website and contact links', () => {
@@ -58,7 +58,7 @@ describe('sign-in email templates', () => {
     it(`${f} has the sign-in link, Arjun's contact, and no other links`, () => {
       expect(html).toContain('{{ .SiteURL }}/#/auth?token_hash={{ .TokenHash }}&type=email');
       expect(html).not.toContain('ConfirmationURL');
-      expect(html).toContain(`tel:${ADMIN.tel}`);
+      expect(html).toContain(`tel:${S.ADMIN.tel}`);
       const links = [...html.matchAll(/href="([^"]+)"/g)].map((x) => x[1]);
       expect(links.every((l) => /^(\{\{ \.SiteURL \}\}\/#\/auth\?token_hash=|https:\/\/ourfamily\.example|tel:|https:\/\/wa\.me\/)/.test(l))).toBe(true);
     });
