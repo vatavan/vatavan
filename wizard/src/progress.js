@@ -72,7 +72,7 @@ export function stageParts(v, step) {
 export function readyPage(go) {
   const fam = myFamily();
   const box = h('div', { class: 'card ready', 'aria-live': 'polite' }, h('p', {}, 'Checking…'));
-  const title = h('h2', {}, 'Thank you. Your family’s website is on its way.');
+  const title = h('h1', { class: 'h2' }, 'Thank you. Your family’s website is on its way.');
   const waiting = h('div', { class: 'card' }, h('h3', {}, 'While you wait.'),
     h('ul', {},
       h('li', {}, 'Fill in our ', h('a', { href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Excel sheet'), ' with your family: one row per person. You’ll upload it on your site.'),

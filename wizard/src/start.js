@@ -75,7 +75,7 @@ export function startPage(go) {
   return h('section', { class: 'start-page' },
     h('div', { class: 'split' },
       h('div', {},
-        h('h2', {}, `Let’s make your family’s website${who?.name ? ', ' + who.name.split(' ')[0] : ''}.`),
+        h('h1', { class: 'h2' }, `Let’s make your family’s website${who?.name ? ', ' + who.name.split(' ')[0] : ''}.`),
         h('p', { class: 'lead' }, 'Three quick things and we do the rest: the website, the database, emails, backups and updates. No technical accounts, nothing to install.'),
         form),
       h('aside', { class: 'aside' },

@@ -21,6 +21,7 @@ main.wide { max-width: none; padding: 0; }
 h1, h2, h3 { font-family: var(--serif); color: var(--ink); letter-spacing: -0.01em; }
 h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.08; margin: 6px 0 10px; }
 h2 { font-size: clamp(27px, 4vw, 38px); line-height: 1.12; margin: 8px 0 12px; }
+h1.h2 { font-size: clamp(27px, 4vw, 38px); line-height: 1.12; margin: 8px 0 12px; }
 h3 { font-size: 20px; margin: 0 0 8px; }
 p { margin: 0 0 12px; }
 a { color: var(--saffron-d); }
@@ -66,6 +67,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .tagline { font-family: var(--serif); font-size: clamp(24px, 3.6vw, 34px); color: var(--maroon); margin: 0 0 8px; }
 .sub { color: var(--ink2); font-size: clamp(17px, 2vw, 19px); max-width: 36em; margin: 0 auto 18px; }
 .people { width: 100%; background: url(../brand/people.webp) center 15% / cover no-repeat; }
+/* the people are cut out (transparent background), so they sit straight on the page colour; phones load the half-size copy */
+@media (max-width: 1000px) and (max-resolution: 1.5dppx), (max-width: 520px) { .people { background-image: url(../brand/people-1000.webp); } }
 .hero-people { height: clamp(150px, 26vw, 420px); margin-top: clamp(20px, 4vw, 40px); }
 .band { max-width: 1100px; margin: 0 auto; padding: clamp(40px, 6vw, 72px) clamp(16px, 3vw, 28px); text-align: center; }
 .band.warm { max-width: none; background: linear-gradient(180deg, var(--cream2), var(--cream)); }

@@ -69,7 +69,7 @@ export function signupPage(go, onSigned, notice = '') {
   return h('section', { class: 'signup-page' },
     h('div', { class: 'split' },
       h('div', {},
-        h('h2', {}, 'Let’s set up your family.'),
+        h('h1', { class: 'h2' }, 'Let’s set up your family.'),
         h('p', { class: 'lead' }, 'Tell us a little about yourself. Then choose your web address, and we build the rest.'),
         quick,
         h('p', { class: 'or' }, h('span', {}, 'or sign up with your email')),
