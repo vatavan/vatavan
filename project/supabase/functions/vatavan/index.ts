@@ -309,7 +309,11 @@ Deno.serve(async (req) => {
       if (!su.verified_at) return reply({ error: 'Please confirm your email first.', verify: true }, 403);
       const familyName = text(b.family_name, 120) || su.family_name;
       if (!familyName) return reply({ error: 'Please write your family\'s name.' }, 400);
-      const row = { signup_id: su.id, slug, family_name: familyName, community: su.community, admin_email: su.email,
+      // traditions: asked on the setup page too (the sign-in shortcut skips the sign-up form)
+      const picked = text(b.community, 30);
+      const community = /^[a-z_]{2,30}$/.test(picked) ? picked : su.community;
+      if (community && !su.community) await db.from('signups').update({ community }).eq('id', su.id);
+      const row = { signup_id: su.id, slug, family_name: familyName, community, admin_email: su.email,
         declaration_version: DECLARATION_VERSION, declaration: Object.fromEntries(DECLARATION_KEYS.map((k) => [k, true])) };
       // a cap per day, so nobody can fill our accounts with sites (each one is a real database)
       const { count: today } = await db.from('families').select('id', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 86_400_000).toISOString());
@@ -421,6 +425,18 @@ Deno.serve(async (req) => {
       if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
       if (!(await passwordOk(key))) return reply({ error: 'That password is not right.' }, 401);
       const { data } = await db.rpc('requeue_family', { p_slug: text(b.slug, 40) });
+      if (data) await wakeBuilder();
+      return reply({ ok: !!data });
+    }
+
+    if (path === '/admin/community') {
+      // the family's traditions, chosen by Vatavan when the sign-up didn't say; the site is rebuilt with them
+      const key = text(b.key, 200), community = text(b.community, 30);
+      if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
+      if (!(await passwordOk(key))) return reply({ error: 'That password is not right.' }, 401);
+      if (!/^[a-z_]{2,30}$/.test(community)) return reply({ error: 'Choose a tradition.' }, 400);
+      const { data, error } = await db.rpc('family_set_community', { p_slug: text(b.slug, 40), p_community: community });
+      if (error) throw error;
       if (data) await wakeBuilder();
       return reply({ ok: !!data });
     }

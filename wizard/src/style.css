@@ -483,3 +483,57 @@ code { background: var(--cream2); }
 }
 .homebox { flex: 1; }
 @media (max-width: 760px) { .barnav:not(:has(> button, > details, > .profile)) { display: none; } }
+
+/* ---------- admin: motion and layout (Dec 2026) ---------- */
+@keyframes riseIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes shimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
+@keyframes beat { 0%, 100% { box-shadow: 0 0 0 0 rgba(43, 110, 69, .45); } 70% { box-shadow: 0 0 0 7px rgba(43, 110, 69, 0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.admin .rise { animation: riseIn .55s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+.admin.calm .rise, .admin.calm .chart .bar { animation: none; }
+.admin .chart .bar { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .6s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0ms); transition: fill .15s; }
+.admin .track .fill, .admin .progress .fill { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--marigold), var(--saffron)); transition: width .9s cubic-bezier(.2, .7, .2, 1) .15s; }
+.ahead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin: 4px 0 18px; }
+.ahead h2 { margin: 0 0 4px; font-weight: 400; }
+.live { display: inline-flex; align-items: center; gap: 8px; margin-right: 10px; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); animation: beat 2.4s ease-out infinite; }
+.badge.pulse { animation: beat 2.4s ease-out infinite; }
+.badge.demo { background: var(--t-royal, #E7ECF8); color: var(--royal); }
+.btn .ricon { display: inline-block; } .btn.spin .ricon { animation: spin .8s linear infinite; }
+.atabs { position: relative; display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 18px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); max-width: 100%; overflow-x: auto; }
+.atabs [role=tab] { position: relative; z-index: 1; border: 0; background: none; font: 600 15px var(--font); color: var(--ink2); padding: 9px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: color .25s; }
+.atabs [role=tab][aria-selected=true] { color: #fff; }
+.atabs [role=tab]:focus-visible { outline: 3px solid var(--marigold); outline-offset: 1px; }
+.atabs .tind { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px; background: var(--btn); transition: transform .4s cubic-bezier(.3, .8, .2, 1), width .4s cubic-bezier(.3, .8, .2, 1); }
+.count { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 20px; background: var(--cream2); color: var(--ink2); font-weight: 650; }
+.atabs [aria-selected=true] .count { background: rgba(255, 255, 255, .22); color: #fff; }
+.admin .stat { transition: transform .25s, box-shadow .25s; } .admin .stat:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(110, 60, 20, .13); }
+.admin .stat b { font-weight: 400; font-variant-numeric: tabular-nums; }
+.admin .card h3 { display: flex; align-items: center; }
+.fsearch { min-width: min(320px, 100%); padding: 9px 14px; border: 1px solid var(--line2); border-radius: 999px; background: #fff; font: 15px var(--font); }
+.fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin-top: 14px; }
+.fcard { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px 16px 12px; display: grid; gap: 10px; transition: transform .25s, box-shadow .25s, border-color .25s; }
+.fcard::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--marigold); }
+.fcard.tone-ok::before { background: var(--leaf); } .fcard.tone-bad::before { background: var(--bad); } .fcard.tone-busy::before { background: var(--saffron); }
+.fcard:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(110, 60, 20, .12); border-color: var(--line2); }
+.fcard header { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+.fcard h4 { margin: 0 0 2px; font: 400 20px var(--serif); }
+.faddr { font-size: 14px; color: var(--saffron-d); text-decoration: none; } a.faddr:hover { text-decoration: underline; }
+.fbadges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: end; }
+.fcard dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 0; }
+.fcard dt { font-size: 12px; color: var(--ink3); text-transform: uppercase; letter-spacing: .05em; }
+.fcard dd { margin: 2px 0 0; font-size: 15px; }
+.fcard footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 0; }
+.fcard footer:empty { display: none; }
+.fsay { color: var(--ink2); } .fsay:empty { display: none; }
+.fcard .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--t-saffron); color: var(--btn-d); font-size: 13px; font-weight: 650; }
+.tsel { font: 14px var(--font); padding: 5px 8px; border-radius: 10px; border: 1px dashed var(--saffron); background: var(--t-saffron); color: var(--btn-d); max-width: 100%; }
+.fcard .progress.mini { height: 6px; background: var(--cream2); border-radius: 99px; overflow: hidden; }
+.askel .sk { border-radius: 16px; background: linear-gradient(90deg, var(--cream2) 0, #fff7ea 50%, var(--cream2) 100%); background-size: 800px 100%; animation: shimmer 1.3s linear infinite; }
+.askel .sk-h { height: 40px; width: 280px; margin: 8px 0 18px; } .askel .sk-tile { height: 92px; } .askel .sk-card { height: 260px; margin-top: 12px; }
+@media (max-width: 600px) { .ahead { align-items: start; } .fcard dl { grid-template-columns: 1fr; } .atabs { width: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .admin .rise, .admin .chart .bar, .live i, .badge.pulse, .askel .sk, .btn.spin .ricon { animation: none !important; }
+  .admin .track .fill, .admin .progress .fill, .atabs .tind, .fcard, .admin .stat { transition: none !important; }
+}

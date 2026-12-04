@@ -107,6 +107,7 @@ export const admin = {
   claim: (key, code) => post('/admin/claim', { key, code }),
   stats: (key) => post('/admin/stats', { key }, { timeout: 20000 }),
   requeue: (key, slug) => post('/admin/requeue', { key, slug }),
+  community: (key, slug, community) => post('/admin/community', { key, slug, community }),
 };
 
 // ---- the hosted edition: Vatavan builds and runs the family's site -----------------------------------------
@@ -116,10 +117,10 @@ export const myFamily = () => { try { return JSON.parse(localStorage.getItem(FAM
 /** Is this web address free? { available, problem } */
 export const checkAddress = (slug) => post('/address', { slug }, { timeout: 8000 });
 /** Ask for the family's site: the address, the family's name and the five promises. */
-export async function startFamily({ slug, family_name, declaration }) {
+export async function startFamily({ slug, family_name, community, declaration }) {
   const s = read();
   if (!s?.token) { const e = new Error('Please sign up on this computer first, then try again.'); e.status = 400; throw e; }
-  const r = await post('/family/start', { token: s.token, slug, family_name, declaration });
+  const r = await post('/family/start', { token: s.token, slug, family_name, community, declaration });
   try { localStorage.setItem(FAMILY, JSON.stringify({ slug, family_name, at: Date.now() })); } catch { /* private mode */ }
   return r;
 }

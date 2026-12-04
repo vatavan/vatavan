@@ -1,6 +1,7 @@
-// The simple way: three things on one page, then Vatavan builds the family's site. No technical accounts.
+// The simple way: four things on one page, then Vatavan builds the family's site. No technical accounts.
 import { h } from './ui.js';
 import { me, checkAddress, startFamily, myFamily, sendCode, confirmCode } from './api.js';
+import { TRADITIONS } from './landing.js';
 
 export const DOMAIN = 'vatavan.com';
 const PROMISES = [
@@ -14,7 +15,7 @@ const slugify = (s) => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ
 
 export function startPage(go) {
   const who = me();
-  const f = { family_name: who?.family_name || '', slug: '', ticks: {} };
+  const f = { family_name: who?.family_name || '', community: who?.community || '', slug: '', ticks: {} };
   if (f.family_name) f.slug = slugify(f.family_name.replace(/\b(family|parivar|parivaar|kutumb|kutumba)\b/gi, ''));
   let free = null, timer;
   const err = h('p', { class: 'bad', role: 'alert' });
@@ -41,11 +42,12 @@ export function startPage(go) {
     e.preventDefault(); err.textContent = '';
     if (!f.family_name.trim()) { err.textContent = 'Please write your family’s name.'; return; }
     if (!f.slug || f.slug.length < 3) { err.textContent = 'Please choose a web address of at least 3 letters.'; return; }
+    if (!f.community) { err.textContent = 'Please choose your family’s traditions.'; form.querySelector('[name=community]').focus(); return; }
     if (free === false) { err.textContent = 'That address is taken. Please choose another.'; return; }
     if (!PROMISES.every(([k]) => f.ticks[k])) { err.textContent = 'Please tick every box to continue.'; return; }
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      await startFamily({ slug: f.slug, family_name: f.family_name.trim(), declaration: f.ticks });
+      await startFamily({ slug: f.slug, family_name: f.family_name.trim(), community: f.community, declaration: f.ticks });
       go('ready');
     } catch (x) {
       btn.disabled = false; btn.textContent = 'Build our family website';
@@ -60,13 +62,19 @@ export function startPage(go) {
           oninput: (e) => { f.family_name = e.target.value; if (!slugInput.dataset.touched) { f.slug = slugify(e.target.value.replace(/\b(family|parivar|parivaar|kutumb|kutumba)\b/gi, '')); slugInput.value = f.slug; check(); } } })),
       h('span', { class: 'hint' }, 'This is the name relatives see at the top of the site.')),
     h('div', { class: 'stepblock' },
-      h('h3', {}, h('span', { class: 'num' }, '2'), 'Your web address'),
+      h('h3', {}, h('span', { class: 'num' }, '2'), 'Your family’s traditions'),
+      h('label', { class: 'field' }, h('span', { class: 'sr' }, 'Your family’s traditions'),
+        h('select', { name: 'community', onchange: (e) => { f.community = e.target.value; } },
+          h('option', { value: '' }, 'Choose'), TRADITIONS.map(([id, name, native]) => h('option', { value: id, selected: id === f.community ? '' : null }, native && native !== name ? `${name} · ${native}` : name)))),
+      h('span', { class: 'hint' }, 'Sets the family words, festivals, calendar and woven borders. Each relative can change it for themselves.')),
+    h('div', { class: 'stepblock' },
+      h('h3', {}, h('span', { class: 'num' }, '3'), 'Your web address'),
       h('div', { class: 'addr', onfocusin: () => { slugInput.dataset.touched = '1'; } }, h('span', { class: 'pre' }, 'https://'), slugInput, h('span', { class: 'suf' }, '.' + DOMAIN)),
       h('p', { class: 'hint', id: 'addr-help' }, 'Relatives will open ', preview, ' on their phones.'),
       note,
       h('p', { class: 'hint addr-lock' }, h('b', {}, 'Choose carefully: this address can’t be changed later.'), ' A different address means a new website and a new subscription.')),
     h('div', { class: 'stepblock' },
-      h('h3', {}, h('span', { class: 'num' }, '3'), 'A few promises'),
+      h('h3', {}, h('span', { class: 'num' }, '4'), 'A few promises'),
       PROMISES.map(([k, title, sub]) => h('label', { class: 'tick pledge' },
         h('input', { type: 'checkbox', onchange: (e) => { f.ticks[k] = e.target.checked; } }),
         h('span', {}, h('b', {}, title), k === 'accept_terms' ? [' (', h('a', { href: '#terms', target: '_blank' }, 'Terms'), ', ', h('a', { href: '#privacy', target: '_blank' }, 'Privacy notice'), ').'] : null,
