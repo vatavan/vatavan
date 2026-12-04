@@ -23,6 +23,8 @@
  *   CALLMEBOT_APIKEY      optional: the key CallMeBot sends on WhatsApp
  */
 import { exportRun } from './export';
+import { families, familyForHost, fillPage, isShared, siteFor, slotOf, type FamilyRow, type SharedEnv } from './shared';
+import { withFamily } from './site';
 import { getStanding, isPaused, pausedResponse, standing } from './standing';
 import { proxyToken, serverHeaders } from './keys';
 import { emailReady } from './mail';
@@ -44,7 +46,9 @@ import { sendPush, vapidHeader } from './push';
 import { dailyPushes } from './pushjobs';
 import { layout } from './brand';
 
-export interface Env extends LimitEnv {
+export interface Env extends LimitEnv, SharedEnv {
+  /** shared Worker: the built website (Workers static assets) */
+  ASSETS?: { fetch(req: Request): Promise<Response> };
   /** hosted sites: Vatavan's address (shared sign-in, plan standing) */
   AUTH_BROKER?: string;
   /** hosted sites: this site's own key for asking Vatavan how its plan stands (made by the build, a Worker secret) */
@@ -160,10 +164,11 @@ export async function sendNews(env: Env): Promise<string[]> {
 }
 
 /** Each member's veshti/saree border for their emails (0050); on failure the emails use the default border. */
-let bordersAt = 0;
+const bordersAt = new Map<string, number>();   // per family (shared Worker)
 async function loadBorders(env: Env) {
-  if (Date.now() - bordersAt < 9 * 60000) return;
-  try { setBorders(await rpc<{ email: string; gender: string; border: string }[]>(env, 'email_borders')); bordersAt = Date.now(); } catch (e) { console.error('email_borders', String(e)); }
+  const k = S.ID || '';
+  if (Date.now() - (bordersAt.get(k) || 0) < 9 * 60000) return;
+  try { setBorders(await rpc<{ email: string; gender: string; border: string }[]>(env, 'email_borders')); bordersAt.set(k, Date.now()); } catch (e) { console.error('email_borders', String(e)); }
 }
 
 /** "This week in the family" (0049): Sundays after the 7 am run. Each week goes out once; recorded only after Resend accepts it. */
@@ -263,8 +268,10 @@ export function emailHtml(items: { text: string; share: string | null }[], day: 
 }
 
 async function email(env: Env, subject: string, items: { text: string; share: string | null }[], day: string) {
-  if (!emailReady(env) || !env.REMINDER_EMAIL) return 'email: not set up';
-  const to = env.REMINDER_EMAIL.split(',').map((x) => x.trim()).filter(Boolean);
+  // shared Worker: each family's own admins; a family's own Worker: REMINDER_EMAIL
+  const to = isShared(env) ? await rpc<string[]>(env, 'family_admin_emails').catch(() => [] as string[])
+    : (env.REMINDER_EMAIL || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!emailReady(env) || !to.length) return 'email: not set up';
   const r = await sendEmail(env, { to, subject, html: emailHtml(items, day), text: items.map((i) => i.text).join('\n\n────────\n\n') }, 'digest');
   if (!r.ok) { console.error('email failed', r.status, r.body); return `email failed: ${r.status} ${r.body.slice(0, 200)}`; }
   return 'email sent';
@@ -284,7 +291,7 @@ async function run(env: Env, day: Date, opts: { send: boolean; forceMonthly?: bo
   const log: string[] = [];
   if (opts.send && msgs.length) {
     log.push(await email(env, subjectFor(msgs, day), items, ymd(day)));
-    if (env.CALLMEBOT_PHONE && env.CALLMEBOT_APIKEY) {
+    if (!isShared(env) && env.CALLMEBOT_PHONE && env.CALLMEBOT_APIKEY) {
       for (let i = 0; i < msgs.length; i++) {
         if (i) await new Promise((r) => setTimeout(r, 6000)); // CallMeBot asks for a gap between messages
         try { log.push(await whatsapp(env, msgs[i])); } catch (e) { log.push(String(e)); console.error(e); }
@@ -320,7 +327,59 @@ export function cronsDue(t: Date): string[] {
 
 const same = (a: string, b: string) => a.length === b.length && [...a].reduce((x, c, i) => x | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
 
+interface Work { family_id: string; push: number; emails: number }
+/**
+ * The shared Worker's jobs, from one every-minute trigger. Only families with something waiting are visited; the
+ * 7 am run is spread over the hour after it (each family in its own minute, slotOf), so 1,000 families never run at once.
+ */
+export async function sharedSchedule(t: Date, env: Env): Promise<string[]> {
+  const log: string[] = [];
+  const all = await families(env);
+  const byId = new Map(all.map((r) => [r.id, r]));
+  const as = <T>(row: FamilyRow, fn: () => Promise<T>) => withFamily(siteFor(row, env), fn);
+  const m = t.getUTCMinutes(), h = t.getUTCHours();
+  const work = await rpcAs<Work[]>(env, 'families_with_work').catch((e) => { log.push(`families_with_work failed: ${e}`); return [] as Work[]; });
+  for (const w of work.filter((x) => x.push > 0)) {
+    const row = byId.get(w.family_id); if (!row) continue;
+    log.push(...await as(row, () => sendPushes(env).catch((e) => [`push failed (${row.slug}): ${e}`])));
+  }
+  if (m % 10 === 0) {
+    for (const w of work.filter((x) => x.emails > 0)) {
+      const row = byId.get(w.family_id); if (!row) continue;
+      log.push(...await as(row, async () => {
+        await loadBorders(env);
+        return (await Promise.all([sendWelcomes(env).catch((e) => [`welcome failed: ${e}`]), sendJoinNotices(env).catch((e) => [`join notices failed: ${e}`]),
+          sendMentions(env).catch((e) => [`mentions failed: ${e}`]), sendNews(env).catch((e) => [`news failed: ${e}`])])).flat().map((x) => `${row.slug}: ${x}`);
+      }));
+    }
+    // admins without 2-step: the database loops over the families itself (0060)
+    await rpcAs(env, 'admin_mfa_run').catch((e) => log.push(`2-step job failed: ${e}`));
+  }
+  // 7 am India = 01:30 UTC; family slots run from 01:30 to 02:29
+  const offset = h * 60 + m - 90;
+  if (offset >= 0 && offset < 60) {
+    if (offset === 0) await rpcAs(env, 'retention_run').then((r) => log.push(`retention: ${JSON.stringify(r).slice(0, 200)}`)).catch((e) => log.push(`retention failed: ${e}`));
+    for (const row of all.filter((r) => r.status === 'active' && slotOf(r.id) === offset)) {
+      await as(row, async () => {
+        await loadBorders(env);
+        const r = await run(env, todayIST(), { send: true }).catch((e) => ({ log: [`digest failed: ${e}`] }));
+        log.push(...r.log.map((x) => `${row.slug}: ${x}`));
+        log.push(`${row.slug}: ${await sendWeekly(env, todayIST()).catch((e) => `weekly failed: ${e}`)}`);
+      });
+    }
+  }
+  return log;
+}
+
 async function onSchedule(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (isShared(env)) {
+      ctx.waitUntil(sharedSchedule(new Date(c.scheduledTime), env).then(async (l) => {
+        if (l.length) console.log(l.join('; '));
+        const bad = l.filter((x) => /failed/i.test(x));
+        await rpcAs(env, 'ops_record', { job: 'emails', ok: !bad.length, detail: bad.join('; ').slice(0, 400) || 'ok' }).catch(() => {});
+      }).catch((e) => console.error('shared schedule', String(e))));
+      return;
+    }
     // hosted: a single every-minute trigger; the minute decides which jobs run (the same times as the three triggers)
     if (env.ONE_CRON === '1' && c.cron === PUSH) {
       for (const cron of cronsDue(new Date(c.scheduledTime))) await onSchedule({ ...c, cron } as ScheduledController, { ...env, ONE_CRON: '0' }, ctx);
@@ -358,6 +417,71 @@ async function onSchedule(c: ScheduledController, env: Env, ctx: ExecutionContex
     })());
 }
 
+
+/** The API (our address in front of Supabase): sign-in brokers, writing help, plan status, exports, then the pass-through. */
+async function apiHandle(req: Request, env: Env, ctx?: ExecutionContext, family?: FamilyRow): Promise<Response> {
+  const u = new URL(req.url);
+  if (u.pathname.startsWith('/oauth/')) return oauth(req, env);
+  if (u.pathname.startsWith('/ai/')) return ai(req, env);
+  if (!family && u.pathname === '/standing') return standing(req, env);
+  if (!family && u.pathname === '/export/run' && req.method === 'POST') return exportRun(req, env);
+  const stopped = await checkApi(req, env);
+  if (stopped) { ctx?.waitUntil(noteStopped(env, stopped, req)); return tooMany(req.headers.get('origin')); }
+  const records = /^\/(rest|storage)\/v1\//.test(u.pathname) && req.method !== 'OPTIONS';
+  // a family that lapsed past its grace rests: sign-in still works, so the app can say why (shared: the families row; hosted: Vatavan's answer)
+  if (records && (family ? family.status === 'paused' : isPaused(await getStanding(env)))) return pausedResponse(req.headers.get('origin'));
+  return proxy(req, env.SUPABASE_URL, await proxyToken(env.SUPABASE_SERVICE_KEY), S.SITE_URLS);
+}
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+  'X-Robots-Tag': 'noindex, nofollow, noarchive',
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()',
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  'X-Permitted-Cross-Domain-Policies': 'none',
+  // the API is on the site's own address (/api), so 'self' covers it
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; media-src 'self' blob:; img-src 'self' data: blob: https://*.googleusercontent.com https://i.ytimg.com; connect-src 'self' https://accounts.google.com/gsi/; font-src 'self'; frame-src https://accounts.google.com/gsi/ https://www.youtube-nocookie.com; frame-ancestors 'none'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests",
+};
+const FILLED = /\.(html|webmanifest|txt)$/;
+const page = (status: number, title: string, text: string) => new Response(
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:system-ui,sans-serif;max-width:520px;margin:15vh auto;padding:0 20px;color:#15130e;background:#fbf6ec"><h1 style="font-weight:400">${title}</h1><p>${text}</p><p><a href="https://vatavan.com" style="color:#b2401c">vatavan.com</a></p></body></html>`,
+  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS } });
+
+/** One Worker for every family (docs/SHARED-DB.md): <slug>.<BASE_DOMAIN> → that family's website, its /api and its look. */
+async function sharedFetch(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+  const u = new URL(req.url);
+  const base = env.BASE_DOMAIN || 'vatavan.com';
+  const { row, moved } = familyForHost(await families(env), u.hostname, base);
+  // an address the family used to have: same path (the #… part stays with the browser), so sign-in links still work
+  if (moved) return Response.redirect(`https://${moved.slug}.${base}${u.pathname}${u.search}`, 301);
+  if (!row) return page(404, 'No family website here.', 'Check the address in your invitation, or ask the relative who sent it.');
+  if (row.status === 'closing') return page(410, 'This family’s website has closed.', 'Its records were emailed to the family’s admin.');
+  return withFamily(siteFor(row, env), async () => {
+    if (u.pathname === '/api' || u.pathname.startsWith('/api/')) {
+      const inner = new URL(req.url);
+      inner.pathname = u.pathname.slice(4) || '/';
+      return apiHandle(new Request(inner.toString(), req), env, ctx, row);
+    }
+    if (!env.ASSETS) return page(503, 'Back in a moment.', 'The website is being updated.');
+    let res = await env.ASSETS.fetch(req);
+    const type = res.headers.get('content-type') || '';
+    const path = u.pathname === '/' || !/\.[a-z0-9]+$/i.test(u.pathname) ? '/index.html' : u.pathname;
+    const out = new Headers(res.headers);
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.set(k, v);
+    if (path === '/sw.js') { out.set('Cache-Control', 'no-cache'); out.set('Service-Worker-Allowed', '/'); }
+    if (res.ok && (FILLED.test(path) || type.includes('text/html'))) {
+      const body = fillPage(await res.text(), row, env, type.includes('text/html'));
+      out.delete('content-length'); out.delete('etag');
+      out.set('Cache-Control', 'no-cache');
+      res = new Response(body, { status: res.status, headers: out });
+    } else res = new Response(res.body, { status: res.status, headers: out });
+    return res;
+  });
+}
+
 export default {
   scheduled: (c: ScheduledController, env: Env, ctx: ExecutionContext) => onSchedule(c, env, ctx),
   /**
@@ -369,17 +493,8 @@ export default {
    */
   async fetch(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const u = new URL(req.url);
-    if (u.hostname === proxyHost() && !u.pathname.startsWith('/ops/')) {
-      if (u.pathname.startsWith('/oauth/')) return oauth(req, env);
-      if (u.pathname.startsWith('/ai/')) return ai(req, env);
-      if (u.pathname === '/standing') return standing(req, env);
-      if (u.pathname === '/export/run' && req.method === 'POST') return exportRun(req, env);
-      const stopped = await checkApi(req, env);
-      if (stopped) { ctx?.waitUntil(noteStopped(env, stopped, req)); return tooMany(req.headers.get('origin')); }
-      // hosted: a plan that lapsed past its 7 days' grace pauses the family's records (sign-in still works, so the app can say why)
-      if (/^\/(rest|storage)\/v1\//.test(u.pathname) && req.method !== 'OPTIONS' && isPaused(await getStanding(env))) return pausedResponse(req.headers.get('origin'));
-      return proxy(req, env.SUPABASE_URL, await proxyToken(env.SUPABASE_SERVICE_KEY), S.SITE_URLS);
-    }
+    if (isShared(env)) return sharedFetch(req, env, ctx);
+    if (u.hostname === proxyHost() && !u.pathname.startsWith('/ops/')) return apiHandle(req, env, ctx);
     if (!(await checkKeyTries(req, env))) return new Response('Too many tries. Wait a minute.', { status: 429 });
     const key = u.searchParams.get('key') || '';
     const secret = env.PREVIEW_KEY || env.CALLMEBOT_APIKEY || '';
