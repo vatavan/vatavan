@@ -11,6 +11,7 @@ const STEPS = [['signed', 'Signed up'], ['sheet_checked', 'Checked their family 
 const SIZE = { small: 'Up to 20', medium: '21 to 75', large: '76 to 125', clan: '126 to 200', bigger: 'More than 200', 'under-50': 'Under 50', '50-200': '50 to 200', '200-plus': 'More than 200' };
 const fmt = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const KEY = 'vatavan-admin';
+const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function adminPage() {
   const root = h('section', { class: 'admin' });
@@ -91,39 +92,125 @@ function planLabel(r, p) {
   return [PLANS[plan].name, plan === 'lifetime' ? 'paid once' : p?.supported ? 'supporter' : ''];
 }
 
-/** One family as a card: who, plan, how full its photo space is, how many relatives have joined, its share of the bill. */
-function familyCard(r, i, { key, refresh, count, plan, paid }) {
-  const [label, tone] = STATUS[r.status] || [r.status, 'wait'];
-  const say = h('small', { class: 'fsay', role: 'status', 'aria-live': 'polite' });
-  const trad = r.community ? h('span', { class: 'chip' }, NAME[r.community] || r.community) : (() => {
-    const sel = h('select', { 'aria-label': `Traditions for ${r.family_name}`, class: 'tsel', onchange: async (e) => {
-      const v = e.target.value; if (!v) return; sel.disabled = true; say.textContent = 'Saving…';
-      try { await admin.community(key, r.slug, v); say.textContent = `Saved: ${NAME[v] || v}.`; setTimeout(refresh, 1200); }
-      catch (x) { say.textContent = x.message; sel.disabled = false; }
-    } }, h('option', { value: '' }, 'Choose'), TRADITIONS.map(([id, n]) => h('option', { value: id }, n)));
-    return sel;
-  })();
-  const [pname, pnote] = planLabel(r, plan);
-  const used = count?.photo_bytes || 0, qgb = count?.quota_gb || 2, full = Math.min(100, Math.round((used / (qgb * 1024 ** 3)) * 100));
-  const site = `${r.slug}.vatavan.com`;
-  const fact = (k, v, note) => h('div', { class: 'ffact' }, h('span', { class: 'fk' }, k), h('span', { class: 'fv' }, v, note ? h('small', {}, note) : null));
-  const people = !count ? '–' : count.living ? `${count.joined} of ${count.living}` : count.joined ? `${count.joined} signed in` : 'Nobody yet';
-  return h('article', { class: `fcard rise tone-${tone} ${paid ? 'paid' : 'free'}`, style: `--i:${Math.min(i, 12)}` },
-    h('div', { class: 'fhead' },
-      h('div', { class: 'fid' }, h('h4', {}, r.family_name),
+/** Every live family in one table: filter (All / Paying / Free / Demo), search, sort by any column, a row opens for actions.
+ *  Motion: rows rise in turn, meters grow from empty, numbers roll up, sorting slides rows to their new place. None of it
+ *  under reduced motion or on the quiet minute refresh. */
+function familiesTable(rows, ctx, counts, plans) {
+  const isPaid = (r) => !r.demo && currentPlan(plans[r.slug]) !== 'free';
+  const kind = (r) => (r.demo ? 'demo' : isPaid(r) ? 'paid' : 'free');
+  const n = { all: rows.length, paid: rows.filter((r) => kind(r) === 'paid').length, free: rows.filter((r) => kind(r) === 'free').length, demo: rows.filter((r) => kind(r) === 'demo').length };
+  const facts = (r) => {
+    const c = counts[r.slug] || {}, used = Number(c.photo_bytes || 0), qgb = c.quota_gb || 2;
+    return { c, used, qgb, full: Math.min(100, Math.round((used / (qgb * 1024 ** 3)) * 100)), joinedPct: c.living ? Math.round((c.joined / c.living) * 100) : 0,
+      seen: c.last_seen ? new Date(c.last_seen).getTime() : 0 };
+  };
+  const SORT = {
+    family: (r) => String(r.family_name || r.slug).toLowerCase(),
+    plan: (r) => ['lifetime', 'family', 'free'].indexOf(r.demo ? 'free' : currentPlan(plans[r.slug])) + (r.demo ? 0.5 : 0),
+    people: (r) => facts(r).c.joined || 0, seen: (r) => -facts(r).seen, photos: (r) => -facts(r).used, since: (r) => -new Date(r.created_at).getTime(),
+  };
+  let filter = 'all', q = '', sortBy = 'plan', dir = 1, open = null;
+  const reduce = () => calm() || document.querySelector('.admin.calm');
+  const tbody = h('tbody', {});
+  const say = h('p', { class: 'sr-only', 'aria-live': 'polite' });
+  const head = (id, label, cls = '') => {
+    const th = h('th', { scope: 'col', class: `sortable ${cls}`, 'aria-sort': sortBy === id ? (dir > 0 ? 'ascending' : 'descending') : 'none' },
+      h('button', { type: 'button', onclick: () => { dir = sortBy === id ? -dir : 1; sortBy = id; paint(true); } }, label, h('span', { class: 'sarrow', 'aria-hidden': 'true' })));
+    return th;
+  };
+  const thead = h('thead', {});
+  const row = (r, i) => {
+    const { c, used, qgb, full, joinedPct, seen } = facts(r);
+    const [pname, pnote] = planLabel(r, plans[r.slug]);
+    const [label, tone] = STATUS[r.status] || [r.status, 'wait'];
+    const site = `${r.slug}.vatavan.com`;
+    const fresh = seen && Date.now() - seen < 86_400_000;
+    const people = !c.living && !c.joined ? h('span', { class: 'muted' }, c.people ? `${c.people} in the tree` : 'tree empty')
+      : h('div', { class: 'cellbar' }, h('span', { class: 'cellnum' }, h('b', { 'data-n': c.joined || 0 }, String(c.joined || 0)), c.living ? ` of ${c.living}` : ' signed in'),
+        h('span', { class: 'mini' }, h('span', { class: 'fill', 'data-w': String(joinedPct) })));
+    const tr = h('tr', { class: `frow k-${kind(r)} tone-${tone}${open === r.slug ? ' open' : ''}`, tabindex: '0', 'data-slug': r.slug,
+      'aria-expanded': open === r.slug ? 'true' : 'false',
+      onclick: (e) => { if (e.target.closest('a,button,select,input')) return; open = open === r.slug ? null : r.slug; paint(false); },
+      onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === tr) { e.preventDefault(); open = open === r.slug ? null : r.slug; paint(false); } } },
+      h('td', { 'data-label': 'Family', class: 'fcell' },
+        h('span', { class: 'fname' }, r.family_name || r.slug),
         h('a', { href: `https://${site}`, target: '_blank', rel: 'noopener', class: 'faddr' }, site, ' ↗'),
-        (r.old_slugs || []).length ? h('small', { class: 'muted fwas' }, `was ${r.old_slugs.join(', ')}`) : null),
-      h('div', { class: 'fbadges' }, h('span', { class: `badge plan-${currentPlan(plan)}${r.demo ? ' demo' : ''}` }, pname), tone !== 'ok' ? h('span', { class: `badge ${tone}` }, label) : null)),
-    h('div', { class: 'ftrad' }, trad, h('span', { class: 'muted small' }, `since ${fmt(r.created_at)}`)),
-    h('div', { class: 'ffacts' },
-      fact('Plan', pname, pnote || null),
-      fact('Relatives signed in', people, count && count.living ? null : count?.people ? `${count.people} in the tree` : 'tree empty'),
-      fact('Last sign-in', ago(count?.last_seen))),
-    h('div', { class: 'fstore' },
-      h('div', { class: 'meter', role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': full, 'aria-label': `Storage used: ${full}%` }, h('span', { class: 'fill', 'data-w': String(Math.max(full, used ? 2 : 0)) })),
-      h('small', { class: 'muted' }, `${gb(used)} of ${qgb} GB`)),
-    r.demo ? null : deleteBox(r, key, refresh),
-    say);
+        h('span', { class: 'fmeta' }, r.community ? h('span', { class: 'chip' }, NAME[r.community] || r.community) : h('span', { class: 'chip off' }, 'No traditions yet'),
+          (r.old_slugs || []).length ? h('small', { class: 'muted' }, `was ${r.old_slugs.join(', ')}`) : null)),
+      h('td', { 'data-label': 'Plan' }, h('span', { class: `badge plan-${currentPlan(plans[r.slug])}${r.demo ? ' demo' : ''}` }, pname),
+        tone !== 'ok' ? h('span', { class: `badge ${tone}` }, label) : null, pnote ? h('small', { class: 'muted cellnote' }, pnote) : null),
+      h('td', { 'data-label': 'Relatives signed in' }, people),
+      h('td', { 'data-label': 'Last sign-in' }, h('span', { class: `seen${fresh ? ' fresh' : ''}` }, h('i', { 'aria-hidden': 'true' }), ago(c.last_seen))),
+      h('td', { 'data-label': 'Photos' }, h('div', { class: 'cellbar' }, h('span', { class: 'cellnum' }, `${gb(used)} `, h('small', { class: 'muted' }, `of ${qgb} GB`)),
+        h('span', { class: `mini${full > 85 ? ' hot' : ''}`, role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': full, 'aria-label': `Photo space used: ${full}%` },
+          h('span', { class: 'fill', 'data-w': String(Math.max(full, used ? 2 : 0)) })))),
+      h('td', { 'data-label': 'Since', class: 'muted' }, fmt(r.created_at)),
+      h('td', { class: 'chev', 'aria-hidden': 'true' }, '›'));
+    tr.style.setProperty('--i', String(Math.min(i, 14)));
+    if (open !== r.slug) return [tr];
+    const fsay = h('small', { class: 'fsay', role: 'status', 'aria-live': 'polite' });
+    const trad = r.community ? null : h('label', { class: 'field small' }, h('span', { class: 'lbl' }, 'Traditions'),
+      h('select', { class: 'tsel', onchange: async (e) => {
+        const v = e.target.value; if (!v) return; e.target.disabled = true; fsay.textContent = 'Saving…';
+        try { await admin.community(ctx.key, r.slug, v); fsay.textContent = `Saved: ${NAME[v] || v}.`; setTimeout(ctx.refresh, 1200); }
+        catch (x) { fsay.textContent = x.message; e.target.disabled = false; }
+      } }, h('option', { value: '' }, 'Choose'), TRADITIONS.map(([id, nm]) => h('option', { value: id }, nm))));
+    const detail = h('tr', { class: 'fdetail' }, h('td', { colspan: '7' }, h('div', { class: 'fdetail-in' },
+      h('div', { class: 'fdgrid' },
+        h('div', {}, h('span', { class: 'fk' }, 'Address'), h('a', { href: `https://${site}`, target: '_blank', rel: 'noopener' }, site)),
+        h('div', {}, h('span', { class: 'fk' }, 'Status'), label),
+        h('div', {}, h('span', { class: 'fk' }, 'People in the tree'), String(c.people ?? '–')),
+        h('div', {}, h('span', { class: 'fk' }, 'Started'), when(r.created_at))),
+      trad, r.demo ? h('p', { class: 'muted small' }, 'Demo sites can’t be deleted from here.') : deleteBox(r, ctx.key, ctx.refresh), fsay)));
+    return [tr, detail];
+  };
+  const shown = () => rows.filter((r) => (filter === 'all' || kind(r) === filter)
+      && (!q || [r.family_name, r.slug, NAME[r.community]].some((x) => String(x || '').toLowerCase().includes(q))))
+    .sort((a, b) => { const x = SORT[sortBy](a), y = SORT[sortBy](b); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
+  const paint = (resort, first = false) => {
+    // FLIP: remember where each row was, re-render, then slide from the old place to the new
+    const before = new Map([...tbody.querySelectorAll('tr.frow')].map((el) => [el.dataset.slug, el.getBoundingClientRect().top]));
+    thead.replaceChildren(h('tr', {}, head('family', 'Family'), head('plan', 'Plan'), head('people', 'Relatives signed in'), head('seen', 'Last sign-in'),
+      head('photos', 'Photos'), head('since', 'Since', 'muted'), h('th', { 'aria-hidden': 'true' })));
+    const list = shown();
+    tbody.replaceChildren(...(list.length ? list.flatMap((r, i) => row(r, i))
+      : [h('tr', { class: 'fempty' }, h('td', { colspan: '7' }, rows.length ? 'No family matches that.' : 'No families yet.'))]));
+    say.textContent = `${list.length} ${list.length === 1 ? 'family' : 'families'} shown.`;
+    tbody.querySelectorAll('.fill[data-w]').forEach((el) => {
+      if (reduce() || !first) { el.style.width = el.dataset.w + '%'; return; }
+      el.style.width = '0%'; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = el.dataset.w + '%'; }));
+    });
+    if (first && !reduce()) {
+      tbody.classList.add('entering');
+      tbody.querySelectorAll('b[data-n]').forEach((el, k) => {
+        const end = Number(el.dataset.n), t0 = performance.now() + 200 + k * 70, dur = 800;
+        const step = (t) => { const p = Math.min(1, Math.max(0, (t - t0) / dur)); el.textContent = String(Math.round(end * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(step); };
+        el.textContent = '0'; requestAnimationFrame(step);
+      });
+      setTimeout(() => tbody.classList.remove('entering'), 1600);
+    }
+    if (resort && !reduce()) tbody.querySelectorAll('tr.frow').forEach((el) => {
+      const was = before.get(el.dataset.slug); if (was === undefined) return;
+      const dy = was - el.getBoundingClientRect().top; if (!dy) return;
+      el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    });
+  };
+  const seg = h('div', { class: 'fseg', role: 'tablist', 'aria-label': 'Which families' });
+  const pill = h('span', { class: 'fseg-ind', 'aria-hidden': 'true' });
+  const moveInd = () => { const b = seg.querySelector('button[aria-selected=true]'); if (b) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft - 4}px)`; } };
+  const segs = [['all', 'All'], ['paid', 'Paying'], ['free', 'Free'], ['demo', 'Demo']].filter(([k]) => k === 'all' || n[k]).map(([k, label]) =>
+    h('button', { type: 'button', role: 'tab', 'aria-selected': k === filter ? 'true' : 'false', onclick: (e) => {
+      filter = k; seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', 'false')); e.currentTarget.setAttribute('aria-selected', 'true'); moveInd(); paint(true);
+    } }, label, h('span', { class: 'count' }, String(n[k]))));
+  seg.append(pill, ...segs);
+  const search = h('input', { type: 'search', class: 'fsearch', placeholder: 'Find a family, address or tradition', 'aria-label': 'Find a family', oninput: (e) => { q = e.target.value.trim().toLowerCase(); paint(true); } });
+  const card = h('div', { class: 'card rise ftable-card' },
+    h('div', { class: 'ftable-top' }, h('h3', {}, 'Families', h('span', { class: 'count' }, String(rows.length))), seg, search),
+    h('div', { class: 'tablewrap' }, h('table', { class: 'ftable' }, h('caption', { class: 'sr-only' }, 'Family websites. Choose a column heading to sort; choose a row for more.'), thead, tbody)), say);
+  card.style.setProperty('--i', '4');
+  paint(false, true);
+  requestAnimationFrame(moveInd);
+  return card;
 }
 
 /** Delete a family's website: two steps (what goes, then type the address and DELETE). No email is sent. */
@@ -198,20 +285,6 @@ function intake(hs, ctx, sh = {}) {
   const joined = (sh.counts || []).reduce((n, c) => n + c.joined, 0);
   const t = hs?.today || {};
   const week = liveRows.filter((r) => Date.now() - new Date(r.created_at).getTime() < 7 * 86_400_000).length;
-  const group = (title, note, rows, paid) => {
-    const box = h('div', { class: 'fgrid' });
-    const paint = (q = '') => {
-      const want = q.trim().toLowerCase();
-      const shown = rows.filter((r) => !want || [r.family_name, r.slug, NAME[r.community]].some((x) => String(x || '').toLowerCase().includes(want)));
-      box.replaceChildren(...(shown.length ? shown.map((r, i) => familyCard(r, i, { ...ctx, count: counts[r.slug], plan: plans[r.slug], paid }))
-        : [h('p', { class: 'muted' }, rows.length ? 'No family matches that.' : paid ? 'No paying families yet.' : 'No free families.')]));
-    };
-    paint();
-    return h('div', { class: `card rise fgroup ${paid ? 'paid' : 'free'}`, style: `--i:${paid ? 4 : 5}` },
-      h('div', { class: 'row spread' }, h('h3', {}, title, h('span', { class: 'count' }, String(rows.length))), h('span', { class: 'muted small' }, note),
-        rows.length > 3 ? h('input', { type: 'search', class: 'fsearch', placeholder: 'Find a family, address or tradition', 'aria-label': `Find a ${paid ? 'paying' : 'free'} family`, oninput: (e) => paint(e.target.value) }) : null),
-      box);
-  };
   return h('div', { class: 'intake' },
     h('div', { class: 'stats' },
       tile(liveRows.length, 'family websites', 0), tile(paidRows.length, 'paying families', 1), tile(freeRows.length, 'on Free (and demo)', 2), tile(week, 'new this week', 3),
@@ -222,8 +295,7 @@ function intake(hs, ctx, sh = {}) {
         h('div', {}, h('b', {}, rupees((money.yearly || 0) / 100)), h('span', {}, 'a year, from Family plans and extra storage')),
         h('div', {}, h('b', {}, rupees((money.lifetime || 0) / 100)), h('span', {}, 'from Lifetime plans, once')),
         h('div', {}, h('b', {}, rupees((money.support || 0) / 100)), h('span', {}, `from ${money.supporters || 0} supporter${money.supporters === 1 ? '' : 's'} on Free`)))),
-    group('Paying families', 'Family and Lifetime', paidRows, true),
-    group('Free families', 'Free plan and demo sites', freeRows, false),
+    familiesTable(liveRows, ctx, counts, plans),
     closed.length ? h('details', { class: 'card closed' }, h('summary', {}, `Closed websites (${closed.length})`),
       h('ul', {}, closed.map((r) => h('li', {}, h('b', {}, r.family_name), ` · ${r.slug}.vatavan.com · ${STATUS[r.status]?.[0] || r.status} · started ${fmt(r.created_at)}`)))) : null,
     hs?.funnel ? h('div', { class: 'card rise', style: '--i:6' }, h('h3', {}, 'From visit to family website'), h('p', { class: 'muted' }, 'All time. The share is of everyone who opened vatavan.com.'),
