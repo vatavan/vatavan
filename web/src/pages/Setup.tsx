@@ -181,7 +181,6 @@ function Look() {
         </select>
         <small>Family words ({pack.labels.gothram.toLowerCase() !== 'gothram' ? pack.labels.gothram : 'gothram'}, aunts and uncles…), the calendar and festivals follow this.</small>
       </label>
-      {hasMenus && <label className="themetoggle"><input type="checkbox" checked={menus} onChange={(e) => setMenus(e.target.checked)} /> Menus in {pack.native}</label>}
       <p className="themelabel">Which festivals does your family keep?</p>
       <p className="note small">Tick all that apply: many families keep more than one. This decides what the calendar, greeting cards and reminders show. It doesn’t record anyone’s faith, and each person can change it for themselves under Theme.</p>
       <FestivalPicker value={fest} onChange={(v) => { setFest(v); setFestTouched(true); }} />
