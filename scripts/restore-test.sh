@@ -22,6 +22,10 @@ CONN=(-h "$DIR" -p "$PORT" -U postgres -d postgres)
 PSQL=("$BIN/psql" "${CONN[@]}" -v ON_ERROR_STOP=1 -q -X)
 
 "${PSQL[@]}" -o /dev/null -f tests/supabase_stubs.sql
+# the shared platform (SHARED=1): its policies name these roles, so they must exist before the restore
+if [ -n "${SHARED:-}" ]; then
+  "${PSQL[@]}" -o /dev/null -c "do \$\$ begin if not exists (select 1 from pg_roles where rolname='family_owner') then create role family_owner nologin; end if; if not exists (select 1 from pg_roles where rolname='authenticator') then create role authenticator nologin; end if; end \$\$"
+fi
 
 # 1. Sign-in accounts: stage the auth tables as text, then put id + email into the stand-in auth.users
 users=0
@@ -70,6 +74,8 @@ tables=$("${PSQL[@]}" -tAc "select count(*) from pg_tables where schemaname='pub
 policies=$("${PSQL[@]}" -tAc "select count(*) from pg_policies where schemaname='public'")
 rls_off=$("${PSQL[@]}" -tAc "select count(*) from pg_tables where schemaname='public' and not rowsecurity")
 fks=$("${PSQL[@]}" -tAc "select count(*) from pg_constraint c join pg_namespace n on n.oid=c.connamespace where n.nspname='public' and c.contype='f'")
+families=$("${PSQL[@]}" -tAc "select count(*) from public.families" 2>/dev/null || echo "-")
+backend=$("${PSQL[@]}" -tAc "select count(*) from vatavan.families" 2>/dev/null || echo "-")
 orphans=$("${PSQL[@]}" -tAc "select count(*) from public.members m where not exists (select 1 from auth.users u where u.id = m.user_id)" 2>/dev/null || echo "?")
 
 report() {
@@ -84,6 +90,7 @@ report() {
     echo "| $t | ${N[$t]} |"
   done
   echo "| Members whose sign-in account is missing | $orphans |"
+  [ -n "${SHARED:-}" ] && echo "| Families (shared platform) / in Vatavan's own records | $families / $backend |"
   echo "| Restore errors | $errors |"
   if [ -s "$DIR/errors.txt" ]; then echo; echo '```'; cat "$DIR/errors.txt"; echo '```'; fi
 }
@@ -98,5 +105,9 @@ done
 if num "${N[persons]}" && [ "${N[persons]}" -lt "$MIN_PERSONS" ]; then echo "::error::only ${N[persons]} people restored (expected at least $MIN_PERSONS)"; fail=1; fi
 if [ "$rls_off" != "0" ]; then echo "::error::$rls_off restored tables have row-level security off"; fail=1; fi
 if [ -f "$SRC/auth.dump" ] && [ "$orphans" != "0" ]; then echo "::error::$orphans members have no sign-in account in the backup"; fail=1; fi
+if [ -n "${SHARED:-}" ]; then
+  if ! num "$families" || [ "$families" -lt 1 ]; then echo "::error::the families table did not come back"; fail=1; fi
+  if ! num "$backend" || [ "$backend" -lt 1 ]; then echo "::error::Vatavan's own records (vatavan schema) did not come back"; fail=1; fi
+fi
 if [ "$fail" = 0 ]; then echo "Restore test passed."; fi
 exit $fail

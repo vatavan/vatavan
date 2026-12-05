@@ -42,3 +42,77 @@ If you think someone got into the site who shouldn't have, or a key was shared b
    Under India's DPDP Act, a breach of personal data must also be reported to the Data Protection Board and to the people affected.
 
 If you found a weakness in Vatavan itself, please report it privately: see [SECURITY.md](../SECURITY.md).
+
+---
+
+# Vatavan's shared platform (for Vatavan, not for families)
+
+## Backups (shared platform)
+- **Nightly** (`shared-backup.yml`, 02:00 India time): every family's records and Vatavan's own records (schemas
+  `public` and `vatavan`) plus sign-in accounts, encrypted with `BACKUP_PASSPHRASE` (AES-256) and stored in the private
+  R2 bucket **vatavan-backups** in 90 MB parts with a checksum. **Sundays**: every family photo from
+  `vatavan-family-photos`, encrypted the same way. The bucket deletes anything older than 30 days by its own rule.
+  Never stored in this public repo.
+- **Monthly proof** (`shared-restore-test.yml`, the 5th): downloads the newest backup, checks the checksum, decrypts
+  it and loads it into a throwaway database; fails if the tree, members, consents, families or Vatavan's records
+  don't come back. Counts only in the log.
+- Secrets: `SHARED_DB_URL` (shared project → Connect → Session pooler), `BACKUP_PASSPHRASE` (20+ characters, kept in
+  a password manager and on paper somewhere safe: without it no backup can be opened), plus the Cloudflare token
+  (with "Workers R2 Storage: Edit") and account id.
+- **Restore** (on a computer you trust):
+  ```bash
+  CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… node scripts/shared-backup.mjs latest db      # → db/<time>
+  CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… node scripts/shared-backup.mjs get db/<time> db.tar.gz.gpg
+  gpg -d db.tar.gz.gpg | tar xz        # asks for BACKUP_PASSPHRASE → backup/public.dump, backup/auth.dump
+  pg_restore --no-owner --no-privileges -d "<new project's session pooler string>" backup/public.dump
+  ```
+  Supabase Pro also keeps 7 days of its own daily backups (Database → Backups): use those first for a recent mistake.
+  The R2 copies cover a lost Supabase project or account. Photos: `get photos/<time>`, decrypt, then upload the
+  folders back into R2 under the same keys.
+
+## Admin page (#admin)
+Password, then a 6-digit code emailed to `ADMIN_EMAIL` (function secret; default hello@vatavan.com, which forwards to
+the owner), then a 12-hour session kept only as a fingerprint (`vatavan.admin_sessions`). Every sign-in emails an
+alert. If an alert wasn't you: delete every row of `vatavan.admin_sessions` and `vatavan.admin_key`, add a new setup
+code, and set a new password.
+
+## Probe alarm
+The shared Worker notices someone trying another family's data or closed addresses (a forged family header, a
+closed auth or storage path, a photo they may not use). Three tries from one login or IP in 10 minutes →
+`ops_record('probing')` → the health check emails the alert with the fix. Nothing was seen (the family wall stopped
+every try); the alert means someone is looking.
+
+## Outside test
+`outside-test.yml` (Mondays, or by hand): probes vatavan.com, its helper and a family site the way a stranger could,
+then signs in as Vatavan's made-up family **probe-a** and tries to read and write **probe-b** through the public
+addresses (tables, forged family header, membership, photos, adding a person). Fails the run if anything leaks.
+The two probe families hold one made-up person each; never put real data in them.
+
+## If something goes wrong (incident plan)
+1. **Stop the bleeding.**
+   - One person: suspend them (the family's Admin → Members) or delete the login (Supabase → Authentication → Users).
+   - Everyone: Cloudflare → vatavan.com → Security → **Under Attack mode**. To stop all family sites at once,
+     remove the Worker route `*.vatavan.com/*` in Cloudflare (put it back to reopen). Without the Worker nobody can
+     read the database: direct calls are already refused.
+   - A leaked key: rotate it (Supabase → API keys; Cloudflare → API tokens; Resend → API keys) and update the GitHub
+     secret and the Worker (`wrangler secret put`), then re-run **shared-setup**.
+2. **Find out what happened.** `audit_log` (who changed what), Cloudflare → Workers → Logs, Supabase → Logs, the
+   probe and rate-limit alerts.
+3. **Tell people (India's data protection law).** If personal data was seen by someone who shouldn't have, tell the
+   affected families and the Data Protection Board **without delay** (the Board within 72 hours, with the details),
+   saying what happened, what data, what we did, and what they should do. Draft from the privacy notice's contact.
+4. **Restore** from Supabase's own backups or the R2 copies above if data was damaged.
+5. **Write it up** here: what happened, what fixed it, what changes so it can't happen again.
+
+## Owner's security checklist (only you can do these)
+- [ ] 2-step sign-in with an authenticator app (not SMS) on: Supabase, Cloudflare, GitHub, Resend, Razorpay, the
+      domain registrar, and the email inbox that receives their password resets. Save each account's recovery codes
+      in a password manager.
+- [ ] GitHub → vatavan org → Settings → Authentication security: **require 2-step for everyone** in the org.
+- [ ] Supabase access token (`SUPABASE_ACCESS_TOKEN`): make a new one named "vatavan-actions", put it in GitHub,
+      delete the old one. Note the date; rotate every 90 days.
+- [ ] Cloudflare token: one token with only Workers Scripts, Workers Routes, R2, Pages and DNS for vatavan.com (no
+      "all accounts / all zones"). Rotate every 90 days.
+- [ ] Resend build key: full access only where needed; family sending uses send-only keys.
+- [ ] `BACKUP_PASSPHRASE`: in a password manager **and** written down somewhere safe at home.
+- [ ] Review who can see the GitHub repo secrets and the Cloudflare and Supabase accounts: only you.

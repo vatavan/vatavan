@@ -10,7 +10,7 @@ const SLUG = process.argv[2] || process.env.TEST_SLUG || 'sathyamangalam';
 const SITE = 'https://vatavan.com';
 const HELPER = 'https://api.vatavan.com';
 const FAM = `https://${SLUG}.vatavan.com`;
-const FAMAPI = `https://${SLUG}-api.vatavan.com`;
+const FAMAPI = `${FAM}/api`;   // the shared platform serves each family's API at <slug>.vatavan.com/api
 const PROJECT_FN = process.env.PROJECT_FN || 'https://vxnzwoymzieyroduonnn.supabase.co/functions/v1/vatavan';
 const EVIL = 'https://evil.example';
 
@@ -112,7 +112,7 @@ let ref = (bundle.match(/https:\/\/([a-z]{20})\.supabase\.co/) || [])[1] || proc
 if (!ref && process.env.SUPABASE_ACCESS_TOKEN) {
   // the bundle no longer names the database, so look it up the way only Vatavan can (and keep it out of the log)
   const list = await fetch('https://api.supabase.com/v1/projects', { headers: { authorization: 'Bearer ' + process.env.SUPABASE_ACCESS_TOKEN } }).then((r) => r.json()).catch(() => []);
-  ref = (Array.isArray(list) ? list : []).find((p) => p.name === `vatavan-${SLUG}`)?.id;
+  ref = (Array.isArray(list) ? list : []).find((p) => p.name === 'vatavan-families' || p.name === `vatavan-${SLUG}`)?.id;
   if (ref && process.env.GITHUB_ACTIONS) console.log(`::add-mask::${ref}`);
 }
 if (ref) {
@@ -158,6 +158,63 @@ for (const u of [`${HELPER}/oauth/google/start?site=evil&st=abc`, `${HELPER}/oau
   for (let i = 0; i < 40; i++) codes.push((await hit(`${HELPER}/address`, { method: 'POST', headers: J({ origin: SITE }), body: JSON.stringify({ slug: 'ratelimit' + i }) })).status);
   ok('helper slows down a burst of requests', codes.includes(429), `${codes.filter((c) => c === 429).length} of 40 refused`);
 }
+
+// ---------- 7. two made-up families try each other's data (the family wall, from outside) ----------
+// "probe-a" and "probe-b" are Vatavan's own made-up test families on the shared platform (made here once, with one
+// made-up person each). A real sign-in for each is made with the server key (no email is sent), then every check
+// goes through the public family addresses exactly as a browser would.
+if (process.env.SUPABASE_ACCESS_TOKEN && ref) {
+  const MG = 'https://api.supabase.com/v1/projects/' + ref, mh = { authorization: 'Bearer ' + process.env.SUPABASE_ACCESS_TOKEN, 'content-type': 'application/json' };
+  const sql = (q) => fetch(MG + '/database/query', { method: 'POST', headers: mh, body: JSON.stringify({ query: q }) }).then((r) => r.json());
+  const made = await sql(`do $$ declare fid uuid; begin
+    if not exists (select 1 from public.families where slug = 'probe-a') then
+      fid := public.create_family('probe-a', 'Vatavan probe A', 'english', 'probe-a@vatavan.com', 'free', 1);
+      perform set_config('fam.family', fid::text, true); insert into public.persons (given_name, surname) values ('Probe', 'Person A'); end if;
+    if not exists (select 1 from public.families where slug = 'probe-b') then
+      fid := public.create_family('probe-b', 'Vatavan probe B', 'english', 'probe-b@vatavan.com', 'free', 1);
+      perform set_config('fam.family', fid::text, true); insert into public.persons (given_name, surname) values ('Probe', 'Person B'); end if;
+  end $$; select slug, id::text from public.families where slug in ('probe-a', 'probe-b') order by slug`);
+  const ids = Object.fromEntries((Array.isArray(made) ? made : []).map((r) => [r.slug, r.id]));
+  const keys = await fetch(MG + '/api-keys?reveal=true', { headers: mh }).then((r) => r.json()).catch(() => []);
+  const secret = (Array.isArray(keys) ? keys : []).find((k) => k.type === 'secret')?.api_key;
+  if (secret && process.env.GITHUB_ACTIONS) console.log(`::add-mask::${secret}`);
+  if (!ids['probe-a'] || !ids['probe-b'] || !secret) warn('two-family checks skipped', 'could not make the test families or read the server key');
+  else {
+    const DB = `https://${ref}.supabase.co`;
+    const session = async (who) => {
+      const link = await fetch(`${DB}/auth/v1/admin/generate_link`, { method: 'POST', headers: J({ apikey: secret }), body: JSON.stringify({ type: 'magiclink', email: `probe-${who}@vatavan.com` }) }).then((r) => r.json());
+      const th = link?.hashed_token || link?.properties?.hashed_token;
+      if (!th) { console.log(`sign-in link for ${who}: no token (fields: ${Object.keys(link || {}).join(',').slice(0, 120)})`); return null; }
+      const r = await fetch(`https://probe-${who}.vatavan.com/api/auth/v1/verify`, { method: 'POST', headers: J({ apikey: KEY, origin: `https://probe-${who}.vatavan.com` }), body: JSON.stringify({ type: 'magiclink', token_hash: th }) });
+      const v = await r.json().catch(() => ({}));
+      if (!v?.access_token) console.log(`sign-in for ${who}: ${r.status} ${String(v?.error_code || v?.msg || v?.message || '').slice(0, 80)}`);
+      return v?.access_token;
+    };
+    const ta = await session('a');
+    if (!ta) warn('two-family checks skipped', 'could not sign in as the made-up family A');
+    else {
+      const as = (site, path, opt = {}) => hit(`https://${site}.vatavan.com/api${path}`, { ...opt, headers: { apikey: KEY, authorization: 'Bearer ' + ta, ...(opt.headers || {}) } });
+      const rows = (r) => { try { const j = JSON.parse(r.body); return Array.isArray(j) ? j : null; } catch { return null; } };
+      const own = rows(await as('probe-a', '/rest/v1/persons?select=surname'));
+      ok('family A sees its own tree (the test is real)', !!own && own.some((p) => p.surname === 'Person A'), own ? `${own.length} rows` : 'no answer');
+      for (const t of ['persons', 'family_info', 'members', 'invitations', 'profile_fields', 'photos', 'threads', 'events']) {
+        const r = await as('probe-b', `/rest/v1/${t}?select=*&limit=5`);
+        const got = rows(r);
+        ok(`family A on B's address: ${t} is empty`, closed(r.status) || (got !== null && got.length === 0), got ? `${got.length} rows` : String(r.status));
+      }
+      const forged = rows(await as('probe-a', '/rest/v1/persons?select=surname', { headers: { 'x-fam-family': ids['probe-b'] } }));
+      ok('a forged family header is ignored', !!forged && !forged.some((p) => p.surname === 'Person B'), forged ? `${forged.length} rows, none of B's` : 'no answer');
+      const mem = await as('probe-b', '/rest/v1/rpc/is_member', { method: 'POST', headers: J(), body: '{}' });
+      ok('family A is not a member of B', mem.body.trim() === 'false' || closed(mem.status), mem.body.trim().slice(0, 10));
+      const fams = rows(await as('probe-b', '/rest/v1/rpc/my_families', { method: 'POST', headers: J(), body: '{}' }));
+      ok('family A lists only its own families', !!fams && fams.every((f) => f.slug !== 'probe-b'), fams ? `${fams.length} listed` : 'no answer');
+      const put = await as('probe-b', '/rest/v1/rpc/photo_file_put', { method: 'POST', headers: J(), body: JSON.stringify({ p: 'album/probe.jpg', size: 1 }) });
+      ok('family A cannot put a photo into B', put.status >= 400, String(put.status));
+      const ins = await as('probe-b', '/rest/v1/persons', { method: 'POST', headers: J({ prefer: 'return=minimal' }), body: JSON.stringify({ given_name: 'Intruder', surname: 'X' }) });
+      ok('family A cannot add a person to B', ins.status >= 400, String(ins.status));
+    }
+  }
+} else warn('two-family checks skipped', 'needs SUPABASE_ACCESS_TOKEN and the shared database');
 
 // ---------- summary ----------
 const fails = results.filter((r) => !r.pass);

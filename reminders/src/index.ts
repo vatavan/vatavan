@@ -23,6 +23,7 @@
  *   CALLMEBOT_APIKEY      optional: the key CallMeBot sends on WhatsApp
  */
 import { exportRun } from './export';
+import { probeSignal, noteProbe } from './probe';
 import { families, familyForHost, fillPage, isShared, siteFor, slotOf, type FamilyRow, type SharedEnv } from './shared';
 import { withFamily } from './site';
 import { sendEmailHook, type HookEnv } from './hook';
@@ -460,7 +461,16 @@ async function apiHandle(req: Request, env: Env, ctx?: ExecutionContext, family?
   const u = new URL(req.url);
   if (u.pathname.startsWith('/oauth/')) return oauth(req, env);
   if (u.pathname.startsWith('/ai/')) return ai(req, env);
-  if (family && u.pathname.startsWith('/photos/')) return photos(req, env, u.pathname);
+  // someone trying another family's data or closed addresses: the wall stops it; this tells the operator (probe.ts)
+  const site = family?.slug || u.host;
+  const record = (job: string, ok: boolean, detail: string) => rpcAs(env, 'ops_record', { job, ok, detail });
+  const signal = probeSignal(req, true);
+  if (signal) ctx?.waitUntil(noteProbe(req, signal, site, record).catch(() => false));
+  if (family && u.pathname.startsWith('/photos/')) {
+    const res = await photos(req, env, u.pathname);
+    if (res.status === 403) ctx?.waitUntil(noteProbe(req, 'asked for a photo it may not use', site, record).catch(() => false));
+    return res;
+  }
   if (u.pathname === '/standing') return standing(req, env);
   if (u.pathname === '/export/run' && req.method === 'POST') return exportRun(req, env);
   const stopped = await checkApi(req, env);
