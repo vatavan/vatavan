@@ -90,6 +90,16 @@ The two probe families hold one made-up person each; never put real data in them
 Run it by hand with **load** ticked for a short load test: 500 requests in 5 bursts as probe-a's member. It passes
 when that member is slowed (429 after 300 a minute), nothing answers 5xx, and probe-b still answers at once. It
 also sends you one "someone read unusually fast" alert; that is expected.
+Known gap (5 Dec 2026 load run): the per-person limit did not stop the runner's 500 requests in 5 s (all 200, site
+fine, median 0.5 s), while 400 signed-out requests from one browser were stopped after ~320. Cloudflare's Worker
+rate-limit binding counts per machine, so a client spreading requests over many connections slips past it. Exact
+counting needs a Durable Object counter or Cloudflare's paid rate-limiting rules; until then the Cloudflare rule
+"Slow down sign-in and code requests" (10 per 10 s per address) and Supabase's 20 emails an hour guard the costly paths.
+
+Cloudflare security rules (vatavan.com, free plan): custom rule **Block exploit scans** (.env, .git, wp-admin,
+wp-login, xmlrpc, phpmyadmin, .php/.asp/.jsp/.cgi/.sql/.bak paths → Block) and rate rule **Slow down sign-in and
+code requests** (/auth/v1/otp, /signup/code, /delete/code, /admin/login, /admin/verify: 10 per 10 s per address →
+blocked 10 s). Bot Fight Mode stays off: it can't be skipped on the free plan and would challenge GitHub's build jobs.
 
 Rate limits on the shared Worker: 300 requests a minute per signed-in person (or per address when signed out),
 5 sign-in emails a minute per address, and 3,000 a minute for one whole family together (`FAMILY_LIMIT`), so a very
