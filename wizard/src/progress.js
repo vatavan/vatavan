@@ -186,7 +186,7 @@ export function readyPage(go) {
           h('h2', {}, `Switch on ${PLANS[want].name}.`),
           h('p', {}, `You chose ${PLANS[want].name}: ${PLANS[want].price}${PLANS[want].per ? ' ' + PLANS[want].per : ''}. Pay with UPI, a card or net banking through Razorpay, and letters, events, AI writing help, tree downloads, themes and ${PLANS[want].gb} GB switch on straight away. Until then your website works on Free.`),
           h('div', { class: 'row' },
-            h('button', { class: 'btn big', onclick: () => go(`billing?plan=${want}`) }, `Pay ${PLANS[want].price} and switch on ${PLANS[want].name}`),
+            h('button', { class: 'btn big', onclick: () => go(`checkout?plan=${want}`) }, `Pay ${PLANS[want].price} and switch on ${PLANS[want].name}`),
             h('button', { class: 'link', onclick: () => { forget(); draw(); } }, 'Stay on Free for now')))
         : onPlan === 'free'
           ? h('div', { class: 'card rp-plan' }, h('h2', {}, 'You’re on Free.'),
