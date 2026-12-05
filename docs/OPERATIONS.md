@@ -106,7 +106,7 @@ The two probe families hold one made-up person each; never put real data in them
 
 ## Owner's security checklist (only you can do these)
 - [x] 2-step sign-in with an authenticator app (not SMS) on: Supabase, Cloudflare, GitHub, Resend and the email
-      inbox (done 5 Dec 2026). Still to do: Razorpay (Account & Settings → Security & sign-in) and the domain registrar. Save each account's
+      inbox (done 5 Dec 2026). Razorpay has SMS OTP on (5 Dec; it offers no authenticator app). Still to do: the domain registrar. Save each account's
       recovery codes in a password manager.
 - [x] GitHub → vatavan org → Settings → Authentication security: **require 2-step for everyone** in the org.
 - [x] Supabase access token (`SUPABASE_ACCESS_TOKEN`): "vatavan-actions", made 5 Dec 2026, vatavan organisation
