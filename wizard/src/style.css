@@ -732,3 +732,14 @@ code { background: var(--cream2); }
 .planconfirm, .plancard .planconfirm p { color: #2b2118; text-align: left; }
 .planconfirm .muted { color: #6b5f55; }
 .planconfirm .link { color: #b2401c; }
+/* #checkout (billing.js checkoutPage) */
+.checkout-card { display: grid; gap: 12px; padding: 24px; }
+.checkout-card .kicker { margin: 0; }
+.co-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.co-list { margin: 0; padding-left: 18px; color: #6b5f55; columns: 2; column-gap: 24px; }
+@media (max-width: 600px) { .co-list { columns: 1; } }
+.co-total { border-top: 1px solid var(--line, rgba(0,0,0,.1)); padding-top: 12px; font-size: 18px; }
+.co-total b { font-size: 26px; }
+.co-agree { font-weight: 400; align-items: flex-start; display: flex; gap: 10px; }
+.checkout-card .btn.big { justify-self: start; }
+.checkout-card .good { color: #2f7a3a; } .checkout-card .bad { color: #b2401c; }
