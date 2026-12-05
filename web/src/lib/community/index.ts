@@ -21,7 +21,18 @@ export function familyCommunity(): CommunityId {
   try { const v = localStorage.getItem(FAMKEY); if (isCommunity(v)) return v; } catch { /* storage off */ }
   return FAMILY_DEFAULT;
 }
+/** Dec 2026: Tamil split into 'tamil' (most homes) and 'tamil_iyer'. Someone who chose plain Tamil on this device
+ *  before the split, in a family whose traditions are now Tamil (Iyer, Iyengar), moves with their family, once. */
+const SPLIT = 'fam-community-tamil-split';
+export function moveTamilChoice(family: string | null | undefined) {
+  try {
+    if (localStorage.getItem(SPLIT)) return;
+    if (family === 'tamil_iyer' && localStorage.getItem(KEY) === 'tamil') localStorage.setItem(KEY, 'tamil_iyer');
+    if (family) localStorage.setItem(SPLIT, '1');
+  } catch { /* storage off */ }
+}
 export function setFamilyCommunity(id: string | null | undefined) {
+  moveTamilChoice(id);
   try { if (isCommunity(id)) localStorage.setItem(FAMKEY, id); else localStorage.removeItem(FAMKEY); } catch { /* storage off */ }
   if (typeof dispatchEvent !== 'undefined') dispatchEvent(new Event(EVT));
 }

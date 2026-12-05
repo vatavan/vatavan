@@ -308,8 +308,9 @@ function tamilTerm(r: Role, iyer: boolean): Term | null {
       if (!m) return null;
       return T(r.older === null ? 'Thatha|தாத்தா' : r.older ? 'Periya thatha|பெரிய தாத்தா' : 'Chinna thatha|சின்ன தாத்தா');
     case 'spouse_sibling':
-      if (r.ego === 'f') { if (f) return T('Naathanaar|நாத்தனார்'); if (m) return r.older === false ? T('Kozhundhanar|கொழுந்தனார்') : null; }
-      if (r.ego === 'm') { if (m) return T('Machinan|மச்சினன்'); if (f) return r.older === false ? T('Machini|மச்சினி') : null; }
+      // husband's elder brother and wife's elder sister have no one word in common use: they are described
+      if (r.ego === 'f') { if (f) return T('Naathanaar|நாத்தனார்'); if (m) return r.older === false ? T('Kozhundhanar|கொழுந்தனார்') : r.older ? T('Kanavarin anna|கணவரின் அண்ணன்') : null; }
+      if (r.ego === 'm') { if (m) return T('Machinan|மச்சினன்'); if (f) return r.older === false ? T('Machini|மச்சினி') : r.older ? T('Manaiviyin akka|மனைவியின் அக்கா') : null; }
       return null;
     case 'sibling_spouse':
       if (r.via === 'm' && f && r.older) return T(iyer ? 'Manni|மன்னி' : 'Anni|அண்ணி');
@@ -321,6 +322,8 @@ function tamilTerm(r: Role, iyer: boolean): Term | null {
     case 'spouse_sibling_spouse':
       if (r.ego === 'm' && r.via === 'f' && m) return T('Sagalai|சகலை');
       if (r.ego === 'f' && r.via === 'm' && f) return T('Ooragathi|ஓரகத்தி');
+      if (r.ego === 'f' && r.via === 'f' && m) return T('Naathanaar kanavar|நாத்தனார் கணவர்');
+      if (r.ego === 'm' && r.via === 'm' && f) return T('Machinan manaivi|மச்சினன் மனைவி');
       return null;
   }
   return null;
