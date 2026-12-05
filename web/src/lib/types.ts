@@ -140,6 +140,8 @@ export interface FamilyInfo {
   gothram: string | null; sutram: string | null; vedam: string | null; kuladeivam: string | null;
   /** 0057: the family's traditions, menu language and look for everyone who hasn't chosen their own */
   community?: string | null; menu_lang?: string | null; theme?: string | null;
+  /** festival groups the family keeps (0070); null = the traditions' own */
+  festivals?: string[] | null;
   updated_at?: string;
 }
 export interface Photo { id: string; path: string; caption: string | null; taken_year: number | null; uploaded_by: string; created_at: string; event_id?: string | null }
@@ -151,12 +153,13 @@ export type RsvpAnswer = 'yes' | 'maybe' | 'no';
 export interface Rsvp { event_id: string; user_id: string; person_id: string | null; answer: RsvpAnswer; adults: number; kids: number; note: string; updated_at: string }
 export interface PhotoTag { photo_id: string; person_id: string; status: 'pending' | 'approved' | 'declined'; tagged_by: string; created_at: string; decided_at: string | null }
 /** Colours change only the accent; styles also change the background and surfaces (0026). */
-export const COLOURS = ['blue', 'kumkum', 'turmeric', 'peacock', 'tulsi', 'lotus'] as const;
+export const COLOURS = ['blue', 'kumkum', 'turmeric', 'peacock', 'tulsi', 'lotus', 'indigo', 'kalamkari', 'ikat', 'jali', 'mural'] as const;
 export const STYLES = ['vatavan', 'clean', 'spotlight', 'playful', 'instagram', 'glass', 'aurora'] as const;
 export const THEMES = [...COLOURS, ...STYLES] as const;
 export type Theme = (typeof THEMES)[number];
 export const THEME_LABEL: Record<Theme, string> = {
   blue: 'Blue', kumkum: 'Kumkum', turmeric: 'Turmeric', peacock: 'Peacock', tulsi: 'Tulsi', lotus: 'Lotus',
+  indigo: 'Indigo (Ajrakh)', kalamkari: 'Kalamkari', ikat: 'Ikat', jali: 'Jali sandstone', mural: 'Kerala mural',
   vatavan: 'Vatavan', instagram: 'Instagram', glass: 'Glass', aurora: 'Aurora', clean: 'Clean', spotlight: 'Spotlight', playful: 'Playful',
 };
 export const STYLE_HINT: Record<(typeof STYLES)[number], string> = {

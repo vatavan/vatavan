@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { applyPageLang, usePagesOn } from './lib/i18n/pages';
 import { setFamilyMenuLang, useMenuLang } from './lib/menulang';
-import { setFamilyCommunity } from './lib/community';
+import { setFamilyCommunity, setFamilyFestivals } from './lib/community';
 import { FAMILY } from './lib/site';
 import { TwoStepBanner } from './components/TwoStep';
 import { PlanBanner, FreePlanBanner } from './components/PlanBanner';
@@ -122,8 +122,8 @@ function Shell({ email }: { email: string }) {
   }, [myId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the family's traditions, menu language and look (Set up your family), for everyone who hasn't chosen their own
-  useEffect(() => { if (snap.info) { setFamilyCommunity(snap.info.community); setFamilyMenuLang(snap.info.menu_lang); setFamilyTheme(snap.info.theme); } },
-    [snap.info?.community, snap.info?.menu_lang, snap.info?.theme]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (snap.info) { setFamilyCommunity(snap.info.community); setFamilyMenuLang(snap.info.menu_lang); setFamilyTheme(snap.info.theme); setFamilyFestivals(snap.info.festivals); } },
+    [snap.info?.community, snap.info?.menu_lang, snap.info?.theme, (snap.info?.festivals || []).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
   // the colour theme follows the person across devices
   useEffect(() => { if (snap.prefs.theme) applyTheme(snap.prefs.theme); }, [snap.prefs.theme]);
   useEffect(() => { if (snap.prefs.mode) applyMode(snap.prefs.mode); }, [snap.prefs.mode]);

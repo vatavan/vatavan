@@ -29,7 +29,7 @@ Spacing: multiples of 4px; page gutters `clamp(10px, 3vw, 28px)`.
 
 - **Mode**: Automatic (follows the device), Light or Dark. Every dark rule is written once as
   `@media (prefers-color-scheme:dark){ html:not([data-mode=light]) … }` and once as `html[data-mode=dark] …`.
-- **Colours** change only the accent: Blue, Kumkum, Turmeric, Peacock, Tulsi, Lotus.
+- **Colours** change only the accent: Blue, Kumkum, Turmeric, Peacock, Tulsi, Lotus, and the craft colours Indigo (Ajrakh), Kalamkari, Ikat, Jali sandstone and Kerala mural (Dec 2026). Name colours after crafts, materials and nature, never after a faith or a community.
 - **Styles** also change background, surfaces and card shapes. Three are inspired by the libraries in the
   design stack (their look, rebuilt in CSS — no library code is bundled):
   - **Clean** — shadcn/ui: zinc neutrals, hairline borders, no shadows, 8–12px radius, near-black accent.
