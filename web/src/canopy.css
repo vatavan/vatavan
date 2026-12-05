@@ -240,3 +240,11 @@ a.proffam:hover { background: var(--hover); text-decoration: none; }
 .adminplan .card { padding: 22px 24px; border-radius: 20px; background: var(--surface); box-shadow: 0 0 0 1px var(--sep); }
 .planeyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--fill-btn, #b2401c); }
 .adminplan .small { font-size: 13.5px; margin: 0; }
+
+/* Admin: five short tabs, scrollable on phones; extras folded away */
+.seg.admintabs { display: flex; width: fit-content; max-width: 100%; margin: 36px auto 28px; overflow-x: auto; scrollbar-width: none; }
+.seg.admintabs::-webkit-scrollbar { display: none; }
+.seg.admintabs button { white-space: nowrap; flex: none; }
+.admin-more { margin: 18px 0; }
+.admin-more > summary { cursor: pointer; font-weight: 600; padding: 10px 2px; color: var(--text2); }
+.admin-more[open] > summary { margin-bottom: 8px; }

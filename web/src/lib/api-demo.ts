@@ -168,7 +168,7 @@ export function demoApi(): Api {
     async deletePerson(id) {
       const s = await data();
       if (s.me?.person_id === id) throw new Error('You can’t remove your own profile.');
-      if (s.joined.includes(id)) throw new Error('They have joined the site, so they can’t be removed from the tree. To stop their access, suspend their account in Admin → Members & roles.');
+      if (s.joined.includes(id)) throw new Error('They have joined the site, so they can’t be removed from the tree. To stop their access, suspend their account in Admin → Members.');
       s.persons = s.persons.filter((p) => p.id !== id);
       s.links = s.links.filter((l) => l.child_id !== id && l.parent_id !== id);
       s.partners = s.partners.filter((x) => x.person_a !== id && x.person_b !== id);

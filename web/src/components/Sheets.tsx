@@ -437,7 +437,7 @@ export function DeletePersonSheet({ id, onClose }: { id: string; onClose: () => 
     return (
       <Sheet title={`Remove ${first}?`} onClose={onClose} footer={<button className="btn primary" onClick={onClose}>OK</button>}>
         <p className="emptyhint">{self ? 'You can’t remove your own profile.'
-          : `${first} has joined the site, so they can’t be removed from the tree. To stop their access, suspend their account in Admin → Members & roles.`}</p>
+          : `${first} has joined the site, so they can’t be removed from the tree. To stop their access, suspend their account in Admin → Members.`}</p>
       </Sheet>
     );
   }
