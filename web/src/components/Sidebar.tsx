@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { PAID } from '../lib/site';
 import { PlanGate, Lock } from './PlanGate';
-import { YourFamilies } from './YourFamilies';
 import { hasPages, setPagesOn, usePagesOn } from '../lib/i18n/pages';
 import { MOTIF_NAME } from '../lib/motif';
 import { useStore } from '../lib/store';
@@ -30,7 +29,7 @@ function WhatsNewLink({ on, onNavigate }: { on: boolean; onNavigate: () => void 
   const [unseen, setUnseen] = useState(hasUnseen);
   useEffect(() => { const f = () => setUnseen(hasUnseen()); addEventListener('fam-whatsnew-seen', f); return () => removeEventListener('fam-whatsnew-seen', f); }, []);
   return (
-    <a href="#/whats-new" className={on ? 'on' : ''} onClick={onNavigate}>
+    <a href="#/whats-new" className={on ? 'on' : ''} onClick={onNavigate} title={t('What’s New!')}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></svg>
       <span className="navtext">{t('What’s New!')}</span>{unseen && !on ? <span className="navnew" aria-label="new" /> : null}</a>
   );
@@ -63,7 +62,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
   const [themeOpen, setThemeOpen] = useState(false);
   const t = useT();
   const link = (href: string, on: boolean, icon: ReactNode, label: string, sub?: string, paid = false) => (
-    <a href={href} className={on ? 'on' : ''} onClick={onNavigate} aria-current={on ? 'page' : undefined}>
+    <a href={href} className={on ? 'on' : ''} onClick={onNavigate} aria-current={on ? 'page' : undefined} title={t(label)}>
       {icon}<span className="navtext">{t(label)}{sub && <small>{t(sub)}</small>}</span>{paid && <Lock title={label} />}</a>
   );
   return (
@@ -86,11 +85,10 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
         {myId && family.byId.has(myId) && link(`#/p/${myId}`, route.page === 'person' && route.id === myId, I.me, 'My profile')}
         {link('#/privacy', route.page === 'privacy', I.privacy, 'My privacy')}
         {(amMinor || waitingForMe > 0) && link('#/child', route.page === 'child', I.privacy, amMinor ? 'Waiting for a parent' : `${t('Waiting for your OK')} (${waitingForMe})`, amMinor ? 'What a parent is checking' : 'From your children')}
-        <button type="button" className="navrow" aria-expanded={themeOpen} onClick={() => setThemeOpen(!themeOpen)}>
+        <button type="button" className="navrow navtheme" aria-expanded={themeOpen} onClick={() => setThemeOpen(!themeOpen)}>
           {I.theme}<span className="navtext">{t('Theme')}</span>{I.chev}</button>
         {themeOpen && <ThemePicker api={api} />}
 
-        <YourFamilies api={api} />
 
         <p className="navgroup">{t('Help')}</p>
         {link('#/help', route.page === 'help', I.help, 'Help & FAQ')}
@@ -103,7 +101,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
           {link('#/admin', route.page === 'admin', I.admin, isAdmin ? 'Admin' : 'Requests to join')}
         </>}
 
-        <button type="button" className="nav-signout" onClick={() => { onNavigate(); signOut(api); }}>
+        <button type="button" className="nav-signout" title={t('Sign out')} onClick={() => { onNavigate(); signOut(api); }}>
           <SignOutIcon />{t('Sign out')}</button>
         <MadeWith className="nav-madewith" />
       </nav>
@@ -167,7 +165,7 @@ function LettersLink({ on, onNavigate }: { on: boolean; onNavigate: () => void }
   const { unread, onlineIds } = usePresence();
   const t = useT();
   return (
-    <a href="#/chat" className={on ? 'on' : ''} onClick={onNavigate}>
+    <a href="#/chat" className={on ? 'on' : ''} onClick={onNavigate} title={t('Letters')}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" /></svg>
       <span className="navtext">{t('Letters')}<small>{t('Private, one-to-one')}</small></span><Lock title="Letters" />{unread > 0 ? <span className="navbadge">{unread > 9 ? '9+' : unread}</span> : onlineIds.length > 0 ? <span className="navonline"><i className="sdot online" />{onlineIds.length}</span> : null}
     </a>

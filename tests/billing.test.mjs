@@ -66,6 +66,9 @@ test('vatavan.com and the family sites use the same plans as the backend', () =>
     assert.equal(webPlans.PLAN_GB[k], PLANS[k].gb);
   }
   assert.equal(wizardPlans.STORAGE_PACK.price, rupees(STORAGE_PACK.amount));
+  assert.deepEqual(webPlans.FREE_FEATURES, wizardPlans.FREE_FEATURES, 'the family site lists the same Free features');
+  assert.deepEqual(webPlans.PAID_FEATURES, wizardPlans.PAID_FEATURES, 'and the same paid ones');
+  assert.deepEqual(webPlans.STORAGE_PACK, wizardPlans.STORAGE_PACK);
   assert.equal(wizardPlans.STORAGE_PACK.gb, STORAGE_PACK.gb);
   assert.equal(wizardPlans.SUPPORT.min * 100, SUPPORT.min);
   assert.equal(wizardPlans.SUPPORT.max * 100, SUPPORT.max);

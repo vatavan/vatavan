@@ -10,6 +10,15 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-05',
+    title: 'Your picture, your families.',
+    notes: [
+      { icon: '👤', text: 'Tap your picture at the top right to see which family’s website you’re in, switch to another family, or sign out.' },
+      { icon: '📌', text: 'On a laptop the menu now stays as a slim row of icons when it’s closed.' },
+      { icon: '🪙', text: 'Admins: Admin → Plan shows your plan, what it includes and how much photo space is used.', link: '#/admin/plan' },
+    ],
+  },
+  {
+    date: '2026-12-05',
     title: 'Family notes and Letters.',
     notes: [
       { icon: '📝', text: 'Talk is now called Family notes: news, recipes, memories and questions for the whole family.', link: '#/talk' },

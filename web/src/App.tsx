@@ -27,7 +27,8 @@ import { Loading, Login, NotConfigured, NotInvited } from './pages/Gate';
 import { pinShell } from './lib/scroll';
 import { GetTheApp } from './components/GetTheApp';
 import { rememberDeepLink, takeDeepLink } from './lib/returnto';
-import { SITE_NAME, SiteAvatar, useIsSiteAdmin } from './components/SiteAdmin';
+import { useIsSiteAdmin } from './components/SiteAdmin';
+import { ProfileMenu } from './components/ProfileMenu';
 
 
 // Pages load on demand, so the sign-in screen and the app's frame arrive first (launch checklist: page speed).
@@ -146,7 +147,7 @@ function Shell({ email }: { email: string }) {
     return () => { document.removeEventListener('scroll', onScroll, true); for (const ev of ['pageshow', 'resize', 'orientationchange', 'focus']) removeEventListener(ev, later); document.removeEventListener('visibilitychange', later); timers.forEach(clearTimeout); cancelAnimationFrame(t); };
   }, []);
 
-  const closeOnMobile = () => { if (mobile()) setSideOpen(false); };
+  const closeOnMobile = () => setSideOpen(false);   // after picking a place, the full menu closes (laptops keep the icon rail)
   const cls = mobile() ? (sideOpen ? 'side-open' : '') : (sideOpen ? '' : 'side-closed');
   useEffect(() => { document.body.className = cls; }, [cls]);
 
@@ -162,10 +163,7 @@ function Shell({ email }: { email: string }) {
           <OnlineButton />
           <ChatButton />
           <Bell />
-          {siteAdmin
-            ? <button className="avbtn site" title={`${SITE_NAME} · ${email}`} onClick={() => go('admin')} aria-label={`${SITE_NAME}: open Admin`}><SiteAvatar size={32} /></button>
-            : <button className="avbtn" title={email} onClick={() => (myId ? go('p/' + myId) : go('privacy'))} aria-label="My profile">{(email[0] || '?').toUpperCase()}</button>}
-          <button className="tlink small nochev" onClick={() => api.signOut()}>Sign out</button>
+          <ProfileMenu email={email} siteAdmin={siteAdmin} go={go} />
         </div>
       </header>
       <div className="layout">

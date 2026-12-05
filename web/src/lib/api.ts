@@ -22,7 +22,9 @@ export interface Api {
   signInWithGoogleToken(token: string, nonce: string): Promise<void>;
   signOut(): Promise<void>;
   /** one account, many family trees (0059): the families this login belongs to (address and name only) */
-  myFamilies?(): Promise<{ slug: string; name: string | null; current: boolean }[]>;
+  myFamilies?(): Promise<{ slug: string; name: string | null; current: boolean; plan?: string }[]>;
+  /** admins only (0069): this family's plan, photo allowance and space used */
+  familyStorage?(): Promise<{ plan: string; status: string; quota_gb: number; used_bytes: number; photos: number } | null>;
   /** hosted sites: how the family's plan stands (admins only; null on self-hosted sites or when unknown) */
   planStanding?(): Promise<unknown>;
   /** signs this account out on every phone and computer */

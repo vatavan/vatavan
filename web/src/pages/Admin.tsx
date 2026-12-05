@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { SHARED } from '../lib/site';
+import { AdminPlan } from '../components/AdminPlan';
 import { daysLeft } from '../lib/twostep';
 import { useStore } from '../lib/store';
 import { friendly } from '../lib/api';
@@ -12,8 +14,8 @@ import { ResendButton } from '../components/ResendButton';
 import { HelpTip } from '../components/Help';
 import { AdminMessages } from '../components/AdminMessages';
 
-type Tab = 'requests' | 'invite' | 'missing' | 'members' | 'messages' | 'deletions' | 'audit';
-const ADMIN_TABS: Tab[] = ['requests', 'invite', 'missing', 'members', 'messages', 'deletions', 'audit'];
+type Tab = 'requests' | 'invite' | 'missing' | 'members' | 'messages' | 'deletions' | 'audit' | 'plan';
+const ADMIN_TABS: Tab[] = ['requests', 'invite', 'missing', 'members', 'messages', 'deletions', 'audit', ...(SHARED ? ['plan' as Tab] : [])];
 const STEWARD_TABS: Tab[] = ['requests', 'missing'];
 
 export function Admin({ initialTab }: { initialTab?: string }) {
@@ -59,7 +61,7 @@ export function Admin({ initialTab }: { initialTab?: string }) {
         <p className="subhead">{snap.joined.length} of {snap.persons.filter((p) => p.is_living).length} living relatives have joined{open.length ? ` · ${open.length} deletion request${open.length > 1 ? 's' : ''} waiting` : ''}.</p>
       </section>
       <div className="seg" role="tablist" style={{ margin: '40px auto 30px', display: 'flex', width: 'fit-content' }}>
-        {([['requests', 'Requests to join'], ['invite', 'Invitations'], ['missing', `No email yet${missing.length ? ` (${missing.length})` : ''}`], ['members', 'Members & roles'], ['messages', 'Letters'], ['deletions', `Deletion requests${open.length ? ` (${open.length})` : ''}`], ['audit', 'Recent changes']] as [Tab, string][]).filter(([k]) => allowed.includes(k)).map(([k, l]) => (
+        {([['requests', 'Requests to join'], ['invite', 'Invitations'], ['missing', `No email yet${missing.length ? ` (${missing.length})` : ''}`], ['members', 'Members & roles'], ['messages', 'Letters'], ['deletions', `Deletion requests${open.length ? ` (${open.length})` : ''}`], ['audit', 'Recent changes'], ['plan', 'Plan']] as [Tab, string][]).filter(([k]) => allowed.includes(k)).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -118,6 +120,7 @@ export function Admin({ initialTab }: { initialTab?: string }) {
 
       {tab === 'requests' && <JoinRequests />}
       {tab === 'messages' && <AdminMessages members={members} />}
+      {tab === 'plan' && <AdminPlan />}
       {tab === 'missing' && <NoEmailList />}
 
       {tab === 'members' && (
