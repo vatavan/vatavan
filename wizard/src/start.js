@@ -4,8 +4,8 @@ import { me, checkAddress, startFamily, myFamily, sendCode, confirmCode } from '
 import { TRADITIONS } from './landing.js';
 
 export const DOMAIN = 'vatavan.com';
-// new sites paused while every family moves into one shared database (Dec 2026); the function's SIGNUPS_PAUSED decides, this only sets the words
-export const PAUSED = true;
+// new sites open at once on the shared database (reopened 5 Dec 2026). If the function's SIGNUPS_PAUSED is ever set to on, it answers "paused" and the page shows the waiting list
+export const PAUSED = false;
 const PROMISES = [
   ['own_family', 'I’m setting this up for my own family', 'Not for a business, an association or anyone else.'],
   ['relatives_only', 'I’ll only add my relatives', 'And only details I believe they’re happy to share. Each relative who joins decides who sees their details.'],
@@ -20,7 +20,7 @@ function waitlisted(f) {
   return h('div', { class: 'card start' },
     h('h2', { class: 'h2' }, 'You’re on the list.'),
     h('p', {}, `We’re upgrading Vatavan so every family gets a faster website at a much lower price. We’ve kept your request for `, h('strong', {}, f.family_name.trim()),
-      `, and we’ll email ${me()?.email || 'you'} the moment new websites open again, in a few weeks.`),
+      `, and we’ll email ${me()?.email || 'you'} the moment new websites open again.`),
     h('p', { class: 'muted' }, 'Nothing to pay and nothing to do until then. Questions: ', h('a', { href: 'mailto:hello@vatavan.com' }, 'hello@vatavan.com'), '.'));
 }
 
@@ -122,14 +122,14 @@ export function startPage(go) {
       h('div', {},
         h('h1', { class: 'h2' }, `Let’s make your family’s website${who?.name ? ', ' + who.name.split(' ')[0] : ''}.`),
         h('p', { class: 'lead' }, 'Three quick things and we do the rest: the website, the database, emails, backups and updates. No technical accounts, nothing to install.'),
-        PAUSED ? h('div', { class: 'card t-marigold' }, h('p', {}, h('strong', {}, 'New websites open again in a few weeks. '),
+        PAUSED ? h('div', { class: 'card t-marigold' }, h('p', {}, h('strong', {}, 'New websites open again soon. '),
           'We’re upgrading Vatavan so every family gets a faster website at a much lower price. Fill this in now and we’ll keep your place and email you the moment it opens.')) : null,
         form, codeBox),
       h('aside', { class: 'aside' },
         h('div', { class: 'card t-marigold' }, h('h3', {}, 'What happens next.'),
-          h('ol', {}, h('li', {}, 'We build your family’s private website, usually within a day.'), h('li', {}, 'We email you the link. You sign in with Google or an email link: no passwords.'), h('li', {}, 'Add your family, or upload our Excel sheet, and invite your relatives.'))),
+          h('ol', {}, h('li', {}, 'Your family’s private website is ready straight away, at your own address.'), h('li', {}, 'Sign in with Google, Microsoft, Yahoo or an emailed link: no passwords.'), h('li', {}, 'Add your family, or upload our Excel sheet, and invite your relatives.'))),
         h('div', { class: 'card' }, h('h3', {}, 'Get your family list ready.'),
-          h('p', {}, 'While you wait, you can fill in our Excel sheet: one row per person. You can also add people one by one on the site.'),
+          h('p', {}, 'Fill in our Excel sheet, one row per person, and upload it on your site. Or add people one by one.'),
           h('a', { class: 'btn ghost', href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Download the sheet')))),
   );
 }
