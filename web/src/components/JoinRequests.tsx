@@ -27,16 +27,18 @@ export function suggestMatches(r: Pick<JoinRequest, 'full_name' | 'father_name' 
   return scored.slice(0, 5).map((x) => x.p);
 }
 
-export function JoinRequests() {
+export function JoinRequests({ onCount }: { onCount?: (n: number) => void } = {}) {
   const { api, toast, reload } = useStore();
   const [list, setList] = useState<JoinRequest[] | null>(null);
+  const [toApprove, setToApprove] = useState(0);
   const [show, setShow] = useState<'pending' | 'done'>('pending');
   const load = () => api.listJoinRequests().then(setList).catch((e) => toast(friendly(e)));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!list) return <p className="emptyhint" style={{ textAlign: 'center', marginTop: 30 }}>Loading requests…</p>;
   const month = Date.now() - 30 * 86400_000;
-  const pending = list.filter((r) => r.status === 'pending' && new Date(r.created_at).getTime() > month);
-  const done = list.filter((r) => r.status !== 'pending' || new Date(r.created_at).getTime() <= month);
+  const pending = (list || []).filter((r) => r.status === 'pending' && new Date(r.created_at).getTime() > month);
+  const done = (list || []).filter((r) => r.status !== 'pending' || new Date(r.created_at).getTime() <= month);
+  useEffect(() => { if (list) onCount?.(pending.length + toApprove); }, [list, onCount, pending.length, toApprove]);
+  if (!list) return <p className="emptyhint" style={{ textAlign: 'center', marginTop: 30 }}>Loading requests…</p>;
   const shown = show === 'pending' ? pending : done;
   return (
     <section>
@@ -49,7 +51,7 @@ export function JoinRequests() {
           <button role="tab" aria-selected={show === 'done'} onClick={() => setShow('done')}>Decided</button>
         </div>
       </div>
-      <InvitesToApprove />
+      <InvitesToApprove onCount={setToApprove} />
       {shown.map((r) => <RequestCard key={r.id} r={r} onDone={async () => { await load(); await reload(); }} />)}
       {!shown.length && <p className="emptyhint" style={{ textAlign: 'center', marginTop: 30 }}>{show === 'pending' ? 'No requests waiting.' : 'Nothing decided yet.'}</p>}
     </section>
@@ -165,11 +167,11 @@ function RequestCard({ r, onDone }: { r: JoinRequest; onDone: () => Promise<void
 }
 
 /** 0024: invitations sent by members wait here until a steward or admin checks the email really is that relative's. */
-function InvitesToApprove() {
+function InvitesToApprove({ onCount }: { onCount: (n: number) => void }) {
   const { api, family, toast, reload } = useStore();
   const [list, setList] = useState<InviteToApprove[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const load = () => api.invitationsToApprove().then(setList).catch(() => setList([]));
+  const load = () => api.invitationsToApprove().then((l) => { setList(l); onCount(l.length); }).catch(() => { setList([]); onCount(0); });
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!list || !list.length) return null;
   async function act(i: InviteToApprove, ok: boolean) {

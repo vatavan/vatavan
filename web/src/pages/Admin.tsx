@@ -9,21 +9,28 @@ import { InviteShare } from '../components/InviteShare';
 import { ROLES, ROLE_HELP, ROLE_LABEL, type AuditEntry, type DeletionRequest, type Invitation, type Member, type Role } from '../lib/types';
 import { JoinRequests } from '../components/JoinRequests';
 import { SearchBox, Sheet } from '../components/common';
-import { NoEmailList, useMissing } from '../components/NoEmailList';
+import { NoEmailList } from '../components/NoEmailList';
 import { ResendButton } from '../components/ResendButton';
 import { HelpTip } from '../components/Help';
 import { AdminMessages } from '../components/AdminMessages';
 
-type Tab = 'requests' | 'invite' | 'missing' | 'members' | 'messages' | 'deletions' | 'audit' | 'plan';
-const ADMIN_TABS: Tab[] = ['requests', 'invite', 'missing', 'members', 'messages', 'deletions', 'audit', ...(SHARED ? ['plan' as Tab] : [])];
-const STEWARD_TABS: Tab[] = ['requests', 'missing'];
+type Tab = 'todo' | 'invite' | 'members' | 'notices' | 'plan';
+/** older addresses (#/admin/requests …) still open the right place */
+const OLD: Record<string, Tab> = { requests: 'todo', deletions: 'todo', missing: 'invite', audit: 'members', messages: 'notices' };
+const ADMIN_TABS: Tab[] = ['todo', 'invite', 'members', 'notices', ...(SHARED ? ['plan' as Tab] : [])];
+const STEWARD_TABS: Tab[] = ['todo', 'invite'];
 
 export function Admin({ initialTab }: { initialTab?: string }) {
   const { api, family, isAdmin, isSteward, snap, toast, reload } = useStore();
   const allowed = isAdmin ? ADMIN_TABS : STEWARD_TABS;
-  const [tab, setTabState] = useState<Tab>(() => (allowed.includes(initialTab as Tab) ? initialTab as Tab : 'requests'));
+  const [tab, setTabState] = useState<Tab>(() => { const t = (OLD[initialTab || ''] || initialTab) as Tab; return allowed.includes(t) ? t : 'todo'; });
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {   // the To do count shows on every tab
+    const month = Date.now() - 30 * 86400_000;
+    Promise.all([api.listJoinRequests().catch(() => []), api.invitationsToApprove().catch(() => [])])
+      .then(([r, i]) => setWaiting(r.filter((x) => x.status === 'pending' && Date.parse(x.created_at) > month).length + i.length));
+  }, [api]);
   const setTab = (t: Tab) => { setTabState(t); history.replaceState(null, '', `#/admin/${t}`); };
-  const missing = useMissing();
   const [invites, setInvites] = useState<Invitation[]>([]);
   const [share, setShare] = useState<{ email: string; person: string | null; code?: string | null } | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -53,6 +60,21 @@ export function Admin({ initialTab }: { initialTab?: string }) {
   }
   const open = dels.filter((d) => d.status === 'open');
 
+  function DeletionTable({ all = false }: { all?: boolean }) {
+    return (
+      <div className="gap-card">
+        {!all && <h3 className="sec-title" style={{ fontSize: 22 }}>Deletion requests.</h3>}
+        <table className="tbl"><thead><tr><th>Person</th><th>Requested</th><th>Reason</th><th>Status</th><th /></tr></thead>
+          <tbody>{(all ? dels.filter((d) => d.status !== 'open') : open).map((d) => (
+            <tr key={d.id}><td>{name(d.person_id)}</td><td>{ago(d.created_at)}</td><td>{d.reason || '—'}</td><td>{d.status}</td>
+              <td className="acts">{d.status === 'open' && <>
+                <button className="btn" onClick={async () => { try { await api.saveFields(d.person_id, [{ field: 'photo', value: '', visibility: 'family' }]); await api.resolveDeletion(d.id, 'done'); refresh(); reload(); toast('Photo removed and request completed.'); } catch (e) { toast(friendly(e)); } }}>Remove photo & complete</button>
+                <button className="btn" onClick={async () => { try { await api.resolveDeletion(d.id, 'declined'); refresh(); } catch (e) { toast(friendly(e)); } }}>Decline</button></>}</td></tr>
+          ))}{!dels.length && <tr><td colSpan={5} className="emptyhint">No requests.</td></tr>}</tbody></table>
+      </div>
+    );
+  }
+
   return (
     <div className="wrap">
       <section className="hero-r reveal" style={{ paddingTop: 60 }}>
@@ -60,13 +82,13 @@ export function Admin({ initialTab }: { initialTab?: string }) {
         <h2 className="headline" style={{ fontSize: 'clamp(34px,5vw,56px)' }}>Look after the family site.<HelpTip sections={isAdmin ? ['admin', 'stewards'] : ['stewards']} label={isAdmin ? 'For admins and stewards' : 'For stewards'} /></h2>
         <p className="subhead">{snap.joined.length} of {snap.persons.filter((p) => p.is_living).length} living relatives have joined{open.length ? ` · ${open.length} deletion request${open.length > 1 ? 's' : ''} waiting` : ''}.</p>
       </section>
-      <div className="seg" role="tablist" style={{ margin: '40px auto 30px', display: 'flex', width: 'fit-content' }}>
-        {([['requests', 'Requests to join'], ['invite', 'Invitations'], ['missing', `No email yet${missing.length ? ` (${missing.length})` : ''}`], ['members', 'Members & roles'], ['messages', 'Letters'], ['deletions', `Deletion requests${open.length ? ` (${open.length})` : ''}`], ['audit', 'Recent changes'], ['plan', 'Plan']] as [Tab, string][]).filter(([k]) => allowed.includes(k)).map(([k, l]) => (
+      <div className="seg admintabs" role="tablist">
+        {([['todo', `To do${waiting + open.length ? ` (${waiting + open.length})` : ''}`], ['invite', isAdmin ? 'Invite' : 'No email yet'], ['members', 'Members'], ['notices', 'Notices'], ['plan', 'Plan']] as [Tab, string][]).filter(([k]) => allowed.includes(k)).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
 
-      {tab === 'invite' && (
+      {tab === 'invite' && isAdmin && (
         <section>
           <div className="gap-card">
             <h3 className="sec-title" style={{ fontSize: 26 }}>Invite a relative.</h3>
@@ -118,10 +140,14 @@ export function Admin({ initialTab }: { initialTab?: string }) {
         </section>
       )}
 
-      {tab === 'requests' && <JoinRequests />}
-      {tab === 'messages' && <AdminMessages members={members} />}
+      {tab === 'invite' && <NoEmailList />}
+      {tab === 'todo' && <>
+        {open.length > 0 && <DeletionTable />}
+        <JoinRequests onCount={setWaiting} />
+        {isAdmin && dels.length > open.length && <details className="admin-more"><summary>Earlier deletion requests</summary><DeletionTable all /></details>}
+      </>}
+      {tab === 'notices' && <AdminMessages members={members} />}
       {tab === 'plan' && <AdminPlan />}
-      {tab === 'missing' && <NoEmailList />}
 
       {tab === 'members' && (
         <section>
@@ -146,26 +172,18 @@ export function Admin({ initialTab }: { initialTab?: string }) {
                   <button className="btn" onClick={async () => { try { await api.updateMember(m.user_id, { status: m.status === 'active' ? 'suspended' : 'active' }); refresh(); reload(); } catch (e) { toast(friendly(e)); } }}>{m.status === 'active' ? 'Suspend' : 'Restore'}</button>
                 </td></tr>
             ))}</tbody></table></div>
-        </section>
-      )}
-
-      {tab === 'deletions' && (
-        <table className="tbl"><thead><tr><th>Person</th><th>Requested</th><th>Reason</th><th>Status</th><th /></tr></thead>
-          <tbody>{dels.map((d) => (
-            <tr key={d.id}><td>{name(d.person_id)}</td><td>{ago(d.created_at)}</td><td>{d.reason || '—'}</td><td>{d.status}</td>
-              <td className="acts">{d.status === 'open' && <>
-                <button className="btn" onClick={async () => { try { await api.saveFields(d.person_id, [{ field: 'photo', value: '', visibility: 'family' }]); await api.resolveDeletion(d.id, 'done'); refresh(); reload(); toast('Photo removed and request completed.'); } catch (e) { toast(friendly(e)); } }}>Remove photo & complete</button>
-                <button className="btn" onClick={async () => { try { await api.resolveDeletion(d.id, 'declined'); refresh(); } catch (e) { toast(friendly(e)); } }}>Decline</button></>}</td></tr>
-          ))}{!dels.length && <tr><td colSpan={5} className="emptyhint">No requests.</td></tr>}</tbody></table>
-      )}
-
-      {tab === 'audit' && (
+          <details className="admin-more">
+            <summary>Recent changes</summary>
         <table className="tbl"><thead><tr><th>When</th><th>Change</th><th>What</th></tr></thead>
           <tbody>{audit.map((a) => (
             <tr key={a.id}><td>{new Date(a.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</td><td>{a.action} · {a.table_name.replace('_', ' ')}</td>
               <td>{a.record_key ? a.record_key.split(/[/<]/).map((k) => family.byId.get(k) ? fullName(family.byId.get(k)) : k).join(' · ') : ''}</td></tr>
           ))}{!audit.length && <tr><td colSpan={3} className="emptyhint">No changes yet.</td></tr>}</tbody></table>
+          </details>
+        </section>
       )}
+
+
       {share && (
         <Sheet title={`Invite ${share.person ? name(share.person) : share.email}`} sub={`Signs in with ${share.email}.`} onClose={() => setShare(null)}
           footer={<button className="btn primary" onClick={() => setShare(null)}>Done</button>}>

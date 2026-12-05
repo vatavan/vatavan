@@ -21,10 +21,10 @@ describe('breadcrumbs', () => {
     expect(labels('#/calendar/2026-11-15')).toEqual(['Home', 'Calendar', 'November 2026', '15 Nov']);
     expect(at('#/calendar/2026-11-15')[2].href).toBe('#/calendar/2026-11');
     expect(labels('#/help/invite')).toEqual(['Home', 'Help & FAQ', 'Inviting relatives']);
-    expect(labels('#/admin/members')).toEqual(['Home', 'Admin', 'Members & roles']);
+    expect(labels('#/admin/members')).toEqual(['Home', 'Admin', 'Members']);
   });
   it('stewards see their own page name, and unknown ids get a plain fallback', () => {
-    expect(labels('#/admin/requests', { ...ctx, isAdmin: false })).toEqual(['Home', 'Requests to join']);
+    expect(labels('#/admin/requests', { ...ctx, isAdmin: false })).toEqual(['Home', 'Steward', 'To do']);
     expect(labels('#/p/NOPE')).toEqual(['Home', 'Family tree', 'Person']);
     expect(labels('#/chat/NOPE')).toEqual(['Home', 'Letters', 'Letter']);
   });

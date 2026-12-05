@@ -15,6 +15,7 @@ export const RELEASES: Release[] = [
       { icon: '👤', text: 'Tap your picture at the top right to see which family’s website you’re in, switch to another family, or sign out.' },
       { icon: '📌', text: 'On a laptop the menu now stays as a slim row of icons when it’s closed.' },
       { icon: '🪙', text: 'Admins: Admin → Plan shows your plan, what it includes and how much photo space is used.', link: '#/admin/plan' },
+      { icon: '🗂️', text: 'Admins: the Admin page now has five tabs: To do, Invite, Members, Notices and Plan.', link: '#/admin' },
     ],
   },
   {
