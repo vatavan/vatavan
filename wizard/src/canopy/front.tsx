@@ -68,7 +68,7 @@ function SeeInside() {
         </div>
         <figure className="ovs-inside-video" data-rv>
           <video src="/brand/inside/film.mp4" poster="/brand/inside/film-poster.webp" controls muted playsInline preload="none" width={1280} height={720} aria-label="A 90-second film about Vatavan, using a made-up demo family" />
-          <figcaption>A 90-second film: the family tree, how two people are related, 27 traditions and their languages, festivals for every faith, privacy, notes and memories, events, elders and printing.</figcaption>
+          <figcaption>A 90-second film: the family tree, how two people are related, 28 traditions and their languages, festivals for every faith, privacy, notes and memories, events, elders and printing.</figcaption>
         </figure>
         <div className="ovs-inside-grid">
           {INSIDE.map(([id, title, text]) => (

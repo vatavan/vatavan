@@ -43,6 +43,20 @@ describe('roles', () => {
   });
 });
 
+describe('Tamil, two registers', () => {
+  it('most Tamil homes: Kanavar, Athaan, Mama for Athai\'s husband', () => {
+    expect(w('tamil', 'Athimber')).toBe('Mama');
+    expect(w('tamil', 'AkkaHub')).toBe('Athaan');
+    expect(w('tamil', 'Arjun', 'Kavya')).toBe('Kanavar');
+    expect(w('tamil', 'Athai')).toBe('Athai');
+  });
+  it('Iyer and Iyengar homes keep Athimber and Aathukaarar', () => {
+    expect(w('tamil_iyer', 'Athimber')).toBe('Athimber');
+    expect(w('tamil_iyer', 'AkkaHub')).toBe('Athimber');
+    expect(w('tamil_iyer', 'Arjun', 'Kavya')).toBe('Aathukaarar');
+  });
+});
+
 describe('Hindi', () => {
   it('tells Tauji from Chacha, and Bua, Mama, Mausi apart', () => {
     expect(w('hindi', 'Chithappa')).toBe('Chacha');

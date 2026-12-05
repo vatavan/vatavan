@@ -493,7 +493,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   // the API is on the site's own address (/api), so 'self' covers it
   'Content-Security-Policy': "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; media-src 'self' blob:; img-src 'self' data: blob: https://*.googleusercontent.com https://i.ytimg.com; connect-src 'self' https://accounts.google.com/gsi/; font-src 'self'; frame-src https://accounts.google.com/gsi/ https://www.youtube-nocookie.com; frame-ancestors 'none'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests",
 };
-const SOUTH = ['kannada', 'malayalam', 'tamil', 'telugu'];   // keep in step with web/vite.config.ts and lib/motif.ts
+const SOUTH = ['kannada', 'malayalam', 'tamil', 'tamil_iyer', 'telugu'];   // keep in step with web/vite.config.ts and lib/motif.ts
 const BANYAN_ICONS: Record<string, string> = Object.fromEntries(['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'].map((f) => [`/${f}`, `/icons/banyan/${f}`])
   .concat([['/icons/favicon-32.png', '/icons/banyan/favicon-32.png'], ['/icons/favicon-64.png', '/icons/banyan/favicon-64.png'], ['/icons/icon-192.png', '/icons/banyan/icon-192.png']]));
 const FILLED = /\.(html|webmanifest|txt)$/;

@@ -45,6 +45,7 @@ export type Border = string;
 /** Each tradition's borders, in order of preference. A tradition with none (English) shows no border. */
 export const COMMUNITY_TEXTILES: Record<string, string[]> = {
   tamil: ['veshti-red', 'veshti-blue', 'saree-green', 'saree-red'],
+  tamil_iyer: ['veshti-red', 'veshti-blue', 'saree-green', 'saree-red'],
   malayalam: ['veshti-red', 'veshti-blue', 'saree-green', 'saree-red', 'kasavu'],
   telugu: ['veshti-red', 'veshti-blue', 'pochampally'],
   kannada: ['mysore-peta', 'ilkal'],

@@ -12,7 +12,7 @@ import { MENUS } from './menus';
  */
 export type CommunityId =
   | 'hindi' | 'punjabi' | 'bengali' | 'marathi' | 'gujarati' | 'urdu'
-  | 'tamil' | 'telugu' | 'kannada' | 'malayalam'
+  | 'tamil' | 'tamil_iyer' | 'telugu' | 'kannada' | 'malayalam'
   | 'odia' | 'assamese' | 'konkani' | 'sindhi' | 'kashmiri' | 'parsi' | 'goan_catholic' | 'syrian_christian'
   | 'nepali' | 'manipuri' | 'khasi' | 'mizo' | 'tulu' | 'kodava' | 'anglo_indian' | 'bohra' | 'khoja'
   | 'english';
@@ -247,11 +247,14 @@ const MALAYALAM: KinTable = {
 
 // ---------------------------------------------------------------------------------------------- Tamil
 /**
- * Tamil, as Iyer families and most Tamil homes say it (the original pack: lib/tamil.test.ts).
- * Tamil kinship turns on older/younger and on cross vs parallel links, like the other South Indian packs,
- * but has a few words of its own, so it keeps its own function.
+ * Tamil (lib/tamil.test.ts). Tamil kinship turns on older/younger and on cross vs parallel links, like the other
+ * South Indian packs, but has a few words of its own, so it keeps its own function. Two registers (Dec 2026):
+ * most Tamil homes ('tamil': Kanavar, Anni, Athaan, Mama for Athai's husband) and Iyer and Iyengar homes
+ * ('tamil_iyer': Aathukaarar, Manni, Athimber).
  */
-function tamil(r: Role): Term | null {
+const tamil = (r: Role) => tamilTerm(r, false);
+const tamilIyer = (r: Role) => tamilTerm(r, true);
+function tamilTerm(r: Role, iyer: boolean): Term | null {
   const m = r.sex === 'm', f = r.sex === 'f', known = m || f;
   const by = (a: string, b: string) => T(m ? a : f ? b : null);
   const sib = (older: boolean | null) =>
@@ -280,7 +283,7 @@ function tamil(r: Role): Term | null {
     case 'child': return by('Magan|மகன்', 'Magal|மகள்');
     case 'grandchild': return by('Peran|பேரன்', 'Pethi|பேத்தி');
     case 'ggchild': return by('Kollu peran|கொள்ளுப் பேரன்', 'Kollu pethi|கொள்ளுப் பேத்தி');
-    case 'spouse': return by('Aathukaarar|ஆத்துக்காரர்', 'Aathukaari|ஆத்துக்காரி');
+    case 'spouse': return iyer ? by('Aathukaarar|ஆத்துக்காரர்', 'Aathukaari|ஆத்துக்காரி') : by('Kanavar|கணவர்', 'Manaivi|மனைவி');
     case 'spouse_parent': return by('Maamanar|மாமனார்', 'Maamiyar|மாமியார்');
     case 'spouse_grandparent': return by('Thatha|தாத்தா', 'Paati|பாட்டி');
     case 'child_spouse': return by('Maapillai|மாப்பிள்ளை', 'Marumagal|மருமகள்');
@@ -289,7 +292,7 @@ function tamil(r: Role): Term | null {
     case 'parent_sibling': return W(uncle(r.side, r.sex, r.older));
     case 'parent_sibling_spouse': {
       const u = uncle(r.side, r.via || '', r.older);
-      return W(({ Periyappa: 'Periyamma', Chithappa: 'Chithi', Athai: 'Athimber', Mama: 'Mami', Periyamma: 'Periyappa', Chithi: 'Chithappa' } as Record<string, string>)[u || ''] || null);
+      return W(({ Periyappa: 'Periyamma', Chithappa: 'Chithi', Athai: iyer ? 'Athimber' : 'Mama', Mama: 'Mami', Periyamma: 'Periyappa', Chithi: 'Chithappa' } as Record<string, string>)[u || ''] || null);
     }
     case 'sibling_child':
       if (!r.ego || !r.via) return null;
@@ -298,7 +301,7 @@ function tamil(r: Role): Term | null {
       if (!r.side || !r.via) return null;
       if ((r.side === 'P' ? 'm' : 'f') === r.via) return sib(r.older); // parallel cousins are brothers and sisters
       const who = r.via === 'm' ? 'Mama' : 'Athai';
-      return by(`${who} paiyan`, `${who} ponnu`);
+      return by(`${who} paiyan|${SCRIPT[who]} பையன்`, `${who} ponnu|${SCRIPT[who]} பொண்ணு`);
     }
     case 'grandparent_sibling':
       if (f) return T('Paati|பாட்டி');
@@ -309,8 +312,11 @@ function tamil(r: Role): Term | null {
       if (r.ego === 'm') { if (m) return T('Machinan|மச்சினன்'); if (f) return r.older === false ? T('Machini|மச்சினி') : null; }
       return null;
     case 'sibling_spouse':
-      if (r.via === 'm' && f && r.older) return T('Manni|மன்னி');
-      if (r.via === 'f' && m && r.older) return T('Athimber|அத்திம்பேர்');
+      if (r.via === 'm' && f && r.older) return T(iyer ? 'Manni|மன்னி' : 'Anni|அண்ணி');
+      if (r.via === 'f' && m && r.older) return T(iyer ? 'Athimber|அத்திம்பேர்' : 'Athaan|அத்தான்');
+      if (iyer) return null;
+      if (r.via === 'm' && f && r.older === false) return T('Thambi manaivi|தம்பி மனைவி');
+      if (r.via === 'f' && m && r.older === false) return T('Thangai kanavar|தங்கை கணவர்');
       return null;
     case 'spouse_sibling_spouse':
       if (r.ego === 'm' && r.via === 'f' && m) return T('Sagalai|சகலை');
@@ -448,6 +454,7 @@ export const PACKS: Record<CommunityId, Pack> = {
   gujarati: { id: 'gujarati', name: 'Gujarati', native: 'ગુજરાતી', lang: 'gu', hello: 'Kem cho', term: (r) => fromTable(GUJARATI, r), menus: MENUS.gu, labels: G('Gotra', 'Kuldevi'), date: 'amanta', festivals: ['national', 'gujarat', 'hindu', 'north', 'jain'], starBirthday: false, art: 'plain' },
   urdu: { id: 'urdu', name: 'Urdu', native: 'اردو', lang: 'ur', hello: 'Assalamu alaikum', term: (r) => fromTable(URDU, r), menus: MENUS.ur, labels: G('Family line (silsila)', 'Ancestral place'), date: 'hijri', festivals: ['national', 'muslim'], starBirthday: false, art: 'plain', rtl: true },
   tamil: { id: 'tamil', name: 'Tamil', native: 'தமிழ்', lang: 'ta', hello: 'Vanakkam', term: tamil, menus: MENUS.ta, labels: G('Gothram', 'Kuladeivam'), date: 'tamil', festivals: ['national', 'tamil', 'hindu'], starBirthday: true, art: 'south' },
+  tamil_iyer: { id: 'tamil_iyer', name: 'Tamil (Iyer, Iyengar)', native: 'தமிழ்', lang: 'ta', hello: 'Namaskaram', term: tamilIyer, menus: MENUS.ta, labels: G('Gothram', 'Kuladeivam'), date: 'tamil', festivals: ['national', 'tamil', 'hindu'], starBirthday: true, art: 'south' },
   telugu: {
     id: 'telugu', name: 'Telugu', native: 'తెలుగు', lang: 'te', hello: 'Namaskaram',
     term: dravidian(TELUGU, (s, o) => (s === 'm' ? (o === false ? 'Maridi|మరిది' : 'Bava|బావ') : s === 'f' ? (o === false ? 'Maradalu|మరదలు' : 'Vadina|వదిన') : undefined), ['Menalludu|మేనల్లుడు', 'Menakodalu|మేనకోడలు']),
@@ -483,5 +490,5 @@ export const PACKS: Record<CommunityId, Pack> = {
   english: { id: 'english', name: 'English only', native: 'English', lang: 'en', hello: 'Hello', term: () => null, menus: {}, labels: G('Gotra / Gothram', 'Family deity'), date: 'none', festivals: ['national'], starBirthday: false, art: 'plain' },
 };
 
-export const PACK_LIST: Pack[] = ['hindi', 'punjabi', 'bengali', 'marathi', 'gujarati', 'urdu', 'tamil', 'telugu', 'kannada', 'malayalam', 'odia', 'assamese', 'konkani', 'sindhi', 'kashmiri', 'parsi', 'goan_catholic', 'syrian_christian', 'nepali', 'manipuri', 'khasi', 'mizo', 'tulu', 'kodava', 'anglo_indian', 'bohra', 'khoja', 'english'].map((k) => PACKS[k as CommunityId]);
+export const PACK_LIST: Pack[] = ['hindi', 'punjabi', 'bengali', 'marathi', 'gujarati', 'urdu', 'tamil', 'tamil_iyer', 'telugu', 'kannada', 'malayalam', 'odia', 'assamese', 'konkani', 'sindhi', 'kashmiri', 'parsi', 'goan_catholic', 'syrian_christian', 'nepali', 'manipuri', 'khasi', 'mizo', 'tulu', 'kodava', 'anglo_indian', 'bohra', 'khoja', 'english'].map((k) => PACKS[k as CommunityId]);
 export const isCommunity = (s: unknown): s is CommunityId => typeof s === 'string' && s in PACKS;

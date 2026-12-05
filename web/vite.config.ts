@@ -41,7 +41,7 @@ const TEMPLATED = ['privacy.html', 'terms.html', 'manifest.webmanifest', '_heade
 
 // The app icon: South Indian traditions keep the gopuram; every other family gets the banyan (icons/banyan/,
 // drawn by npm run icon-art). Keep this list in step with lib/motif.ts (iconArt.test.tsx checks it).
-const SOUTH = ['kannada', 'malayalam', 'tamil', 'telugu'];
+const SOUTH = ['kannada', 'malayalam', 'tamil', 'tamil_iyer', 'telugu'];
 const BANYAN: [string, string][] = [['icon-192.png', 'icon-192.png'], ['icon-512.png', 'icon-512.png'], ['icon-maskable-512.png', 'icon-maskable-512.png'],
   ['apple-touch-icon.png', 'apple-touch-icon.png'], ['favicon-32.png', 'icons/favicon-32.png'], ['favicon-64.png', 'icons/favicon-64.png'], ['icon-192.png', 'icons/icon-192.png']];
 // shared build: the Worker picks gopuram or banyan per family (reminders/src/index.ts)

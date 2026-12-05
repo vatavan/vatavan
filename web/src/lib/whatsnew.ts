@@ -10,6 +10,14 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-05',
+    title: 'Better Tamil and Hindi.',
+    notes: [
+      { icon: '🗣️', text: 'Tamil now has two choices in Theme → Traditions: Tamil, with the words most Tamil homes use (Kanavar, Anni, Athaan), and Tamil (Iyer, Iyengar), with Aathukaarar, Manni and Athimber.' },
+      { icon: '✍️', text: 'A few Tamil and Hindi menu and page words now read more naturally.' },
+    ],
+  },
+  {
+    date: '2026-12-05',
     title: 'Every faith’s festivals, and craft colours.',
     notes: [
       { icon: '🪔', text: 'Choose which festivals you keep under Theme → Traditions → Which festivals you keep. Tick as many faiths and regions as your household celebrates.' },
