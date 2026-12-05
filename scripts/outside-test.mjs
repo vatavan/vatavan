@@ -235,6 +235,25 @@ if (process.env.SUPABASE_ACCESS_TOKEN && ref) {
       ok('family A cannot put a photo into B', put.status >= 400, String(put.status));
       const ins = await as('probe-b', '/rest/v1/persons', { method: 'POST', headers: J({ prefer: 'return=minimal' }), body: JSON.stringify({ given_name: 'Intruder', surname: 'X' }) });
       ok('family A cannot add a person to B', ins.status >= 400, String(ins.status));
+      // load (by hand only, LOAD=1): one busy member is slowed, another family keeps answering
+      if (process.env.LOAD === '1') {
+        const tb = await session('b');
+        const t0 = Date.now(); const codes = {}; const ms = [];
+        for (let round = 0; round < 8; round++) {
+          await Promise.all(Array.from({ length: 50 }, async () => {
+            const s0 = Date.now(); const r = await as('probe-a', '/rest/v1/persons?select=id&limit=1');
+            ms.push(Date.now() - s0); codes[r.status] = (codes[r.status] || 0) + 1;
+          }));
+        }
+        ms.sort((x, y) => x - y);
+        console.log(`load: 400 requests in ${Date.now() - t0} ms · ${JSON.stringify(codes)} · median ${ms[200]} ms · slowest ${ms[399]} ms`);
+        ok('load: a member past 300 a minute is slowed down', (codes[429] || 0) > 0, `${codes[429] || 0} stopped`);
+        ok('load: the site never failed under load', !Object.keys(codes).some((c) => +c >= 500), JSON.stringify(codes));
+        if (tb) {
+          const other = await hit('https://probe-b.vatavan.com/api/rest/v1/persons?select=id&limit=1', { headers: { apikey: KEY, authorization: 'Bearer ' + tb } });
+          ok('load: another family still answers at once', other.status === 200, String(other.status));
+        } else warn('load: other-family check skipped', 'could not sign in as family B');
+      }
     }
   }
 } else warn('two-family checks skipped', 'needs SUPABASE_ACCESS_TOKEN and the shared database');

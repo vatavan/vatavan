@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       slug: { description: 'Family site to test (its <slug>.vatavan.com)', default: 'sathyamangalam' }
+      load: { description: 'Also run the short load test (400 requests to the made-up family A)', type: boolean, default: false }
   schedule:
     - cron: '17 21 * * 0'   # Mondays 02:47 IST
 permissions:
@@ -19,4 +20,5 @@ jobs:
       - name: Probe from outside
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          LOAD: ${{ inputs.load && '1' || '' }}
         run: node scripts/outside-test.mjs "${{ inputs.slug || 'sathyamangalam' }}"
