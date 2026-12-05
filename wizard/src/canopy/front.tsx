@@ -48,6 +48,41 @@ function plans(member: boolean): OvsPlan[] {
 }
 
 /** every tradition, with its woven border: Vatavan's own section between the features and the steps */
+const INSIDE: [string, string, string][] = [
+  ['tree', 'The family tree', 'Every branch, with you highlighted. A dot shows who has joined.'],
+  ['related', 'How are we related?', 'Pick any two people. See the line that joins them and the word your family uses.'],
+  ['cal', 'The family calendar', 'Birthdays, remembrance days and the festivals your family keeps.'],
+  ['profile', 'Every relative’s page', 'Each person decides who sees each detail.'],
+];
+
+function SeeInside() {
+  return (
+    <section className="ovs-sec ovs-inside" data-sec="inside" aria-labelledby="ovs-inside-h">
+      <div className="ovs-wrap">
+        <div className="ovs-head">
+          <div>
+            <Kicker n="03" text="See inside" />
+            <span id="ovs-inside-h"><Split text="A made-up family’s website, as relatives see it." className="ovs-h2" /></span>
+          </div>
+          <p className="ovs-lede" data-rv>This is our demo family, the Iyers. Everyone in it is invented. Your family’s website looks like this, with your people, your traditions and your colours.</p>
+        </div>
+        <figure className="ovs-inside-video" data-rv>
+          <video src="/brand/inside/tour.mp4" poster="/brand/inside/poster.webp" controls muted playsInline preload="none" width={1280} height={800} aria-label="A 24-second tour of the demo family’s website" />
+          <figcaption>A 24-second tour: home, the tree, a relative’s page, how two people are related, the calendar.</figcaption>
+        </figure>
+        <div className="ovs-inside-grid">
+          {INSIDE.map(([id, title, text]) => (
+            <figure key={id} data-rv>
+              <img src={`/brand/inside/${id}.webp`} alt={`${title}: ${text}`} loading="lazy" width={1600} height={1000} />
+              <figcaption><b>{title}</b> {text}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Traditions({ list, borders }: { list: Opts['traditions']; borders: Opts['borders'] }) {
   const shown = list.filter((t) => t[0] !== 'english');
   return (
@@ -55,7 +90,7 @@ function Traditions({ list, borders }: { list: Opts['traditions']; borders: Opts
       <div className="ovs-wrap">
         <div className="ovs-head">
           <div>
-            <Kicker n="03" text="For every Indian family" />
+            <Kicker n="04" text="For every Indian family" />
             <span id="ovs-trad-h"><Split text="Your family’s words, festivals and colours." className="ovs-h2" /></span>
           </div>
           <p className="ovs-lede" data-rv>{shown.length} traditions to choose from, and every relative can pick their own. Each comes with its family words, festivals and a woven border from its own dress.</p>
@@ -77,7 +112,8 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
   const count = traditions.filter((t) => t[0] !== 'english').length;
   return (
     <Overstory
-      extra={<Traditions list={traditions} borders={borders} />}
+      extra={<><SeeInside /><Traditions list={traditions} borders={borders} /></>}
+      extraCount={2}
       brand="Vatavan"
       logoSrc="/brand/logo.webp"
       season="banyan"
@@ -87,8 +123,8 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
       bookLabel={cta}
       onBook={(from) => { const m = /^plan:(.+)$/.exec(from); const z = m && ORDER.find((k) => PLANS[k as keyof typeof PLANS].name === m[1]); if (z && member) choose(z); else { if (z) { try { localStorage.setItem('vatavan.plan_choice', z); } catch { /* private mode */ } } start(); } }}
       status="Free to start · nothing to install"
-      links={[{ label: 'What you get', href: '#services' }, { label: 'How it works', href: '#process' }, { label: 'Pricing', href: '#pricing' }, { label: 'Questions', href: '#faq' }]}
-      hero={{ lead: 'One banyan for', words: ['every generation.', 'every tradition.', 'every language.', 'every cousin.'], tail: '', cue: 'Scroll to rise above the banyan', logo: '/brand/logo.webp',
+      links={[{ label: 'See inside', href: '#inside' }, { label: 'What you get', href: '#services' }, { label: 'How it works', href: '#process' }, { label: 'Pricing', href: '#pricing' }, { label: 'Questions', href: '#faq' }]}
+      hero={{ lead: 'One banyan for', words: ['every generation.', 'every tradition.', 'every language.', 'every cousin.'], tail: '', cue: 'Scroll to rise above the banyan', logo: '/brand/logo.webp', promise: 'A private website for your family’s tree, stories and festivals. Free to start, ready in a minute.',
         meaning: <><b>Vatavan</b> = <span lang="hi">वट</span> (<i>vaṭa</i>), banyan + <span lang="hi">वन</span> (<i>van</i>), forest</> }}
       logos={[]}
       manifesto={{ kicker: 'Why Vatavan', text: 'Vatavan is वट (vaṭa), the banyan, and वन (van), a forest: a forest of banyans. Every family is a banyan: roots in one village, branches across cities and countries. Vatavan gives yours one private place for the tree, the stories and the festivals, in the words your elders use, seen only by your family.' }}
