@@ -5,6 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { emailHtml, emailText, type Email } from './email.ts';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
+import { receiptEmail, receiptSubject } from './receipt.ts';
 import { PLANS, STORAGE_PACK, discounted, quotaGb, planFrom, recurringInfo, voucherCode, voucherShape, supportPaise, modeOf, checkoutSignatureOk, orderSignatureOk, webhookSignatureOk, statusFromEvent, type Plan } from './billing.ts';
 
 // localhost only when the function is run for development (DEV_ORIGINS=1), never in production
@@ -154,6 +155,30 @@ async function adminOf(slug: string) {
   const { data: su } = await db.from('signups').select('name').eq('id', f.signup_id).maybeSingle();
   return { ...f, first: String(su?.name || '').trim().split(/\s+/)[0] || 'there' };
 }
+// ---- receipts (project 0029): one numbered receipt per Razorpay payment, emailed to the family's admin ----------------
+type RzpPayment = { id?: string; amount?: number; method?: string; order_id?: string; email?: string };
+async function issueReceipt(familyId: string | null, kind: 'family' | 'storage' | 'lifetime' | 'support', description: string, pay: RzpPayment,
+  extra: { voucher?: string | null; subscriptionId?: string | null; periodEnd?: string | null } = {}) {
+  if (!familyId || !pay.id || !(Number(pay.amount) > 0)) return;
+  try {
+    const { data: f } = await db.from('families').select('slug, family_name, admin_email, signup_id').eq('id', familyId).maybeSingle();
+    if (!f) return;
+    const { data: su } = await db.from('signups').select('name, email').eq('id', f.signup_id).maybeSingle();
+    const name = String(su?.name || '').trim() || 'there', email = String(f.admin_email || su?.email || pay.email || '').trim();
+    const { data: row, error } = await db.from('receipts').insert({ family_id: familyId, kind, description, amount: Number(pay.amount), voucher: extra.voucher || null,
+      provider_payment_id: pay.id, provider_order_id: pay.order_id || null, provider_subscription_id: extra.subscriptionId || null, method: pay.method || null,
+      period_end: extra.periodEnd || null, billed_to_name: name, billed_to_email: email || null }).select('id, number, paid_at').maybeSingle();
+    if (error?.code === '23505' || !row) return;            // this payment already has its receipt
+    if (!email) return;
+    const data = { number: row.number, kind, description, amount: Number(pay.amount), voucher: extra.voucher, paymentId: pay.id, orderId: pay.order_id,
+      subscriptionId: extra.subscriptionId, method: pay.method, paidAt: row.paid_at, periodEnd: extra.periodEnd, familyName: f.family_name || f.slug,
+      site: `${f.slug}.vatavan.com`, name, email };
+    await mail(email, receiptSubject(data), receiptEmail(data), { tags: [{ name: 'category', value: 'receipt' }] });
+    await db.from('receipts').update({ emailed_at: new Date().toISOString() }).eq('id', row.id);
+  } catch (e) { console.error('receipt', String(e)); }
+}
+const rupeesOf = (paise: number) => '₹' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
 const EXPORTS = 'closing-exports';
 const b64 = (u: Uint8Array) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 const exportPath = (slug: string, id: string, p: string) => `${slug}/${id}/${p}`;
@@ -242,6 +267,11 @@ Deno.serve(async (req) => {
       if (seen?.code === '23505') return reply({ ok: true, duplicate: true });
       const { data: p } = await db.from('payments').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('provider_order_id', order.id).eq('status', 'created').select('family_id, kind');
       if (p?.[0]?.family_id && p[0].kind === 'lifetime') { await endFamilySub(p[0].family_id); await syncPlan(p[0].family_id); }
+      // the receipt: Checkout's own confirm may have marked it paid first, so look the payment up either way
+      const pay = ((ev.payload as { payment?: { entity?: RzpPayment } } | undefined)?.payment?.entity || {}) as RzpPayment;
+      const { data: po } = await db.from('payments').select('family_id, kind, voucher, amount').eq('provider_order_id', order.id).maybeSingle();
+      if (po?.family_id) await issueReceipt(po.family_id, po.kind as 'lifetime' | 'support', po.kind === 'lifetime' ? 'Lifetime plan (10 GB), paid once' : `A gift to Vatavan, ${rupeesOf(Number(pay.amount || po.amount))}`,
+        { ...pay, order_id: pay.order_id || order.id, amount: pay.amount || po.amount }, { voucher: po.voucher });
       return reply({ ok: true });
     }
     const ent = (ev.payload?.subscription?.entity || {}) as { id?: string; status?: string; current_end?: number };
@@ -253,8 +283,15 @@ Deno.serve(async (req) => {
       const patch: Record<string, unknown> = { status: change.status, updated_at: new Date().toISOString() };
       if (change.current_period_end !== undefined && change.current_period_end !== null) patch.current_period_end = change.current_period_end;
       // a cancellation asked for at the end of the paid period stays "cancelling" until Razorpay says it has ended
-      const { data: row } = await db.from('subscriptions').update(patch).eq('provider_subscription_id', ent.id).select('family_id');
+      const { data: row } = await db.from('subscriptions').update(patch).eq('provider_subscription_id', ent.id).select('family_id, plan, voucher, quantity');
       if (row?.[0]?.family_id) await syncPlan(row[0].family_id);
+      // every successful charge (the first year and each renewal) gets its own receipt
+      const pay = ((ev.payload as { payment?: { entity?: RzpPayment } } | undefined)?.payment?.entity || {}) as RzpPayment;
+      if (ev.event === 'subscription.charged' && row?.[0]?.family_id && pay.id) {
+        const r0 = row[0], fam = r0.plan === 'family_yearly';
+        await issueReceipt(r0.family_id, fam ? 'family' : 'storage', fam ? 'Family plan (10 GB), one year' : `Extra storage, ${(Number(r0.quantity) || 1) * STORAGE_PACK.gb} GB, one year`, pay,
+          { voucher: fam ? r0.voucher : null, subscriptionId: ent.id, periodEnd: change.current_period_end ? String(change.current_period_end) : null });
+      }
     }
     return reply({ ok: true });
   }
@@ -589,6 +626,14 @@ Deno.serve(async (req) => {
       if (!(await checkoutSignatureOk(payId, subId, sig, RZP.secret))) return reply({ error: sorry }, 400);
       const { data } = await db.from('subscriptions').update({ status: 'active', updated_at: new Date().toISOString() }).eq('provider_subscription_id', subId).eq('family_id', fam.id).in('status', ['created', 'past_due']).select('id');
       return reply({ ok: !!data?.length, plan: await syncPlan(fam.id) });
+    }
+
+    if (path === '/billing/receipts') {
+      // this family's receipts, newest first: number, date, item and amount (the email has the rest)
+      const fam = await familyOf(b.token, b.slug);
+      if (!fam) return reply({ receipts: [] });
+      const { data } = await db.from('receipts').select('number, paid_at, description, amount, emailed_at').eq('family_id', fam.id).order('paid_at', { ascending: false }).limit(50);
+      return reply({ receipts: data || [] });
     }
 
     if (path === '/billing/cancel') {
