@@ -22,7 +22,7 @@ export function aboutPage(go) {
       'Your family tree across generations, with each person’s details, dates and places.',
       'A family calendar of birthdays, anniversaries, remembrance days and the festivals your family keeps, with reminders by email.',
       'A private archive for your family’s photographs and history, seen only by the relatives you invite.',
-      'Menus and family words in Indian languages, for 28 traditions.')),
+      'Family words in Indian languages, for 28 traditions, and pages in Hindi and Tamil.')),
     card('How it works.', ul(
       'You sign up, choose your address and agree to our terms.',
       'We build and host your website. There is nothing to install and no technical setup.',
