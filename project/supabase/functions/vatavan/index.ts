@@ -78,8 +78,8 @@ async function sendCode(email: string, name: string, code: string) {
       'If you didn’t ask for it, you can ignore this email: nothing happens without the code.'], code, codeNote: 'Works for 15 minutes' }, {}, 10_000);
 }
 const DAILY_SITES = Number(Deno.env.get('DAILY_SITES') || 20);
-// new sites are paused while Vatavan moves every family into one shared database (Dec 2026); set SIGNUPS_PAUSED=off to reopen
-const SIGNUPS_PAUSED = (Deno.env.get('SIGNUPS_PAUSED') || 'on') !== 'off';
+// new sites open at once on the shared database (reopened 5 Dec 2026); set SIGNUPS_PAUSED=on to pause them again
+const SIGNUPS_PAUSED = Deno.env.get('SIGNUPS_PAUSED') === 'on';
 // the shared platform's database (docs/SHARED-DB.md): when set, new families are made there in seconds
 const SHARED = { url: Deno.env.get('SHARED_SUPABASE_URL') || '', key: Deno.env.get('SHARED_SERVICE_KEY') || '' };
 /** Start the build job now (GitHub workflow_dispatch), when a token for it is set; otherwise its 5-minute timer runs it. */
