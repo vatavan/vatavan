@@ -1,13 +1,17 @@
 /**
- * Support (0072): the helper. A round button at the bottom right of every page opens a small chat; Support (#/support)
- * shows the same chat full size with your issues. The helper answers from the site's Help & FAQ and the page you're on
+ * Support (0072): the helper. A round button at the bottom right of every page is the one place for help: ask the helper,
+ * browse every Help & FAQ answer, and follow up your issues. The helper answers from the site's Help & FAQ and the page you're on
  * (never anyone's details). When it can't sort something out it asks "Do you want to report an issue?", and a ticket goes
  * to the family's admins (or to Vatavan, for a fault in the website). Under-18s get the written help without AI.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import { friendly } from '../lib/api';
-import { helpFor } from '../lib/help';
+import { helpFor, searchHelp, SECTION_LABEL, type HelpSection } from '../lib/help';
+import { startTour } from './Tour';
+
+/** the family sites have a first-visit tour; offer it again from Help topics */
+const TOUR_BUTTON = true;
 import { inline } from '../lib/richtext';
 import { matchHelp, pageOf, pageTitle, plainAnswer, sectionFor, SOUNDS_BROKEN, suggestions } from '../lib/support';
 import type { SupportTicket } from '../lib/types';
@@ -32,7 +36,7 @@ export function AgentIcon({ size = 26 }: { size?: number }) {
 
 const KIND_LABEL = { family: 'A question for our family’s admins', site: 'Something on the website isn’t working' } as const;
 
-export function SupportChat({ route, embedded = false, onTickets }: { route: Route; embedded?: boolean; onTickets?: () => void }) {
+export function SupportChat({ route, embedded = false, onTickets, onTopic }: { route: Route; embedded?: boolean; onTickets?: () => void; onTopic?: (section: string) => void }) {
   const { api, snap, amMinor, toast } = useStore();
   const role = snap.me?.role;
   const section = sectionFor(route);
@@ -112,7 +116,7 @@ export function SupportChat({ route, embedded = false, onTickets }: { route: Rou
               <span className="agent-av"><AgentIcon size={18} /></span>
               <div className="agent-bubble">
                 <p className="agent-answer" translate="no">{inline(l.text)}</p>
-                {!!l.links?.length && <p className="agent-links">{l.links.map((x) => <a key={x.id} href={`#/help/${x.section}`}>{x.q}</a>)}</p>}
+                {!!l.links?.length && <p className="agent-links">{l.links.map((x) => <a key={x.id} href={`#/help/${x.section}`} onClick={(e) => { if (onTopic) { e.preventDefault(); onTopic(x.section); } }}>{x.q}</a>)}</p>}
                 {!l.rated && (l.report
                   ? <div className="agent-ask"><b>Do you want to report an issue?</b><span><button type="button" className="pill small" onClick={() => offerReport(i)}>Report an issue</button><button type="button" className="tlink small" onClick={() => helped(i)}>Not now</button></span></div>
                   : <div className="agent-ask"><span>Did that help?</span><span><button type="button" className="tlink small" onClick={() => helped(i)}>Yes</button><button type="button" className="tlink small" onClick={() => offerReport(i)}>No</button></span></div>)}
@@ -157,60 +161,129 @@ function ReportForm({ q, kind, onSend, onCancel }: { q: string; kind: 'family' |
   );
 }
 
-/** The round button and the pop-up chat. Hidden on Support itself and in Letters (its composer sits there). */
+export type SupportTab = 'ask' | 'topics' | 'issues';
+
+/**
+ * The round button and the helper: the one place for help (Dec 2026, no menu link). Three tabs: Ask (the chat), Help topics
+ * (every Help & FAQ answer, searchable) and Your issues. Old addresses (#/help[/<section>], #/support) open it on the right
+ * tab and put you back on the page you were on. The panel stays mounted after the first open, so the chat survives closing it.
+ */
 export function SupportButton() {
   const route = useRoute();
   const { snap } = useStore();
   const [open, setOpen] = useState(false);
+  const [used, setUsed] = useState(false);
+  const [tab, setTab] = useState<SupportTab>('ask');
+  const [section, setSection] = useState<string | undefined>();
+  const [tick, setTick] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => { setOpen(false); }, [route.page]);
+  const lastHash = useRef('#/');
+  const keepOpen = useRef(false);   // the next route change is our own return to the page you were on
+  const show = (t: SupportTab, s?: string) => { setTab(t); setSection(s); setOpen(true); setUsed(true); };
+  useEffect(() => {
+    if (route.page === 'help' || route.page === 'support') {
+      show(route.page === 'help' ? 'topics' : 'issues', route.page === 'help' ? route.section : undefined);
+      keepOpen.current = true;
+      location.replace(lastHash.current);   // stay on the page you were on
+      return;
+    }
+    lastHash.current = location.hash || '#/';
+    if (keepOpen.current) { keepOpen.current = false; return; }
+    setOpen(false);
+  }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     addEventListener('keydown', k);
-    panel.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+    if (tab === 'ask') panel.current?.querySelector<HTMLTextAreaElement>('.agent-input textarea')?.focus();
     return () => removeEventListener('keydown', k);
-  }, [open]);
-  if (!snap.me || route.page === 'support' || route.page === 'chat') return null;
+  }, [open, tab]);
+  if (!snap.me || route.page === 'chat') return null;
   return (
     <>
-      {open && (
-        <div className="agent-panel" role="dialog" aria-label="Support helper" ref={panel}>
+      {used && (
+        <div className="agent-panel" role="dialog" aria-label="Support" ref={panel} hidden={!open}>
           <div className="agent-head">
             <span className="agent-av big"><AgentIcon size={22} /></span>
-            <div><b>Support</b><span className="agent-small">Your website helper · answers right away</span></div>
-            <a className="tlink small" href="#/support">Open full size</a>
+            <div><b>Support</b><span className="agent-small">Ask, browse help, or follow up an issue</span></div>
             <button type="button" className="helpx" aria-label="Close the helper" onClick={() => setOpen(false)}>×</button>
           </div>
-          <SupportChat route={route} onTickets={() => { location.hash = '#/support'; }} />
-          <div className="agent-foot"><a href="#/help">Help & FAQ</a><a href="#/support">Your issues</a></div>
+          <div className="agent-tabs" role="tablist">
+            {([['ask', 'Ask'], ['topics', 'Help topics'], ['issues', 'Your issues']] as [SupportTab, string][]).map(([k, l]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setSection(undefined); }}>{l}</button>
+            ))}
+          </div>
+          <div className="agent-pane" hidden={tab !== 'ask'}>
+            <SupportChat route={route} onTickets={() => { setTick((t) => t + 1); setTab('issues'); }} onTopic={(s) => show('topics', s)} />
+          </div>
+          {tab === 'topics' && <HelpTopics section={section} onAsk={() => setTab('ask')} onClose={() => setOpen(false)} />}
+          {tab === 'issues' && <div className="agent-pane agent-scroll"><MyTickets tick={tick} /></div>}
         </div>
       )}
-      <button type="button" className={`agent-fab${open ? ' on' : ''}`} aria-expanded={open} aria-label={open ? 'Close the helper' : 'Support: ask the helper'} title="Support" onClick={() => setOpen(!open)}>
+      <button type="button" className={`agent-fab${open ? ' on' : ''}`} aria-expanded={open} aria-label={open ? 'Close Support' : 'Support: ask, help topics, your issues'} title="Support" onClick={() => (open ? setOpen(false) : show(tab))}>
         {open ? <span aria-hidden="true" className="agent-x">×</span> : <AgentIcon size={28} />}
       </button>
     </>
   );
 }
 
+const TOPIC_ORDER: HelpSection[] = ['support', 'start', 'profile', 'corrections', 'privacy', 'family', 'tree', 'related', 'calendar', 'talk', 'chat', 'photos', 'events', 'invite', 'signin', 'phone', 'stewards', 'admin'];
+
+/** Every Help & FAQ answer the member's role may see, searchable, grouped by part of the site (the old Help page). */
+function HelpTopics({ section, onAsk, onClose }: { section?: string; onAsk: () => void; onClose: () => void }) {
+  const { snap } = useStore();
+  const [q, setQ] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const all = useMemo(() => helpFor(snap.me?.role), [snap.me?.role]);
+  const found = searchHelp(all, q);
+  const groups = TOPIC_ORDER.map((s) => [s, found.filter((h) => h.section === s)] as const).filter(([, l]) => l.length);
+  useEffect(() => {
+    if (!section) return;
+    const el = box.current?.querySelector<HTMLElement>(`#topic-${section}`);
+    if (el && box.current) box.current.scrollTop = el.offsetTop - 8;
+  }, [section]);
+  return (
+    <div className="agent-pane agent-topics">
+      <input className="agent-search" type="search" placeholder="Search help, e.g. “change my name”" aria-label="Search help" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="agent-scroll" ref={box}>
+        {groups.map(([s, items]) => (
+          <section key={s} id={`topic-${s}`} className="agent-topic">
+            <h4>{SECTION_LABEL[s]}</h4>
+            {items.map((h) => (
+              <details key={h.id} open={!!q || openId === h.id || (section === s && items.length === 1)} onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) setOpenId(h.id); }}>
+                <summary>{h.q}</summary>
+                <p>{inline(h.a)}</p>
+              </details>
+            ))}
+          </section>
+        ))}
+        {!groups.length && <p className="emptyhint">No answers for “{q}”.</p>}
+        <p className="agent-small agent-topics-foot">Didn’t find it? <button type="button" className="tlink small" onClick={onAsk}>Ask the helper</button>{TOUR_BUTTON && <> · <button type="button" className="tlink small" onClick={() => { onClose(); startTour(); }}>Take the tour</button></>}</p>
+      </div>
+    </div>
+  );
+}
+
 const STATUS = { open: 'Waiting for an answer', answered: 'Answered', closed: 'Sorted' } as const;
 
-/** Your issues (Support page): what you reported and the admins' replies. */
+/** Your issues: what you reported and the admins' replies. */
 export function MyTickets({ tick }: { tick: number }) {
-  const { api, snap, family, toast } = useStore();
+  const { api, snap, family, toast, isAdmin } = useStore();
   const [list, setList] = useState<SupportTicket[] | null>(null);
   const load = () => api.listTickets().then((l) => setList(l.filter((t) => t.created_by === snap.me?.user_id))).catch(() => setList([]));
   useEffect(() => { load(); }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const admin = isAdmin ? <p className="agent-small"><a href="#/admin/support">Issues from the family</a> (Admin → Support)</p> : null;
   if (!list) return <p className="emptyhint">Loading…</p>;
-  if (!list.length) return <p className="emptyhint">Nothing reported yet. When the helper can’t sort something out, report it and the answer will show here.</p>;
+  if (!list.length) return <>{admin}<p className="emptyhint">Nothing reported yet. When the helper can’t sort something out, report it and the answer will show here.</p></>;
   return (
-    <ul className="tickets">{list.map((t) => (
+    <>{admin}<ul className="tickets">{list.map((t) => (
       <li key={t.id} className={`ticket ${t.status}`}>
         <div className="ticket-top"><span className={`tag ${t.status}`}>{STATUS[t.status]}</span>{t.kind === 'site' && <span className="tag site">Sent to Vatavan</span>}<span className="agent-small">{ago(t.created_at)}</span></div>
         <p className="ticket-q" translate="no">{t.question}</p>
         {t.reply && <div className="ticket-reply"><b>{fullName(family.byId.get(t.replied_by_person || '')) || 'Your admins'}</b> <span className="agent-small">{t.replied_at ? ago(t.replied_at) : ''}</span><p translate="no">{t.reply}</p></div>}
         {t.status !== 'closed' && <button type="button" className="tlink small" onClick={async () => { try { await api.closeTicket(t.id); load(); } catch (e) { toast(friendly(e)); } }}>It’s sorted, close it</button>}
       </li>
-    ))}</ul>
+    ))}</ul></>
   );
 }

@@ -14,7 +14,7 @@ export const RELEASES: Release[] = [
     notes: [
       { icon: '✨', text: 'A round button with a sparkle sits at the bottom right of every page. Tap it and ask anything about the website, in your own words: the helper answers straight away from the website’s help and the page you’re on.', link: '#/support' },
       { icon: '🙋', text: 'If it can’t sort something out, it asks “Do you want to report an issue?”. Your family’s admins get it and reply by email and on the Support page; a fault in the website itself goes to the Vatavan team too.' },
-      { icon: '📚', text: 'Help & FAQ now lives under Support in the menu, with your issues and the tour.' },
+      { icon: '📚', text: 'Help & FAQ has moved into the same button, under Help topics, with your issues and the tour. It’s no longer in the menu: the sparkle button is the one place for help.' },
       { icon: '🔒', text: 'The helper can’t see anyone’s details and nothing you ask it is saved.' },
     ],
   },
