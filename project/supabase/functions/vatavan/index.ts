@@ -71,6 +71,14 @@ async function passwordOk(password: string) {
   await db.from('admin_key').update({ hash: await hashPassword(password) }).eq('id', have.id);   // upgrade the old fingerprint
   return true;
 }
+// #admin, step two: after the password, a code to the owner's inbox; then a 12-hour session (fingerprint only)
+const ADMIN_EMAIL = () => Deno.env.get('ADMIN_EMAIL') || 'hello@vatavan.com';
+const SESSION_HOURS = 12;
+async function adminSession(token: string) {
+  if (!/^vs_[0-9a-f]{64}$/.test(token)) return false;
+  const { data } = await db.from('admin_sessions').select('expires_at').eq('token_hash', await sha256('vatavan-admin-session:' + token)).maybeSingle();
+  return !!data && Date.parse(data.expires_at) > Date.now();
+}
 // a 6-digit code by email proves the sign-up's address before we build anything in its name (Resend, mail.vatavan.com)
 async function sendCode(email: string, name: string, code: string) {
   await mail(email, `${code} is your Vatavan code`, { headline: 'Confirm your email.', preheader: `${code} is your code. It works for 15 minutes.`,
@@ -629,10 +637,51 @@ Deno.serve(async (req) => {
       return reply({ family: data || null, run_token: data?.slug ? await runToken(data.slug) : null });
     }
 
+    if (path === '/admin/login') {
+      // step one: the password; a 6-digit code goes to the owner's inbox (works 10 minutes, 5 tries)
+      if (limited('a' + ip, 5)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
+      const ok = await passwordOk(text(b.key, 200));
+      if (ok === null) return reply({ error: 'No admin password yet.', claim: true }, 401);
+      if (!ok) return reply({ error: 'That password is not right.' }, 401);
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+      const { data: k } = await db.from('admin_key').select('id').maybeSingle();
+      await db.from('admin_key').update({ code_hash: await sha256('vatavan-admin-code:' + code), code_at: new Date().toISOString(), code_tries: 0 }).eq('id', k!.id);
+      await mail(ADMIN_EMAIL(), `${code} is your Vatavan admin code`, { headline: 'Your admin code.', preheader: `${code} works for 10 minutes.`,
+        paras: ['Someone typed the admin password on vatavan.com. Type this code to finish signing in.', 'If it wasn’t you, the password is known to someone else: change it now (delete the admin_key row and set a new one).'],
+        code, codeNote: 'Works for 10 minutes' }, {}, 10_000);
+      return reply({ code_sent: true });
+    }
+    if (path === '/admin/verify') {
+      // step two: the code; then a 12-hour session and an alert email
+      if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
+      if (!(await passwordOk(text(b.key, 200)))) return reply({ error: 'That password is not right.' }, 401);
+      const { data: k } = await db.from('admin_key').select('id, code_hash, code_at, code_tries').maybeSingle();
+      const fresh = k?.code_at && Date.now() - Date.parse(k.code_at) < 10 * 60_000 && (k.code_tries || 0) < 5;
+      if (!k || !fresh) return reply({ error: 'That code has run out. Sign in again for a new one.' }, 401);
+      if (!(await same(await sha256('vatavan-admin-code:' + text(b.code, 10).replace(/\D/g, '')), k.code_hash || ''))) {
+        await db.from('admin_key').update({ code_tries: (k.code_tries || 0) + 1 }).eq('id', k.id);
+        return reply({ error: 'That code is not right.' }, 401);
+      }
+      await db.from('admin_key').update({ code_hash: null, code_at: null, code_tries: 0 }).eq('id', k.id);
+      const session = 'vs_' + hex(crypto.getRandomValues(new Uint8Array(32)));
+      await db.from('admin_sessions').delete().lt('expires_at', new Date().toISOString());
+      await db.from('admin_sessions').insert({ token_hash: await sha256('vatavan-admin-session:' + session), expires_at: new Date(Date.now() + SESSION_HOURS * 3600_000).toISOString() });
+      const where = [req.headers.get('x-vatavan-country'), (req.headers.get('user-agent') || '').slice(0, 80)].filter(Boolean).join(' · ');
+      await mail(ADMIN_EMAIL(), 'New sign-in to Vatavan admin', { headline: 'Someone signed in to Vatavan admin.', preheader: 'If it was you, there is nothing to do.',
+        paras: [`Time: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} (India time).`, where ? `Browser: ${escH(where)}` : 'Browser: not known.',
+          'If it wasn’t you: delete every row in admin_sessions and admin_key, then set a new password with a new setup code.'] }, {}, 10_000).catch(() => {});
+      return reply({ session, hours: SESSION_HOURS });
+    }
+    if (path === '/admin/logout') {
+      const t = text(b.key, 80);
+      if (/^vs_[0-9a-f]{64}$/.test(t)) await db.from('admin_sessions').delete().eq('token_hash', await sha256('vatavan-admin-session:' + t));
+      return reply({ ok: true });
+    }
+
     if (path === '/admin/requeue') {
       const key = text(b.key, 200);
       if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
-      if (!(await passwordOk(key))) return reply({ error: 'That password is not right.' }, 401);
+      if (!(await adminSession(key))) return reply({ error: 'Please sign in again.', signin: true }, 401);
       const { data } = await db.rpc('requeue_family', { p_slug: text(b.slug, 40) });
       if (data) await wakeBuilder();
       return reply({ ok: !!data });
@@ -777,7 +826,7 @@ Deno.serve(async (req) => {
       // the family's traditions, chosen by Vatavan when the sign-up didn't say; the site is rebuilt with them
       const key = text(b.key, 200), community = text(b.community, 30);
       if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
-      if (!(await passwordOk(key))) return reply({ error: 'That password is not right.' }, 401);
+      if (!(await adminSession(key))) return reply({ error: 'Please sign in again.', signin: true }, 401);
       if (!/^[a-z_]{2,30}$/.test(community)) return reply({ error: 'Choose a tradition.' }, 400);
       const slug = text(b.slug, 40);
       const { data, error } = await db.rpc('family_set_community', { p_slug: slug, p_community: community });
@@ -805,9 +854,10 @@ Deno.serve(async (req) => {
     if (path === '/admin/stats') {
       const key = text(b.key, 200);
       if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
-      const ok = await passwordOk(key);
-      if (ok === null) return reply({ error: 'No admin password yet.', claim: true }, 401);
-      if (!ok) return reply({ error: 'That password is not right.' }, 401);
+      if (!(await adminSession(key))) {
+        const { data: have } = await db.from('admin_key').select('id').maybeSingle();
+        return reply(have ? { error: 'Please sign in again.', signin: true } : { error: 'No admin password yet.', claim: true }, 401);
+      }
       const { data, error } = await db.rpc('stats');
       if (error) throw error;
       const { data: hosted } = await db.rpc('hosted_stats');

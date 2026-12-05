@@ -113,6 +113,9 @@ export async function forget() {
 
 export const admin = {
   claim: (key, code) => post('/admin/claim', { key, code }),
+  login: (key) => post('/admin/login', { key }),
+  verify: (key, code) => post('/admin/verify', { key, code }),
+  logout: (key) => post('/admin/logout', { key }).catch(() => {}),
   stats: (key) => post('/admin/stats', { key }, { timeout: 20000 }),
   requeue: (key, slug) => post('/admin/requeue', { key, slug }),
   community: (key, slug, community) => post('/admin/community', { key, slug, community }),

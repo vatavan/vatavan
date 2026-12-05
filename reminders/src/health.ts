@@ -45,6 +45,7 @@ export const FIX: Record<string, string> = {
   emails: 'Emails are waiting. Check resend.com → Emails/Logs. If the key was revoked, create a new one and paste it into Cloudflare → family-reminders → Settings → Variables → RESEND_API_KEY.',
   digest: `The 7 am reminder digest didn’t go out. Open https://${S.API_HOST}/ops/health?key=… for the error, and check resend.com logs.`,
   jobs: 'The 10-minute email job failed. The detail shows the error; Cloudflare → family-reminders → Logs has more.',
+  probing: 'Someone kept asking for another family’s data or for closed addresses. The family wall stopped every try, so nothing was seen. If it repeats: look up the login id in Supabase → Authentication → Users and suspend it, or block the country/IP in Cloudflare → Security → WAF. See the incident plan in docs/OPERATIONS.md.',
   reading: 'Someone read the site unusually fast and was slowed down. If it was not you testing, check who it was (Supabase → Authentication → Users, search the id), suspend them in Admin → Members & roles if needed, and see the breach plan in the handbook.',
   signin_ms: 'Continue with Microsoft is failing. In portal.azure.com → App registrations → your app → Certificates & secrets, create a new client secret, copy its Value (not the Secret ID) and paste it into Cloudflare → family-reminders → Settings → Variables and Secrets → MS_CLIENT_SECRET. Note the new expiry date in the handbook.',
   signin_yahoo: 'Continue with Yahoo is failing. In developer.yahoo.com → My Apps → your app, check the Client Secret and paste it into Cloudflare → family-reminders → Settings → Variables and Secrets → YAHOO_CLIENT_SECRET.',
@@ -132,6 +133,8 @@ export function jobChecks(q: Queues | null, now: Date): Check[] {
   } else out.push({ key: 'digest', name: 'Morning digest (7 am)', ok: true, detail: 'waiting for its first run', skipped: true });
   const rd = q.runs.reading;
   if (rd && now.getTime() - Date.parse(rd.last_run_at) < H) out.push({ key: 'reading', name: 'Unusual reading', ok: false, detail: rd.detail || 'someone made too many requests' });
+  const pr = q.runs.probing;
+  if (pr && now.getTime() - Date.parse(pr.last_run_at) < H) out.push({ key: 'probing', name: 'Someone probing', ok: false, detail: pr.detail || 'repeated tries at closed addresses' });
   const j = q.runs.emails;
   if (j) out.push({ key: 'jobs', name: '10-minute email job', ok: j.ok, detail: j.ok ? 'last run ok' : (j.detail || 'failed') });
   return out;

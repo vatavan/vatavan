@@ -22,14 +22,14 @@ export function adminPage() {
     if (!quiet) root.replaceChildren(skeleton());
     try {
       const s = await admin.stats(key); try { sessionStorage.setItem(KEY, key); } catch { /* fine */ }
-      const out = () => { stop(); try { sessionStorage.removeItem(KEY); } catch { /* fine */ } key = ''; login(); };
+      const out = () => { stop(); admin.logout(key); try { sessionStorage.removeItem(KEY); } catch { /* fine */ } key = ''; login(); };
       if (!root.isConnected && !firstPaint) { stop(); return; }
       root.classList.toggle('calm', !firstPaint);
       root.replaceChildren(dashboard(s, out, { key, refresh: () => show(true), tab, setTab: (t) => { tab = t; } }));
       firstPaint = false;
       if (!timer) timer = setInterval(() => { if (!root.isConnected) return stop(); if (document.visibilityState === 'visible') show(true); }, 60_000);
     }
-    catch (e) { stop(); login(e.data?.claim ? 'claim' : 'signin', e.data?.claim ? '' : e.message); }
+    catch (e) { stop(); try { sessionStorage.removeItem(KEY); } catch { /* fine */ } key = ''; login(e.data?.claim ? 'claim' : 'signin', e.data?.claim || e.data?.signin ? '' : e.message); }
   };
   const login = (mode = 'signin', error = '') => {
     const input = h('input', { type: 'password', autocomplete: mode === 'claim' ? 'new-password' : 'current-password', 'aria-label': 'Admin password' });
@@ -37,16 +37,33 @@ export function adminPage() {
     const err = h('p', { class: 'bad', role: 'alert' }, error);
     root.replaceChildren(h('div', { class: 'card narrow rise' },
       h('h2', {}, mode === 'claim' ? 'Choose the admin password.' : 'Admin numbers.'),
-      h('p', {}, mode === 'claim' ? 'This is the first time. Type the one-time setup code you were given, then choose a password of at least 12 characters and keep it safe: it is stored only as a fingerprint, so nobody can tell you what it was.' : 'Sign in with the admin password.'),
+      h('p', {}, mode === 'claim' ? 'This is the first time. Type the one-time setup code you were given, then choose a password of at least 12 characters and keep it safe: it is stored only as a fingerprint, so nobody can tell you what it was.' : 'Sign in with the admin password. A code then comes to the owner’s email.'),
       h('form', { onsubmit: async (e) => {
         e.preventDefault(); err.textContent = '';
         if (mode === 'claim') { try { await admin.claim(input.value, code.value.trim()); } catch (x) { err.textContent = x.message; return; } }
-        key = input.value; firstPaint = true; show();
+        try { await admin.login(input.value); } catch (x) { if (x.data?.claim) return login('claim'); err.textContent = x.message; return; }
+        askCode(input.value);
       } }, mode === 'claim' ? h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Setup code'), code) : null,
         h('label', { class: 'field' }, h('span', { class: 'lbl' }, mode === 'claim' ? 'New password' : 'Password'), input), err,
         h('div', { class: 'row' }, h('button', { class: 'btn', type: 'submit' }, mode === 'claim' ? 'Set it and open the numbers' : 'Open the numbers'),
           mode === 'signin' ? h('button', { class: 'link', type: 'button', onclick: () => login('claim') }, 'First time here?') : null))));
     setTimeout(() => (mode === 'claim' ? code : input).focus(), 0);
+  };
+  // step two: the 6-digit code emailed to the owner; the password is kept only in this function, never stored
+  const askCode = (password, error = '') => {
+    const code = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', pattern: '[0-9]{6}', 'aria-label': 'Code from the email' });
+    const err = h('p', { class: 'bad', role: 'alert' }, error);
+    root.replaceChildren(h('div', { class: 'card narrow rise' },
+      h('h2', {}, 'Check your email.'),
+      h('p', {}, 'We sent a 6-digit code to the owner’s inbox. It works for 10 minutes.'),
+      h('form', { onsubmit: async (e) => {
+        e.preventDefault(); err.textContent = '';
+        try { const r = await admin.verify(password, code.value.trim()); key = r.session; } catch (x) { err.textContent = x.message; return; }
+        firstPaint = true; show();
+      } }, h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Code'), code), err,
+        h('div', { class: 'row' }, h('button', { class: 'btn', type: 'submit' }, 'Open the numbers'),
+          h('button', { class: 'link', type: 'button', onclick: () => login() }, 'Start again')))));
+    setTimeout(() => code.focus(), 0);
   };
   key ? show() : login();
   return root;
