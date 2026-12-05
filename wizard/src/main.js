@@ -279,7 +279,7 @@ function settingsPage() {
         h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Family traditions'),
           h('select', { onchange: (e) => { s.community = e.target.value; save(); refreshCheck(); } },
             COMMUNITIES.map((c) => h('option', { value: c, selected: s.community === c ? true : null }, LABELS[c] || c))),
-          h('span', { class: 'hint' }, 'Family words, menus, calendar and festivals. Each relative can still choose their own.'))),
+          h('span', { class: 'hint' }, 'Family words, calendar and festivals. Each relative can still choose their own.'))),
       h('fieldset', {}, h('legend', {}, 'Address'),
         free
           ? [field('pagesName', 'Website name', 'Your address will be name.pages.dev, e.g. sharma-family'),
