@@ -55,7 +55,7 @@ export default defineConfig({
             screenshot: ['home', 'tree', 'related', 'cal', 'profile'].map((n) => `https://vatavan.com/brand/inside/${n}.webp`), publisher: { '@id': 'https://vatavan.com/#org' },
             offers: ORDER.map((id) => ({ '@type': 'Offer', name: PLANS[id].name, price: PLANS[id].price.replace(/[^\d]/g, '') || '0', priceCurrency: 'INR', url: 'https://vatavan.com/pricing.html' })) },
           { '@type': 'VideoObject', name: 'Vatavan: a private website for your family', description: 'The family tree, relationships in your family’s own words, 28 traditions and Indian languages, festivals for every faith, per-person privacy, family notes, events, help for elders and a printable tree, shown with a made-up family.',
-            thumbnailUrl: 'https://vatavan.com/brand/inside/film-poster.webp', contentUrl: 'https://vatavan.com/brand/inside/film.mp4', uploadDate: '2026-12-05', duration: 'PT1M28S' },
+            thumbnailUrl: 'https://vatavan.com/brand/inside/film-poster.webp', contentUrl: 'https://vatavan.com/brand/inside/film-v2.mp4', uploadDate: '2026-12-05', duration: 'PT1M28S' },
           { '@type': 'FAQPage', mainEntity: FAQ_ITEMS.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }],
       };
       const fill = (src, path) => {

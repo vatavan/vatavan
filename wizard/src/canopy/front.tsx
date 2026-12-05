@@ -55,6 +55,24 @@ const INSIDE: [string, string, string][] = [
   ['profile', 'Every relative’s page', 'Each person decides who sees each detail.'],
 ];
 
+/** The film plays by itself, muted and on a loop, while it is on screen (and pauses when scrolled away).
+ *  It stays still for anyone who asked their device for less motion; the controls are always there. */
+function FilmVideo() {
+  const ref = React.useRef<HTMLVideoElement>(null);
+  React.useEffect(() => {
+    const v = ref.current; if (!v) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    v.muted = true;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { v.preload = 'auto'; v.play().catch(() => { /* the browser said no: the play button is there */ }); }
+      else v.pause();
+    }, { threshold: 0.35 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+  return <video ref={ref} src="/brand/inside/film-v2.mp4" poster="/brand/inside/film-poster.webp" controls muted loop playsInline preload="metadata" width={1280} height={720} aria-label="A 90-second film about Vatavan, using a made-up demo family" />;
+}
+
 function SeeInside() {
   return (
     <section className="ovs-sec ovs-inside" data-sec="inside" aria-labelledby="ovs-inside-h">
@@ -67,7 +85,7 @@ function SeeInside() {
           <p className="ovs-lede" data-rv>This is our demo family, the Iyers. Everyone in it is invented. Your family’s website looks like this, with your people, your traditions and your colours.</p>
         </div>
         <figure className="ovs-inside-video" data-rv>
-          <video src="/brand/inside/film.mp4" poster="/brand/inside/film-poster.webp" controls muted playsInline preload="none" width={1280} height={720} aria-label="A 90-second film about Vatavan, using a made-up demo family" />
+          <FilmVideo />
           <figcaption>A 90-second film: the family tree, how two people are related, 28 traditions and their languages, festivals for every faith, privacy, notes and memories, events, elders and printing.</figcaption>
         </figure>
         <div className="ovs-inside-grid">

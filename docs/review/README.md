@@ -23,8 +23,8 @@ Please write only words, never anyone's names or details. Your name goes in the 
 | Marathi | [marathi.csv](marathi.csv) | 10 | Not yet |
 | Gujarati | [gujarati.csv](gujarati.csv) | 11 | Not yet |
 | Urdu | [urdu.csv](urdu.csv) | 4 | Not yet |
-| Tamil | [tamil.csv](tamil.csv) | 4 | First check by Claude (Dec 2026); native speaker wanted |
-| Tamil (Iyer, Iyengar) | [tamil_iyer.csv](tamil_iyer.csv) | 6 | First check by Claude (Dec 2026); native speaker wanted |
+| Tamil | [tamil.csv](tamil.csv) | 0 | First check by Claude (Dec 2026); native speaker wanted |
+| Tamil (Iyer, Iyengar) | [tamil_iyer.csv](tamil_iyer.csv) | 2 | First check by Claude (Dec 2026); native speaker wanted |
 | Telugu | [telugu.csv](telugu.csv) | 8 | Not yet |
 | Kannada | [kannada.csv](kannada.csv) | 8 | Not yet |
 | Malayalam | [malayalam.csv](malayalam.csv) | 20 | Not yet |
