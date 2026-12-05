@@ -7,7 +7,7 @@
 export type Motif = 'kolam' | 'rangoli' | 'alpana' | 'jali' | 'vine';
 
 export const MOTIF: Record<string, Motif | null> = {
-  tamil: 'kolam', telugu: 'kolam', kannada: 'kolam', malayalam: 'kolam',
+  tamil: 'kolam', tamil_iyer: 'kolam', telugu: 'kolam', kannada: 'kolam', malayalam: 'kolam',
   hindi: 'rangoli', punjabi: 'rangoli', marathi: 'rangoli', gujarati: 'rangoli', sindhi: 'rangoli', konkani: 'rangoli', parsi: 'rangoli',
   bengali: 'alpana', odia: 'alpana', assamese: 'alpana',
   urdu: 'jali', kashmiri: 'jali',

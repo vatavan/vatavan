@@ -28,7 +28,7 @@ describe('banyan app icon', () => {
   it('south Indian traditions are the ones that keep the gopuram icon', () => {
     // vite.config.ts keeps its own copy of this list (it can't import the website's code); they must match
     const south = Object.entries(MOTIF).filter(([, m]) => m === 'kolam').map(([k]) => k).sort();
-    expect(south).toEqual(['kannada', 'malayalam', 'tamil', 'telugu']);
+    expect(south).toEqual(['kannada', 'malayalam', 'tamil', 'tamil_iyer', 'telugu']);
   });
   for (const [name, size, fill] of ICONS) {
     it(`${name} exists`, async () => {

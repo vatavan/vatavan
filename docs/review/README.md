@@ -17,13 +17,14 @@ Please write only words, never anyone's names or details. Your name goes in the 
 
 | Language | Sheet | Words missing | Reviewed by |
 | --- | --- | --- | --- |
-| Hindi | [hindi.csv](hindi.csv) | 0 | Not yet |
+| Hindi | [hindi.csv](hindi.csv) | 0 | First check by Claude (Dec 2026); native speaker wanted |
 | Punjabi | [punjabi.csv](punjabi.csv) | 4 | Not yet |
 | Bengali | [bengali.csv](bengali.csv) | 12 | Not yet |
 | Marathi | [marathi.csv](marathi.csv) | 10 | Not yet |
 | Gujarati | [gujarati.csv](gujarati.csv) | 11 | Not yet |
 | Urdu | [urdu.csv](urdu.csv) | 4 | Not yet |
-| Tamil | [tamil.csv](tamil.csv) | 6 | Not yet |
+| Tamil | [tamil.csv](tamil.csv) | 4 | First check by Claude (Dec 2026); native speaker wanted |
+| Tamil (Iyer, Iyengar) | [tamil_iyer.csv](tamil_iyer.csv) | 6 | First check by Claude (Dec 2026); native speaker wanted |
 | Telugu | [telugu.csv](telugu.csv) | 8 | Not yet |
 | Kannada | [kannada.csv](kannada.csv) | 8 | Not yet |
 | Malayalam | [malayalam.csv](malayalam.csv) | 20 | Not yet |
