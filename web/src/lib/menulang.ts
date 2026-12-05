@@ -3,9 +3,9 @@ import { applyTextSize } from './theme';
 import { MENUS } from './community/menus';
 
 /**
- * Menus in the member's own language (Theme → Menus in): Hindi, Tamil, Bengali, Urdu and the rest (lib/community/menus.ts).
- * Only the menu, tab bar and breadcrumbs change; pages stay in English for now.
- * Kept on this device (an elder's phone can be set to their language without changing anyone else's).
+ * The member's language (follows Theme → Traditions; an elder link can set it). Since Dec 2026 the menus are always
+ * in English (owner's decision); this language only picks the page text when Pages in … too is on (lib/i18n/pages.ts).
+ * The menu words in lib/community/menus.ts are kept for the review sheets.
  */
 export type MenuLang = string; // 'en' or a key of MENUS
 const KEY = 'fam-menu-lang';
@@ -19,13 +19,13 @@ export function savedMenuLang(): MenuLang {
 }
 export function setFamilyMenuLang(l: string | null | undefined) {
   try { if (known(l ?? null) && l !== 'en') localStorage.setItem(FAMKEY, l!); else localStorage.removeItem(FAMKEY); } catch { /* storage off */ }
-  if (typeof document !== 'undefined') document.documentElement.dataset.menu = savedMenuLang();
+  if (typeof document !== 'undefined') document.documentElement.dataset.menu = 'en';
   if (typeof dispatchEvent !== 'undefined') dispatchEvent(new Event(EVT));
 }
 export function setMenuLang(l: MenuLang) {
   if (!known(l)) l = 'en';
   try { localStorage.setItem(KEY, l); } catch { /* storage off */ }
-  if (typeof document !== 'undefined') document.documentElement.dataset.menu = l;
+  if (typeof document !== 'undefined') document.documentElement.dataset.menu = 'en';
   if (typeof dispatchEvent !== 'undefined') dispatchEvent(new Event(EVT));
 }
 const subscribe = (f: () => void) => { addEventListener(EVT, f); return () => removeEventListener(EVT, f); };
@@ -34,8 +34,8 @@ export const useMenuLang = () => useSyncExternalStore(subscribe, savedMenuLang, 
 /** Tamil for every menu word (kept for the menu test; every language is in MENUS). */
 export const TA: Record<string, string> = MENUS.ta;
 export const menuText = (l: MenuLang, en: string) => (l !== 'en' && MENUS[l]?.[en]) || en;
-/** t('Family tree') → 'वंश वृक्ष' when menus are in Hindi. */
-export function useT() { const l = useMenuLang(); return (en: string) => menuText(l, en); }
+/** Menu words: always English (Dec 2026). Kept as a hook so the menus have one place to change. */
+export function useT() { return (en: string) => en; }
 
 /**
  * An elder's invitation link (?elder=1[&lang=hi], made by "Set this up for …"): larger text and, if asked, menus in their language
@@ -45,9 +45,8 @@ export function applyElderLink(loc: Location = location, hist: History = history
   const q = new URLSearchParams(loc.search);
   if (q.get('elder') !== '1') return false;
   applyTextSize('larger');
-  if (q.get('ta') === '1') setMenuLang('ta'); // older links
-  const lang = q.get('lang');
-  if (lang) setMenuLang(lang);
+  const lang = q.get('lang') || (q.get('ta') === '1' ? 'ta' : '');   // older links said ta=1
+  if (lang) { setMenuLang(lang); try { localStorage.setItem('fam-page-lang', '1'); } catch { /* storage off */ } }
   try { localStorage.setItem('fam.elder', '1'); } catch { /* storage off */ }
   hist.replaceState(hist.state, '', loc.pathname + loc.hash);
   return true;
