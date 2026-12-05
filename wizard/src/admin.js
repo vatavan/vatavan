@@ -122,7 +122,41 @@ function familyCard(r, i, { key, refresh, count, plan, paid }) {
     h('div', { class: 'fstore' },
       h('div', { class: 'meter', role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': full, 'aria-label': `Storage used: ${full}%` }, h('span', { class: 'fill', 'data-w': String(Math.max(full, used ? 2 : 0)) })),
       h('small', { class: 'muted' }, `${gb(used)} of ${qgb} GB`)),
+    r.demo ? null : deleteBox(r, key, refresh),
     say);
+}
+
+/** Delete a family's website: two steps (what goes, then type the address and DELETE). No email is sent. */
+function deleteBox(r, key, refresh) {
+  const box = h('div', { class: 'fdel' });
+  const site = `${r.slug}.vatavan.com`;
+  const start = () => box.replaceChildren(h('button', { class: 'link danger', type: 'button', onclick: step1 }, 'Delete this website…'));
+  const step1 = () => box.replaceChildren(h('div', { class: 'fdel-card' },
+    h('p', {}, h('b', {}, `Delete ${r.family_name}’s website?`)),
+    h('ul', { class: 'small' }, h('li', {}, `${site} and everything in it (tree, profiles, photos, notes, letters) are deleted for good.`),
+      h('li', {}, 'Logins that belong only to this family are deleted. Any renewal stops at once; nothing is refunded.'),
+      h('li', {}, 'No email is sent. The address stays taken; receipts stay in Orders.')),
+    h('div', { class: 'row' }, h('button', { class: 'btn small danger', type: 'button', onclick: step2 }, 'Yes, continue'), h('button', { class: 'link', type: 'button', onclick: start }, 'Cancel'))));
+  const step2 = () => {
+    const a = h('input', { placeholder: r.slug, autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Type the web address' });
+    const w = h('input', { placeholder: 'DELETE', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Type DELETE' });
+    const err = h('p', { class: 'small bad', role: 'alert' });
+    const go = h('button', { class: 'btn small danger', type: 'button', disabled: true, onclick: async () => {
+      go.disabled = true; go.textContent = 'Deleting…'; err.textContent = '';
+      try { await admin.deleteFamily(key, r.slug, a.value.trim(), w.value.trim()); box.replaceChildren(h('p', { class: 'small' }, `${site} has been deleted.`)); setTimeout(refresh, 1200); }
+      catch (x) { err.textContent = x.message; go.textContent = 'Delete forever'; go.disabled = false; }
+    } }, 'Delete forever');
+    const check = () => { go.disabled = !(a.value.trim() === r.slug && w.value.trim() === 'DELETE'); };
+    a.oninput = check; w.oninput = check;
+    box.replaceChildren(h('div', { class: 'fdel-card' },
+      h('p', {}, h('b', {}, 'This can’t be undone.')),
+      h('label', { class: 'field small' }, h('span', { class: 'lbl' }, `Type the address: ${r.slug}`), a),
+      h('label', { class: 'field small' }, h('span', { class: 'lbl' }, 'Type DELETE'), w), err,
+      h('div', { class: 'row' }, go, h('button', { class: 'link', type: 'button', onclick: start }, 'Cancel'))));
+    a.focus();
+  };
+  start();
+  return box;
 }
 
 /** Every payment with its receipt: newest first, a total, refunds marked. */

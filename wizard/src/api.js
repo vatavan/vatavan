@@ -119,6 +119,7 @@ export const admin = {
   stats: (key) => post('/admin/stats', { key }, { timeout: 20000 }),
   requeue: (key, slug) => post('/admin/requeue', { key, slug }),
   community: (key, slug, community) => post('/admin/community', { key, slug, community }),
+  deleteFamily: (key, slug, confirm, word) => post('/admin/delete-family', { key, slug, confirm, word }, { timeout: 70000 }),
 };
 
 // ---- the hosted edition: Vatavan builds and runs the family's site -----------------------------------------

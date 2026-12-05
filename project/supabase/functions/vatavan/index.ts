@@ -917,6 +917,33 @@ Deno.serve(async (req) => {
       return reply({ ok: true });
     }
 
+    if (path === '/admin/delete-family') {
+      // Vatavan's own admin deletes a family's website at once, with no closing email: typed address + the word DELETE.
+      // Any renewal stops (no refund). The address stays taken; receipts stay for the accounts. Never a demo site.
+      if (limited('d' + ip, 5)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
+      if (!(await adminSession(text(b.key, 200)))) return reply({ error: 'Please sign in again.', signin: true }, 401);
+      const slug = text(b.slug, 40);
+      if (text(b.confirm, 40) !== slug || text(b.word, 10) !== 'DELETE') return reply({ error: 'Type the address and the word DELETE exactly.' }, 400);
+      const { data: f } = await db.from('families').select('id, slug, shared, demo, status').eq('slug', slug).maybeSingle();
+      if (!f) return reply({ error: 'No family with that address.' }, 404);
+      if (f.demo) return reply({ error: 'Demo sites can’t be deleted here.' }, 409);
+      if (!f.shared) return reply({ error: 'This website isn’t on the shared platform: close it with Build family sites (close_only).' }, 409);
+      if (['deleted', 'cancelled'].includes(f.status)) return reply({ error: 'That website is already closed.' }, 409);
+      const { data: live } = await db.from('subscriptions').select('id, provider_subscription_id').eq('family_id', f.id).eq('provider', 'razorpay').in('status', ['created', 'active', 'cancelling', 'past_due', 'paused']);
+      for (const x of live || []) {
+        if (RZP.id && x.provider_subscription_id) await rzp('POST', `/subscriptions/${x.provider_subscription_id}/cancel`, { cancel_at_cycle_end: 0 }).catch((e) => console.error('cancel', String(e)));
+        await db.from('subscriptions').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', x.id);
+      }
+      if (!SHARED.url || !SHARED.key) return reply({ error: 'The shared platform isn’t connected' }, 503);
+      const r = await fetch(`${SHARED.url}/rest/v1/rpc/close_family`, { method: 'POST', headers: { apikey: SHARED.key, ...(SHARED.key.startsWith('sb_') ? {} : { Authorization: `Bearer ${SHARED.key}` }), 'content-type': 'application/json' },
+        body: JSON.stringify({ p_slug: slug }), signal: AbortSignal.timeout(60_000) });
+      if (!r.ok) return reply({ error: `The shared platform answered ${r.status}. Nothing was deleted there; try again.` }, 502);
+      const now = new Date().toISOString();
+      await db.from('families').update({ status: 'deleted', close_reason: 'admin', deleted_at: now, updated_at: now }).eq('id', f.id);
+      await db.from('provision_events').insert({ family_id: f.id, status: 'ready', message: 'deleted by Vatavan from #admin, no email' });
+      return reply({ ok: true });
+    }
+
     if (path === '/admin/stats') {
       const key = text(b.key, 200);
       if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);

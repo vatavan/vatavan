@@ -764,3 +764,10 @@ table.receipts td.amt { text-align: right; font-weight: 600; white-space: nowrap
 @media (max-width: 600px) { .fcard .ffacts { grid-template-columns: 1fr 1fr; } }
 table.orders td { vertical-align: top; font-size: 14px; } table.orders td.amt { text-align: right; font-weight: 650; white-space: nowrap; }
 table.orders .badge { font-size: 11.5px; }
+.fcard .fdel { border-top: 1px dashed var(--line); padding-top: 8px; }
+.fcard .link.danger { color: #9b2c1a; font-size: 13px; }
+.fdel-card { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: #fdf1ec; box-shadow: inset 0 0 0 1px rgba(155, 44, 26, .25); }
+.fdel-card p, .fdel-card ul { margin: 0; } .fdel-card ul { padding-left: 18px; color: #5b3b30; }
+.fdel-card .row { gap: 12px; align-items: center; }
+.btn.danger { background: #9b2c1a; color: #fff; } .btn.danger:disabled { opacity: .45; cursor: not-allowed; }
+.fdel-card input { width: 100%; }
