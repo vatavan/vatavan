@@ -371,6 +371,12 @@ select.vis{font-size:13px;padding:5px 8px;border:0;border-radius:8px;background:
 [data-theme=peacock]{--blue:#0f7c86;--blue-h:#128c97;--link:#0b6e77;--tint:rgba(15,124,134,.09);--accent2:#2b4fa2}
 [data-theme=tulsi]{--blue:#2e7d32;--blue-h:#388e3c;--link:#256b29;--tint:rgba(46,125,50,.09);--accent2:#c27c00}
 [data-theme=lotus]{--blue:#b0306a;--blue-h:#c23a78;--link:#9c2a5d;--tint:rgba(176,48,106,.08);--accent2:#7b4fc9}
+/* craft colours (Dec 2026): named after textiles and building arts, not faiths */
+[data-theme=indigo]{--blue:#2f3f93;--blue-h:#3a4ca6;--link:#2a3884;--tint:rgba(47,63,147,.08);--accent2:#c2410c}
+[data-theme=kalamkari]{--blue:#8a4b2a;--blue-h:#9a5530;--link:#7a4224;--tint:rgba(138,75,42,.09);--accent2:#2f3f93}
+[data-theme=ikat]{--blue:#6d2f74;--blue-h:#7d3a85;--link:#612a68;--tint:rgba(109,47,116,.08);--accent2:#c27c00}
+[data-theme=jali]{--blue:#a3462c;--blue-h:#b04f33;--link:#913d26;--tint:rgba(163,70,44,.09);--accent2:#5b6a1e}
+[data-theme=mural]{--blue:#5b6a1e;--blue-h:#677824;--link:#505d1a;--tint:rgba(91,106,30,.10);--accent2:#a3462c}
 @media (prefers-color-scheme:dark){
   html:not([data-mode=light]){--tint:rgba(10,132,255,.14)}
   html:not([data-mode=light])[data-theme=kumkum]{--blue:#ff4d5e;--blue-h:#ff6b78;--link:#ff6b78;--tint:rgba(255,77,94,.14)}
@@ -378,6 +384,11 @@ select.vis{font-size:13px;padding:5px 8px;border:0;border-radius:8px;background:
   html:not([data-mode=light])[data-theme=peacock]{--blue:#2ec4cf;--blue-h:#55d3dc;--link:#55d3dc;--tint:rgba(46,196,207,.14)}
   html:not([data-mode=light])[data-theme=tulsi]{--blue:#5cc461;--blue-h:#7ad37e;--link:#7ad37e;--tint:rgba(92,196,97,.14)}
   html:not([data-mode=light])[data-theme=lotus]{--blue:#ff5fa2;--blue-h:#ff80b5;--link:#ff80b5;--tint:rgba(255,95,162,.14)}
+  html:not([data-mode=light])[data-theme=indigo]{--blue:#9aa8f5;--blue-h:#b4bef8;--link:#b4bef8;--tint:rgba(154,168,245,.14)}
+  html:not([data-mode=light])[data-theme=kalamkari]{--blue:#e0a07a;--blue-h:#e9b594;--link:#e9b594;--tint:rgba(224,160,122,.14)}
+  html:not([data-mode=light])[data-theme=ikat]{--blue:#d494dd;--blue-h:#dfaee6;--link:#dfaee6;--tint:rgba(212,148,221,.14)}
+  html:not([data-mode=light])[data-theme=jali]{--blue:#f08a6c;--blue-h:#f4a28a;--link:#f4a28a;--tint:rgba(240,138,108,.14)}
+  html:not([data-mode=light])[data-theme=mural]{--blue:#b8c86a;--blue-h:#c8d58a;--link:#c8d58a;--tint:rgba(184,200,106,.14)}
 }
   html[data-mode=dark]{--tint:rgba(10,132,255,.14)}
   html[data-mode=dark][data-theme=kumkum]{--blue:#ff4d5e;--blue-h:#ff6b78;--link:#ff6b78;--tint:rgba(255,77,94,.14)}
@@ -385,6 +396,11 @@ select.vis{font-size:13px;padding:5px 8px;border:0;border-radius:8px;background:
   html[data-mode=dark][data-theme=peacock]{--blue:#2ec4cf;--blue-h:#55d3dc;--link:#55d3dc;--tint:rgba(46,196,207,.14)}
   html[data-mode=dark][data-theme=tulsi]{--blue:#5cc461;--blue-h:#7ad37e;--link:#7ad37e;--tint:rgba(92,196,97,.14)}
   html[data-mode=dark][data-theme=lotus]{--blue:#ff5fa2;--blue-h:#ff80b5;--link:#ff80b5;--tint:rgba(255,95,162,.14)}
+  html[data-mode=dark][data-theme=indigo]{--blue:#9aa8f5;--blue-h:#b4bef8;--link:#b4bef8;--tint:rgba(154,168,245,.14)}
+  html[data-mode=dark][data-theme=kalamkari]{--blue:#e0a07a;--blue-h:#e9b594;--link:#e9b594;--tint:rgba(224,160,122,.14)}
+  html[data-mode=dark][data-theme=ikat]{--blue:#d494dd;--blue-h:#dfaee6;--link:#dfaee6;--tint:rgba(212,148,221,.14)}
+  html[data-mode=dark][data-theme=jali]{--blue:#f08a6c;--blue-h:#f4a28a;--link:#f4a28a;--tint:rgba(240,138,108,.14)}
+  html[data-mode=dark][data-theme=mural]{--blue:#b8c86a;--blue-h:#c8d58a;--link:#c8d58a;--tint:rgba(184,200,106,.14)}
 .eyebrow{color:var(--blue)}
 .statrow b{color:var(--blue)}
 .hero-home{background:radial-gradient(1100px 380px at 50% 0,var(--tint),transparent 70%)}
@@ -395,6 +411,7 @@ select.vis{font-size:13px;padding:5px 8px;border:0;border-radius:8px;background:
 .swatch.on{box-shadow:0 0 0 2px var(--surface2),0 0 0 4px currentColor}
 .sw-blue{background:#0071e3;color:#0071e3}.sw-kumkum{background:#c4122f;color:#c4122f}.sw-turmeric{background:#e0a100;color:#e0a100}
 .sw-peacock{background:#0f7c86;color:#0f7c86}.sw-tulsi{background:#2e7d32;color:#2e7d32}.sw-lotus{background:#b0306a;color:#b0306a}
+.sw-indigo{background:#2f3f93;color:#2f3f93}.sw-kalamkari{background:#8a4b2a;color:#8a4b2a}.sw-ikat{background:#6d2f74;color:#6d2f74}.sw-jali{background:#a3462c;color:#a3462c}.sw-mural{background:#5b6a1e;color:#5b6a1e}
 
 /* ---------- sign in ---------- */
 .prov{justify-content:center;gap:10px}
@@ -2349,3 +2366,15 @@ html[data-mode=dark][data-theme=vatavan]{--fill-btn:#b84a1d}
 @media (prefers-color-scheme:dark){html:not([data-mode=light]) .madewith .mw-light{display:none}html:not([data-mode=light]) .madewith .mw-dark{display:block}}
 html[data-mode=dark] .madewith .mw-light{display:none}
 html[data-mode=dark] .madewith .mw-dark{display:block}
+
+/* craft colours: deeper fills behind white text in dark mode (4.5:1 or more) */
+@media (prefers-color-scheme:dark){html:not([data-mode=light])[data-theme=indigo]{--fill-btn:#4a5ac0}html:not([data-mode=light])[data-theme=kalamkari]{--fill-btn:#9a5530}html:not([data-mode=light])[data-theme=ikat]{--fill-btn:#8a3f92}html:not([data-mode=light])[data-theme=jali]{--fill-btn:#b04a2e}html:not([data-mode=light])[data-theme=mural]{--fill-btn:#5e6e1f}}
+html[data-mode=dark][data-theme=indigo]{--fill-btn:#4a5ac0}html[data-mode=dark][data-theme=kalamkari]{--fill-btn:#9a5530}html[data-mode=dark][data-theme=ikat]{--fill-btn:#8a3f92}html[data-mode=dark][data-theme=jali]{--fill-btn:#b04a2e}html[data-mode=dark][data-theme=mural]{--fill-btn:#5e6e1f}
+/* Which festivals does your family keep? */
+.festpicker{display:grid;gap:10px;margin:6px 0 4px}
+.festsec{border:0;padding:0;margin:0}
+.festsec legend{font-size:.78rem;font-weight:600;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.festchips{display:flex;flex-wrap:wrap;gap:6px}
+.festchip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--sep2);background:var(--surface);font-size:.86rem;cursor:pointer;user-select:none}
+.festchip input{accent-color:var(--blue);margin:0}
+.festchip.on{border-color:var(--blue);background:var(--tint)}

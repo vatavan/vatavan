@@ -49,6 +49,22 @@ describe('festivals of every community', () => {
     expect(near('2025-03-31', 'Eid al-Fitr')).toBe(true);
     expect(near('2026-05-27', 'Eid al-Adha')).toBe(true);
   });
+  it('Jain days (Shvetambar Paryushan and Samvatsari, Digambar Das Lakshan, Kshamavani)', () => {
+    expect(on('2025-08-21', 'Paryushan begins') && on('2025-08-28', 'Samvatsari') && on('2025-08-28', 'Das Lakshan begins')).toBe(true);
+    expect(on('2025-09-06', 'Anant Chaturdashi') && on('2025-09-08', 'Kshamavani')).toBe(true);
+    expect(on('2026-09-08', 'Paryushan begins') && on('2026-09-15', 'Samvatsari')).toBe(true);
+    expect(on('2025-10-21', 'Mahavir Nirvan Divas') || on('2025-10-20', 'Mahavir Nirvan Divas')).toBe(true);
+  });
+  it('Ganesh Chaturthi is kept at midday', () => {
+    expect(on('2025-08-27', 'Vinayaka Chaturthi') && on('2026-09-14', 'Vinayaka Chaturthi')).toBe(true);
+  });
+  it('Sikh martyrdom days, Buddhist, Parsi and Christian additions', () => {
+    expect(on('2025-05-30', 'Guru Arjan Dev Shaheedi Purab')).toBe(true);
+    expect(on('2023-12-17', 'Guru Tegh Bahadur Shaheedi Divas') && on('2024-12-06', 'Guru Tegh Bahadur Shaheedi Divas') && on('2025-11-25', 'Guru Tegh Bahadur Shaheedi Divas')).toBe(true);
+    expect(on('2025-10-02', 'Dhammachakra Pravartan Din') && on('2026-04-14', 'Ambedkar Jayanti')).toBe(true);
+    expect(on('2018-05-24', 'Zarthost No Diso') && on('2025-05-22', 'Zarthost No Diso')).toBe(true);
+    expect(on('2025-06-08', 'Pentecost') && on('2026-11-02', 'All Souls Day') && on('2026-09-08', 'Nativity of Mary')).toBe(true);
+  });
   it('shows each person only the festivals they keep', () => {
     const holi = findDay('2026-03-04')!.events.find((e) => e.title === 'Holi')!;
     expect(shownFor(holi, ['north'])).toBe(true);

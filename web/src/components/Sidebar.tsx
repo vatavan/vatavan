@@ -13,7 +13,8 @@ import { hasUnseen } from '../lib/whatsnew';
 import { setHeritagePrefs, useHeritage } from './Heritage';
 import { SCRIPTS, TEXTILE, borderChoices, borderName, type Border, type Scripts } from '../lib/heritage';
 import { setMenuLang, useMenuLang, useT } from '../lib/menulang';
-import { familyCommunity, FESTIVAL_GROUPS, PACK_LIST, PACKS, setCommunity, setFestivals, useCommunityId, useFestivals, usePack, type CommunityId, type FestivalGroup } from '../lib/community';
+import { familyCommunity, PACK_LIST, PACKS, setCommunity, setFestivals, useCommunityId, useFestivals, usePack, type CommunityId } from '../lib/community';
+import { FestivalPicker } from './FestivalPicker';
 import { questionsFor } from '../lib/stories';
 
 /** Sign out and go back to the start, so the next person on a shared phone sees the sign-in page. */
@@ -206,18 +207,13 @@ function TraditionsRow() {
   const fest = useFestivals();
   const [open, setOpen] = useState(false);
   const pick = (k: CommunityId) => { setCommunity(k); setMenuLang(PACKS[k].lang); };
-  const toggle = (g: FestivalGroup) => setFestivals(fest.includes(g) ? fest.filter((x) => x !== g) : [...fest, g]);
   return (<>
     <p className="themelabel">Traditions</p>
     <select className="themeselect" aria-label="Traditions" value={id} onChange={(e) => pick(e.target.value as CommunityId)}>
       {PACK_LIST.map((p) => <option key={p.id} value={p.id}>{p.id === 'english' || p.native === p.name ? p.name : `${p.name} · ${p.native}`}{p.draft ? ' (first draft)' : ''}{p.id === familyCommunity() ? ' (family default)' : ''}</option>)}
     </select>
     <p className="note small">Family words (Chacha, Mausi, Athai…), menus and the calendar follow this. Only on this device.</p>
-    <button className="tlink" onClick={() => setOpen(!open)}>{open ? 'Hide festival list' : 'Festivals in the calendar'}</button>
-    {open && <div className="festgroups">
-      {FESTIVAL_GROUPS.map(([g, label]) => (
-        <label key={g} className="themetoggle"><input type="checkbox" checked={fest.includes(g)} onChange={() => toggle(g)} /> {label}</label>
-      ))}
-    </div>}
+    <button className="tlink" onClick={() => setOpen(!open)}>{open ? 'Hide festivals' : 'Which festivals you keep'}</button>
+    {open && <FestivalPicker value={fest} onChange={setFestivals} />}
   </>);
 }

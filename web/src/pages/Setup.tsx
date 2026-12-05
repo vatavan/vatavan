@@ -3,7 +3,8 @@ import { useStore } from '../lib/store';
 import { friendly } from '../lib/api';
 import { fullName } from '../lib/format';
 import { checkSheet, importPayload, type SheetRecords } from '../lib/sheet';
-import { PACK_LIST, PACKS, familyCommunity, isCommunity, type CommunityId } from '../lib/community';
+import { PACK_LIST, PACKS, familyCommunity, isCommunity, type CommunityId, type FestivalGroup } from '../lib/community';
+import { FestivalPicker } from '../components/FestivalPicker';
 import { MENUS } from '../lib/community/menus';
 import { COLOURS, STYLES, THEME_LABEL, type Theme } from '../lib/types';
 import { familyTheme } from '../lib/theme';
@@ -156,13 +157,16 @@ function Look() {
   const [community, setCommunity] = useState<CommunityId>(isCommunity(info?.community) ? info!.community as CommunityId : familyCommunity());
   const [menus, setMenus] = useState<boolean>(!!info?.menu_lang && info.menu_lang !== 'en');
   const [theme, setTheme] = useState<Theme>((info?.theme as Theme) || familyTheme());
+  const packFest = (c: CommunityId) => PACKS[c].festivals as FestivalGroup[];
+  const [fest, setFest] = useState<FestivalGroup[]>((info?.festivals?.length ? info.festivals : packFest(community)) as FestivalGroup[]);
+  const [festTouched, setFestTouched] = useState(!!info?.festivals?.length);
   const [busy, setBusy] = useState(false);
   const pack = PACKS[community];
   const hasMenus = pack.lang !== 'en' && pack.lang in MENUS;
   const save = async () => {
     setBusy(true);
     try {
-      await api.saveFamilyInfo({ community, theme, menu_lang: hasMenus && menus ? pack.lang : null });
+      await api.saveFamilyInfo({ community, theme, menu_lang: hasMenus && menus ? pack.lang : null, festivals: festTouched && fest.length ? fest : null });
       await reload();
       toast('Saved. Everyone who hasn’t chosen their own sees this.');
     } catch (e) { toast(friendly(e)); } finally { setBusy(false); }
@@ -172,12 +176,15 @@ function Look() {
       <h3>Traditions, language and look.</h3>
       <p className="note">The family’s defaults. Married-in relatives and anyone else can still pick their own under Theme in the menu.</p>
       <label className="field"><span>Traditions</span>
-        <select className="input" value={community} onChange={(e) => setCommunity(e.target.value as CommunityId)}>
+        <select className="input" value={community} onChange={(e) => { const c = e.target.value as CommunityId; setCommunity(c); if (!festTouched) setFest(packFest(c)); }}>
           {PACK_LIST.map((p) => <option key={p.id} value={p.id}>{p.id === 'english' || p.native === p.name ? p.name : `${p.name} · ${p.native}`}{p.draft ? ' (first draft)' : ''}</option>)}
         </select>
         <small>Family words ({pack.labels.gothram.toLowerCase() !== 'gothram' ? pack.labels.gothram : 'gothram'}, aunts and uncles…), the calendar and festivals follow this.</small>
       </label>
       {hasMenus && <label className="themetoggle"><input type="checkbox" checked={menus} onChange={(e) => setMenus(e.target.checked)} /> Menus in {pack.native}</label>}
+      <p className="themelabel">Which festivals does your family keep?</p>
+      <p className="note small">Tick all that apply: many families keep more than one. This decides what the calendar, greeting cards and reminders show. It doesn’t record anyone’s faith, and each person can change it for themselves under Theme.</p>
+      <FestivalPicker value={fest} onChange={(v) => { setFest(v); setFestTouched(true); }} />
       <p className="themelabel">Colour</p>
       <div className="swatches" role="radiogroup" aria-label="Colour">
         {COLOURS.map((t) => <button key={t} role="radio" aria-checked={theme === t} title={THEME_LABEL[t]} aria-label={THEME_LABEL[t]}

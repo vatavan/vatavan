@@ -115,6 +115,16 @@ function mark(days: CalDay[]) {
     let last = -99;
     each((x) => x.lunar === lunar && !x.adhika && x[when] === tithi, (i) => { if (i - last > 20) { if (typeof e === 'function') e(i); else add(days[i], e); last = i; } });
   };
+  // a tithi kept at midday: the day whose sunrise and afternoon both have it, else the day whose afternoon has it
+  const midday = (lunar: number, tithi: number, e: CalEvent | ((i: number) => void)) => {
+    const put = (i: number) => (typeof e === 'function' ? e(i) : add(days[i], e));
+    let last = -99;
+    each((x) => x.lunar === lunar && !x.adhika && x.afternoonTithi === tithi, (i) => {
+      if (i - last <= 20) return;
+      const both = days[i].tithis.includes(tithi) ? i : days[i + 1]?.tithis.includes(tithi) && days[i + 1].afternoonTithi === tithi ? i + 1 : i;
+      put(both); last = i;
+    });
+  };
   // the first day of a lunar month: the day whose sunrise follows the new moon, even when a short Pratipada never meets a sunrise
   const firstOf = (lunar: number, e: CalEvent) => {
     let last = -99;
@@ -167,12 +177,12 @@ function mark(days: CalDay[]) {
   lunarTithi(4, 14, F('Avani Avittam', '🧶', 'Yajur Upakarma: the sacred thread is changed', SOUTH));
   lunarTithi(4, 14, F('Raksha Bandhan', '🪢', 'Rakhi', [...NORTH, 'bengal']));
   lunarTithi(4, 22, F('Krishna Jayanthi', '🦚', 'Janmashtami · Gokulashtami'));
-  lunarTithi(5, 3, F('Vinayaka Chaturthi', '🐘', 'Ganesh Chaturthi'));
+  midday(5, 3, F('Vinayaka Chaturthi', '🐘', 'Ganesh Chaturthi'));
   lunarTithi(5, 29, F('Mahalaya Amavasai', '🌑', 'Mahalaya · tarpan for ancestors'));
   lunarTithi(6, 0, F('Navaratri begins', '🎎', 'Golu · Garba · Durga Puja season'));
   { // Vijayadasami: Dasami in the afternoon; Saraswati Pooja the day before
     let last = -99;
-    each((x) => x.lunar === 6 && !x.adhika && x.afternoonTithi === 9, (i) => { if (i - last > 20) { add(days[i], F('Vijayadasami', '✨', 'Dussehra · Dasara · Bijoya Dashami')); add(days[i - 1], F('Saraswati Pooja', '📚', 'Ayudha Pooja', SOUTH)); last = i; } });
+    each((x) => x.lunar === 6 && !x.adhika && x.afternoonTithi === 9, (i) => { if (i - last > 20) { add(days[i], F('Vijayadasami', '✨', 'Dussehra · Dasara · Bijoya Dashami')); add(days[i], F('Dhammachakra Pravartan Din', '☸️', 'Ashoka Vijayadashami', ['buddhist'])); add(days[i - 1], F('Saraswati Pooja', '📚', 'Ayudha Pooja', SOUTH)); last = i; } });
   }
   lunarTithi(6, 28, F('Deepavali', '🪔', 'Naraka Chaturdasi', SOUTH));
   { let last = -99; each((x) => x.lunar === 10 && !x.adhika && x.midnightTithi === 28, (i) => { if (i - last > 20) { add(days[i], F('Maha Shivaratri', '🔱')); last = i; } }); }
@@ -212,12 +222,22 @@ function mark(days: CalDay[]) {
   lunarAt(6, 29, 'eveningTithi', F('Diwali', '🪔', 'Lakshmi Puja', [...NORTH, 'jain']));
   lunarAt(6, 29, 'eveningTithi', F('Kali Puja', '🌑', undefined, ['bengal']));
   lunarAt(6, 29, 'eveningTithi', F('Bandi Chhor Divas', '🪔', undefined, ['sikh']));
+  lunarAt(6, 29, 'eveningTithi', F('Mahavir Nirvan Divas', '🪔', 'Diwali', ['jain']));
   firstOf(7, F('Govardhan Puja', '⛰️', 'Annakut', ['north', 'gujarat']));
   firstOf(7, F('Gujarati New Year', '🎊', 'Bestu Varas', ['gujarat']));
   lunarTithi(7, 1, F('Bhai Dooj', '🧿', 'Bhau Beej · Bhai Phonta', [...NORTH, 'bengal']));
   lunarTithi(7, 5, F('Chhath Puja', '🌅', undefined, ['north']));
   lunarTithi(7, 14, F('Guru Nanak Gurpurab', '☬', 'Kartik Purnima', ['sikh', 'punjab']));
   lunarTithi(9, 6, F('Guru Gobind Singh Jayanti', '☬', undefined, ['sikh']));
+  lunarTithi(2, 3, F('Guru Arjan Dev Shaheedi Purab', '☬', 'Martyrdom day', ['sikh']));
+  lunarTithi(8, 4, F('Guru Tegh Bahadur Shaheedi Divas', '☬', 'Martyrdom day', ['sikh']));
+  // Jain: Paryushan (Shvetambar, eight days ending on Samvatsari, Bhadrapada Shukla 5) and Das Lakshan (Digambar, ten days
+  // from Shukla 5 to Anant Chaturdashi), then Kshamavani. Some gacchas keep Samvatsari a day earlier.
+  midday(5, 4, F('Samvatsari', '🙏', 'Michhami Dukkadam · last day of Paryushan', ['jain']));
+  midday(5, 4, (i) => add(days[i - 7], O('Paryushan begins', '🙏', 'Shvetambar', ['jain'])));
+  midday(5, 4, O('Das Lakshan begins', '🙏', 'Digambar', ['jain']));
+  midday(5, 13, O('Anant Chaturdashi', '🙏', 'Das Lakshan ends', ['jain']));
+  midday(5, 15, F('Kshamavani', '🙏', 'Uttam Kshama', ['jain']));
   lunarAt(10, 4, 'afternoonTithi', F('Vasant Panchami', '🌼', 'Saraswati Puja', ['north', 'bengal', 'punjab']));
   { // Holi: Holika Dahan on Phalguna Purnima, colours the next day
     let last = -99;
@@ -231,6 +251,10 @@ function mark(days: CalDay[]) {
     if (x.m === 7 && x.d === 15) add(x, F('Independence Day', '🇮🇳', undefined, ['national']));
     if (x.m === 9 && x.d === 2) add(x, F('Gandhi Jayanti', '🕊️', undefined, ['national']));
     if (x.m === 11 && x.d === 25) add(x, F('Christmas', '🎄', undefined, ['christian']));
+    if (x.m === 3 && x.d === 14) add(x, F('Ambedkar Jayanti', '📘', undefined, ['national', 'buddhist']));
+    if (x.m === 10 && x.d === 2) add(x, O('All Souls Day', '🕯️', undefined, ['christian']));
+    if (x.m === 7 && x.d === 15) add(x, O('Feast of the Assumption', '✝️', undefined, ['goa', 'kerala_christian']));
+    if (x.m === 8 && x.d === 8) add(x, F('Nativity of Mary', '🌾', 'Monti Fest · Ettu Nombu ends', ['goa', 'kerala_christian']));
     if (x.m === 2 && x.d === 21) add(x, F('Jamshedi Navroz', '🌷', 'Spring new year', ['parsi']));
     if (x.m === 6 && x.d === 3) add(x, F('Dukhrana', '✝️', 'St Thomas Day', ['kerala_christian']));
     if (x.m === 11 && x.d === 3) add(x, F('Feast of St Francis Xavier', '✝️', undefined, ['goa']));
@@ -241,6 +265,10 @@ function mark(days: CalDay[]) {
     if (sh === 0) add(x, F('Parsi New Year', '🌷', 'Navroz (Shahenshahi)', ['parsi']));
     if (sh === 364) add(x, O('Pateti', '🙏', 'The last day of the Parsi year', ['parsi']));
     if (sh === 5) add(x, F('Khordad Sal', '🔥', 'Birth of Zarathushtra', ['parsi']));
+    if (sh === 280) add(x, O('Zarthost No Diso', '🔥', 'Remembering Zarathushtra (Khorshed roj, Dae mah)', ['parsi']));
+    if (sh === 219) add(x, O('Avan Parab', '🌊', 'Aavan roj, Aavan mah', ['parsi']));
+    if (sh === 248) add(x, O('Adar Parab', '🔥', 'Adar roj, Adar mah', ['parsi']));
+    if (sh === 355) add(x, O('Muktad begin', '🕯️', 'Farvardegan days', ['parsi']));
   }
   { // Easter (Western, as kept by most Indian churches) and Good Friday
     const ys = new Set(days.map((x) => x.y));
@@ -251,13 +279,14 @@ function mark(days: CalDay[]) {
         if (i >= 3) add(days[i - 3], O('Maundy Thursday', '🍞', 'Pesaha', ['christian']));
         if (i >= 7) add(days[i - 7], O('Palm Sunday', '🌿', 'Oshana', ['christian']));
         if (i >= 46) add(days[i - 46], O('Ash Wednesday', '✝️', 'Lent begins', ['christian']));
+        if (i + 49 < days.length) add(days[i + 49], O('Pentecost', '🕊️', undefined, ['christian']));
       }
     }
   }
   // ------------------------------------------------------------------ Islamic (Hijri) days
   const H: [number, number, string, string, string?][] = [
     [1, 1, 'Islamic New Year', '🌙'], [1, 10, 'Muharram (Ashura)', '🌙'], [3, 12, 'Milad-un-Nabi', '🌙'], [8, 15, 'Shab-e-Barat', '🌙'],
-    [9, 1, 'Ramzan begins', '🌙'], [10, 1, 'Eid al-Fitr', '🌙', 'Eid ul-Fitr'], [12, 10, 'Eid al-Adha', '🐐', 'Bakrid'],
+[7, 27, 'Shab-e-Miraj', '🌙'], [9, 1, 'Ramzan begins', '🌙'], [9, 27, 'Shab-e-Qadr', '🌙'], [10, 1, 'Eid al-Fitr', '🌙', 'Eid ul-Fitr'], [12, 10, 'Eid al-Adha', '🐐', 'Bakrid'],
   ];
   for (const x of days) {
     const h = hijri(x.date);

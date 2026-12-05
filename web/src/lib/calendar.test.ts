@@ -11,7 +11,7 @@ describe('festival dates match published Tamil calendars', () => {
     ['2025-09-05', 'Onam'], ['2025-09-21', 'Mahalaya Amavasai'], ['2025-09-22', 'Navaratri begins'], ['2025-10-02', 'Vijayadasami'],
     ['2025-10-20', 'Deepavali'], ['2025-12-04', 'Karthigai Deepam'], ['2025-12-30', 'Vaikunta Ekadasi'],
     ['2026-01-14', 'Thai Pongal'], ['2026-02-15', 'Maha Shivaratri'], ['2026-08-28', 'Avani Avittam'], ['2026-09-04', 'Krishna Jayanthi'],
-    ['2026-09-15', 'Vinayaka Chaturthi'], ['2026-10-20', 'Vijayadasami'], ['2026-11-08', 'Deepavali'], ['2026-11-24', 'Karthigai Deepam'],
+    ['2026-09-14', 'Vinayaka Chaturthi'], ['2026-10-20', 'Vijayadasami'], ['2026-11-08', 'Deepavali'], ['2026-11-24', 'Karthigai Deepam'],
     ['2026-12-20', 'Vaikunta Ekadasi'],
   ];
   for (const [d, f] of cases) it(`${f} on ${d}`, () => expect(on(d)).toContain(f));

@@ -30,6 +30,13 @@ export const FESTIVAL_GROUPS: [FestivalGroup, string][] = [
   ['christian', 'Christian'], ['goa', 'Goan Catholic'], ['kerala_christian', 'Kerala Christian'], ['parsi', 'Parsi'], ['jain', 'Jain'], ['buddhist', 'Buddhist'],
 ];
 
+/** The festival groups in sections, for the "Which festivals does your family keep?" question. */
+export const FESTIVAL_SECTIONS: { title: string; groups: FestivalGroup[] }[] = [
+  { title: 'Faiths', groups: ['hindu', 'sikh', 'muslim', 'christian', 'jain', 'buddhist', 'parsi'] },
+  { title: 'Regions and communities', groups: ['north', 'tamil', 'kerala', 'bengal', 'punjab', 'maharashtra', 'gujarat', 'telugu', 'karnataka', 'odisha', 'assam', 'sindhi', 'goa', 'kerala_christian'] },
+  { title: 'Everyone', groups: ['national'] },
+];
+
 /** How a day is named beside the English date. */
 export type DateStyle = 'tamil' | 'malayalam' | 'bengali' | 'odia' | 'assamese' | 'amanta' | 'purnimanta' | 'hijri' | 'none';
 

@@ -10,6 +10,15 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-05',
+    title: 'Every faith’s festivals, and craft colours.',
+    notes: [
+      { icon: '🪔', text: 'Choose which festivals you keep under Theme → Traditions → Which festivals you keep. Tick as many faiths and regions as your household celebrates.' },
+      { icon: '📅', text: 'New in the calendar: Paryushan, Samvatsari, Das Lakshan and Kshamavani; Guru Arjan Dev and Guru Tegh Bahadur martyrdom days; Dhammachakra Pravartan Din and Ambedkar Jayanti; Zarthost No Diso; Pentecost and more Christian feasts; Shab-e-Miraj and Shab-e-Qadr.', link: '#/calendar' },
+      { icon: '🎨', text: 'Five new colours named after Indian crafts: Indigo (Ajrakh), Kalamkari, Ikat, Jali sandstone and Kerala mural.' },
+    ],
+  },
+  {
+    date: '2026-12-05',
     title: 'Your picture, your families.',
     notes: [
       { icon: '👤', text: 'Tap your picture at the top right to see which family’s website you’re in, switch to another family, or sign out.' },

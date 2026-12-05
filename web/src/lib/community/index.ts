@@ -39,12 +39,25 @@ export const useCommunityId = () => useSyncExternalStore(subscribe, savedCommuni
 export const usePack = (): Pack => PACKS[useCommunityId()];
 export const currentPack = (): Pack => PACKS[savedCommunity()];
 
-/** Festival groups shown in the calendar: the person's own choice, else their pack's. */
+const isGroup = (g: unknown): g is FestivalGroup => FESTIVAL_GROUPS.some(([k]) => k === g);
+/** the festivals the admin chose for the whole family (Set up your family, family_info.festivals), remembered on this device */
+const FAMFKEY = 'fam-family-festivals';
+export function familyFestivals(): FestivalGroup[] | null {
+  try { const v = JSON.parse(localStorage.getItem(FAMFKEY) || 'null'); if (Array.isArray(v) && v.length) return v.filter(isGroup); } catch { /* storage off */ }
+  return null;
+}
+export function setFamilyFestivals(groups: readonly string[] | null | undefined) {
+  try { const g = (groups || []).filter(isGroup); if (g.length) localStorage.setItem(FAMFKEY, JSON.stringify(g)); else localStorage.removeItem(FAMFKEY); } catch { /* storage off */ }
+  if (typeof dispatchEvent !== 'undefined') dispatchEvent(new Event(EVT));
+}
+/** Festival groups shown in the calendar: the person's own choice; else their own traditions' if they picked some;
+ *  else the family's choice; else the family traditions' festivals. */
 export function savedFestivals(): FestivalGroup[] {
   try {
     const v = JSON.parse(localStorage.getItem(FKEY) || 'null');
-    if (Array.isArray(v)) return v.filter((g) => FESTIVAL_GROUPS.some(([k]) => k === g));
+    if (Array.isArray(v)) return v.filter(isGroup);
   } catch { /* fall through */ }
+  if (!choseCommunity()) { const f = familyFestivals(); if (f) return f; }
   return currentPack().festivals;
 }
 export function setFestivals(groups: FestivalGroup[]) {
