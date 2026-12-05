@@ -8,9 +8,11 @@
  *    per-IP limits can't tell relatives apart (every request reaches it from this Worker), so this is the one
  *    that stops someone flooding strangers' inboxes with sign-in emails; Supabase's 30 an hour cap stays behind it.
  *  - Pages behind PREVIEW_KEY (status, previews) allow 10 tries a minute per IP, so the key can't be guessed.
+ *  - Shared platform: all of one family's requests together allow 3,000 a minute (FAMILY_LIMIT), so one very busy
+ *    family can't slow the others down.
  *  - When someone is stopped, the health check emails the admin ("someone read unusually fast").
  */
-export interface LimitEnv { API_LIMIT?: RateLimit; KEY_LIMIT?: RateLimit; MAIL_LIMIT?: RateLimit }
+export interface LimitEnv { API_LIMIT?: RateLimit; KEY_LIMIT?: RateLimit; MAIL_LIMIT?: RateLimit; FAMILY_LIMIT?: RateLimit }
 
 /** The signed-in user's id from the token, or null (no token, or the public key). Not verified: Supabase does that. */
 export function tokenSub(auth: string | null): string | null {
@@ -41,7 +43,7 @@ export function tooMany(origin: string | null): Response {
 /** Requests that make Supabase send an email. */
 export const mailPath = (method: string, path: string) => method === 'POST' && /^\/auth\/v1\/(otp|signup|recover|magiclink|resend)$/.test(path);
 
-export async function checkApi(req: Request, env: LimitEnv): Promise<string | null> {
+export async function checkApi(req: Request, env: LimitEnv, familyId?: string | null): Promise<string | null> {
   const path = new URL(req.url).pathname;
   if (env.MAIL_LIMIT && mailPath(req.method, path)) {
     const key = `mail:${req.headers.get('cf-connecting-ip') || 'unknown'}`;
@@ -51,7 +53,12 @@ export async function checkApi(req: Request, env: LimitEnv): Promise<string | nu
   if (!env.API_LIMIT || req.method === 'OPTIONS' || freePath(req.method, path)) return null;
   const key = limitKey(req);
   const { success } = await env.API_LIMIT.limit({ key });
-  return success ? null : key;
+  if (!success) return key;
+  if (env.FAMILY_LIMIT && familyId) {
+    const fk = `fam:${familyId}`;
+    if (!(await env.FAMILY_LIMIT.limit({ key: fk })).success) return fk;
+  }
+  return null;
 }
 
 export async function checkKeyTries(req: Request, env: LimitEnv): Promise<boolean> {

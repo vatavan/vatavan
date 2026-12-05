@@ -316,9 +316,9 @@ async function noteStopped(env: Env, key: string, req: Request) {
   const k = new Request('https://limits.family.internal/' + encodeURIComponent(key));
   if (await cache.match(k)) return;
   await cache.put(k, new Response('1', { headers: { 'Cache-Control': 'max-age=600' } }));
-  const who = key.startsWith('u:') ? `login ${key.slice(2, 10)}…` : `a signed-out visitor (${req.headers.get('cf-ipcountry') || '?'})`;
+  const who = key.startsWith('fam:') ? 'this family together' : key.startsWith('u:') ? `login ${key.slice(2, 10)}…` : `a signed-out visitor (${req.headers.get('cf-ipcountry') || '?'})`;
   console.log('rate limited', key);
-  const what = key.startsWith('mail:') ? 'asked for more than 5 sign-in emails in a minute' : 'made over 300 requests in a minute';
+  const what = key.startsWith('mail:') ? 'asked for more than 5 sign-in emails in a minute' : key.startsWith('fam:') ? 'made over 3,000 requests in a minute' : 'made over 300 requests in a minute';
   await rpcAs(env, 'ops_record', { job: 'reading', ok: false, detail: `${who} ${what}` }).catch(() => {});
 }
 
@@ -473,7 +473,7 @@ async function apiHandle(req: Request, env: Env, ctx?: ExecutionContext, family?
   }
   if (u.pathname === '/standing') return standing(req, env);
   if (u.pathname === '/export/run' && req.method === 'POST') return exportRun(req, env);
-  const stopped = await checkApi(req, env);
+  const stopped = await checkApi(req, env, family?.id);
   if (stopped) { ctx?.waitUntil(noteStopped(env, stopped, req)); return tooMany(req.headers.get('origin')); }
   const records = /^\/(rest|storage)\/v1\//.test(u.pathname) && req.method !== 'OPTIONS';
   // a family that lapsed past its grace rests: sign-in still works, so the app can say why (shared: the families row; hosted: Vatavan's answer)

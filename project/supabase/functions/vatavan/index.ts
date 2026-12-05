@@ -648,6 +648,7 @@ Deno.serve(async (req) => {
 
     if (path === '/billing/receipts') {
       // this family's receipts, newest first: number, date, item and amount (the email has the rest)
+      if (limited('r' + ip, 30)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
       const fam = await familyOf(b.token, b.slug);
       if (!fam) return reply({ receipts: [] });
       const { data } = await db.from('receipts').select('number, paid_at, description, amount, refunded_amount, emailed_at').eq('family_id', fam.id).order('paid_at', { ascending: false }).limit(50);
