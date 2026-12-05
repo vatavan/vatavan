@@ -47,3 +47,19 @@ export function receiptEmail(r: ReceiptData): Email {
     button: r.kind === 'support' ? undefined : { label: 'See your plan', href: 'https://vatavan.com/#billing' },
   };
 }
+
+/** the short note when Vatavan refunds a payment (only ever as an exception: payments are non-refundable once made) */
+export function refundSubject(number: string) { return `Refund issued for receipt ${number}`; }
+export function refundEmail(r: { number: string; description: string; refunded: number; amount: number; refundId: string; name: string; familyName: string }): Email {
+  const first = esc(r.name.trim().split(/\s+/)[0] || 'there'), full = r.refunded >= r.amount;
+  return {
+    headline: 'Refund issued.',
+    preheader: `${inr(r.refunded)} back for receipt ${r.number}`,
+    paras: [`Hello ${first},`,
+      `We’ve refunded ${full ? 'the full amount of' : ''} ${inr(r.refunded)} for receipt ${esc(r.number)} (${esc(r.description)}). It usually reaches your UPI, card or bank account in 5 to 7 working days.`,
+      'Payments to Vatavan are non-refundable once made, so this is a one-off correction from us, for example a charge made by mistake or twice.',
+      `Your family’s plan isn’t changed by this note; if anything about ${esc(r.familyName)}’s plan changes, we’ll tell you separately.`,
+      'Questions? Reply to this email or write to <a href="mailto:hello@vatavan.com">hello@vatavan.com</a>.'],
+    rows: [['Receipt number', r.number], ['Item', r.description], ['Refund ID', r.refundId], ['=Refunded', inr(r.refunded)]],
+  };
+}

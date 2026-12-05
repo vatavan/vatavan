@@ -30,3 +30,10 @@ test('names from people are escaped in the email', () => {
   const html = emailHtml(receiptEmail({ ...base, kind: 'lifetime', name: '<b>X</b>', familyName: '<i>Y</i>' }));
   assert.ok(!html.includes('<b>X</b>') && !html.includes('<i>Y</i>'));
 });
+
+import { refundEmail, refundSubject } from '../project/supabase/functions/vatavan/receipt.ts';
+test('refund note: a one-off correction, payments stay non-refundable, plan unchanged', () => {
+  const t = emailText(refundEmail({ number: 'VTV-2026-00001', description: 'Family plan (10 GB), one year', refunded: 74_900, amount: 74_900, refundId: 'rfnd_test1', name: 'Asha Sharma', familyName: 'Sharma Parivar' }));
+  for (const s of ['VTV-2026-00001', 'rfnd_test1', 'Refunded: ₹749', 'non-refundable once made', 'one-off correction', 'plan isn’t changed']) assert.ok(t.includes(s), s);
+  assert.equal(refundSubject('VTV-2026-00001'), 'Refund issued for receipt VTV-2026-00001');
+});
