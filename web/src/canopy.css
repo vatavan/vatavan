@@ -248,3 +248,9 @@ a.proffam:hover { background: var(--hover); text-decoration: none; }
 .admin-more { margin: 18px 0; }
 .admin-more > summary { cursor: pointer; font-weight: 600; padding: 10px 2px; color: var(--text2); }
 .admin-more[open] > summary { margin-bottom: 8px; }
+
+/* Free plan nudge for admins (PlanBanner.tsx FreePlanBanner) and the gift card on Admin → Plan */
+.plan-banner.free { background: color-mix(in srgb, var(--marigold, #f2a93b) 16%, var(--card, #fff)); border-color: color-mix(in srgb, var(--marigold, #f2a93b) 45%, transparent); }
+.plan-banner.free b { font-weight: 650; }
+.adminplan .plangift { margin-top: 16px; display: grid; gap: 8px; justify-items: start; }
+.adminplan .plangift h4 { margin: 0; }

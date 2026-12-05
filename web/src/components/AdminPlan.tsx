@@ -51,6 +51,12 @@ export function AdminPlan() {
           {!paid && <p className="muted small" style={{ marginTop: 12 }}>Family is ₹999 a year, or Lifetime ₹4,999 once. If a Family plan isn’t renewed, the site goes back to Free: nothing is deleted.</p>}
         </div>
       </div>
+
+      <div className="card plangift">
+        <h4>Support Vatavan</h4>
+        <p className="muted small">A gift to help keep Vatavan running for every family. <b>It doesn’t change your plan</b>: to switch on the features above, choose Family or Lifetime.</p>
+        <a className="pill ghost small" href="https://vatavan.com/#support" target="_blank" rel="noopener">Give a gift</a>
+      </div>
     </section>
   );
 }

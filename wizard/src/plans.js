@@ -1,7 +1,7 @@
 // Plans on the shared platform, for vatavan.com's pages. Same numbers as project/supabase/functions/vatavan/billing.ts
 // and web/src/lib/plans.ts (tests/billing.test.mjs checks they agree). Free has the essentials; Family and Lifetime add the features in PAID_FEATURES and more storage.
 export const PLANS = {
-  free: { name: 'Free', gb: 2, price: '₹0', per: '', blurb: 'The family tree, records, calendar and reminders, family notes and 2 GB of storage. Pay what you like, if you want to.' },
+  free: { name: 'Free', gb: 2, price: '₹0', per: '', blurb: 'The family tree, records, calendar and reminders, family notes and 2 GB of storage.' },
   family: { name: 'Family', gb: 10, price: '₹999', per: 'a year', blurb: 'Everything in Free, plus the features below and 10 GB of storage. Renews every year; stop any time and the website goes back to Free.' },
   lifetime: { name: 'Lifetime', gb: 10, price: '₹4,999', per: 'once', blurb: 'Everything in Family, paid once: about five years of Family, then yours for as long as Vatavan runs.' },
 };

@@ -29,7 +29,7 @@ const LockMark = ({ small = false }: { small?: boolean }) => (
 
 /** The small lock beside anything the Family plan adds (0067), on Free sites only. */
 export const Lock = ({ title = 'Family plan' }: { title?: string }) =>
-  PAID ? null : <span className="lock" role="img" aria-label={`Locked: ${title}`} title={title}><LockMark small /></span>;
+  PAID ? null : <span className="lock" role="img" aria-label={`${title}: comes with the Family plan`} title={`${title}: comes with the Family plan (₹999 a year)`}><LockMark small /></span>;
 
 /** The upgrade card: what this feature does, what else the plan adds, the price, and the way forward for whoever can act. */
 function PlanCard({ what, actions = true }: { what: string; actions?: boolean }) {

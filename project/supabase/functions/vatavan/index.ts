@@ -525,7 +525,7 @@ Deno.serve(async (req) => {
       const fam = await familyOf(b.token, b.slug);
       if (!fam) return reply({ error: 'We couldn’t find your family’s website from this computer. Sign in on vatavan.com with the email you signed up with.' }, 400);
       if (!fam.shared) return reply({ error: 'Your website moves to the new plans soon. There’s nothing to pay until then.' }, 409);
-      const { data: subs } = await db.from('subscriptions').select('id, plan, status, quantity, provider_subscription_id').eq('family_id', fam.id).eq('provider', 'razorpay');
+      const { data: subs } = await db.from('subscriptions').select('id, plan, status, quantity, amount, created_at, provider_subscription_id').eq('family_id', fam.id).eq('provider', 'razorpay');
       const { data: life } = await db.from('payments').select('id').eq('family_id', fam.id).eq('kind', 'lifetime').eq('status', 'paid').limit(1);
       const now = planFrom((subs || []) as { plan: string; status: string }[], !!life?.length);
       const live = (x: { status: string }) => ['active', 'cancelling', 'past_due'].includes(x.status);
@@ -542,6 +542,9 @@ Deno.serve(async (req) => {
       if (path === '/billing/subscribe' && what === 'family') {
         if (now.plan !== 'free') return reply({ already: true, message: `You’re already on ${PLANS[now.plan].name}.` });
         const amount = discounted(PLANS.family.amount, pct);
+        // reopening Checkout reuses today's unpaid subscription for the same price instead of making another
+        const waiting = (subs || []).find((x) => x.plan === 'family_yearly' && x.status === 'created' && x.amount === amount && Date.now() - Date.parse(x.created_at as string) < 86_400_000);
+        if (waiting?.provider_subscription_id) return reply({ ...base, subscription_id: waiting.provider_subscription_id, label: recurringInfo('family_yearly', amount).label });
         const made = await rzp('POST', '/subscriptions', { plan_id: await planId('family_yearly', amount), total_count: recurringInfo('family_yearly', amount).total, quantity: 1, customer_notify: 1, notes: { family: fam.slug } });
         await db.from('subscriptions').insert({ family_id: fam.id, provider: 'razorpay', provider_subscription_id: made.id, plan: 'family_yearly', status: 'created', amount, voucher: code && pct ? code : null });
         await take();
