@@ -87,7 +87,7 @@ every try); the alert means someone is looking.
 then signs in as Vatavan's made-up family **probe-a** and tries to read and write **probe-b** through the public
 addresses (tables, forged family header, membership, photos, adding a person). Fails the run if anything leaks.
 The two probe families hold one made-up person each; never put real data in them.
-Run it by hand with **load** ticked for a short load test: 400 requests in 8 bursts as probe-a's member. It passes
+Run it by hand with **load** ticked for a short load test: 500 requests in 5 bursts as probe-a's member. It passes
 when that member is slowed (429 after 300 a minute), nothing answers 5xx, and probe-b still answers at once. It
 also sends you one "someone read unusually fast" alert; that is expected.
 
