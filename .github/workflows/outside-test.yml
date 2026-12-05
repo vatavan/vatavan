@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       slug: { description: 'Family site to test (its <slug>.vatavan.com)', default: 'sathyamangalam' }
-      load: { description: 'Also run the short load test (400 requests to the made-up family A)', type: boolean, default: false }
+      load: { description: 'Also run the short load test (500 requests to the made-up family A)', type: boolean, default: false }
   schedule:
     - cron: '17 21 * * 0'   # Mondays 02:47 IST
 permissions:
