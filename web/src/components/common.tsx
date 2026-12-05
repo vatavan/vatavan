@@ -104,7 +104,7 @@ export function SearchBox({ placeholder, onPick, initial, autoFocus }: { placeho
 }
 
 /* ---------- modal sheet ---------- */
-export function Sheet({ title, sub, onClose, children, footer }: { title: string; sub?: string; onClose: () => void; children: ReactNode; footer: ReactNode }) {
+export function Sheet({ title, sub, onClose, children, footer, plain = false }: { title: string; sub?: string; onClose: () => void; children: ReactNode; footer: ReactNode; plain?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Escape closes only the top sheet (a photo picker can open over the post you're writing)
@@ -114,8 +114,8 @@ export function Sheet({ title, sub, onClose, children, footer }: { title: string
   }, [onClose]);
   return (
     <div className="modal on" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="sheet" ref={ref}>
-        <h3>{title}</h3>{sub && <p className="sub">{sub}</p>}
+      <div className={`sheet${plain ? ' plain' : ''}`} ref={ref}>
+        {!plain && <h3>{title}</h3>}{sub && <p className="sub">{sub}</p>}
         {children}
         <div className="foot">{footer}</div>
       </div>
