@@ -15,6 +15,7 @@ export const RELEASES: Release[] = [
       { icon: '🗣️', text: 'Tamil now has two choices in Theme → Traditions: Tamil, with the words most Tamil homes use (Kanavar, Anni, Athaan), and Tamil (Iyer, Iyengar), with Aathukaarar, Manni and Athimber.' },
       { icon: '✍️', text: 'A few Tamil and Hindi menu and page words now read more naturally.' },
       { icon: '🎨', text: 'Theme is simpler: menus follow the traditions you choose, and page names always show in every script.' },
+      { icon: '📖', text: 'Pages in Hindi or Tamil now cover almost every screen: Theme → Traditions, then tick Pages in हिन्दी or தமிழ் too.' },
     ],
   },
   {
