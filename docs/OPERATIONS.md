@@ -90,11 +90,11 @@ The two probe families hold one made-up person each; never put real data in them
 Run it by hand with **load** ticked for a short load test: 500 requests in 5 bursts as probe-a's member. It passes
 when that member is slowed (429 after 300 a minute), nothing answers 5xx, and probe-b still answers at once. It
 also sends you one "someone read unusually fast" alert; that is expected.
-Known gap (5 Dec 2026 load run): the per-person limit did not stop the runner's 500 requests in 5 s (all 200, site
-fine, median 0.5 s), while 400 signed-out requests from one browser were stopped after ~320. Cloudflare's Worker
-rate-limit binding counts per machine, so a client spreading requests over many connections slips past it. Exact
-counting needs a Durable Object counter or Cloudflare's paid rate-limiting rules; until then the Cloudflare rule
-"Slow down sign-in and code requests" (10 per 10 s per address) and Supabase's 20 emails an hour guard the costly paths.
+Load run finding (5 Dec 2026), fixed the same day: Cloudflare's rate-limit binding counts per machine, so the
+runner's 500 requests over many connections all got through. Now every Worker copy also adds its count to one shared
+counter per key every 5 requests (`exactOk` in `reminders/src/limits.ts`, Durable Object `RateCounter`, binding
+`COUNTER` in wrangler.shared.toml), so a person past 300 a minute, or a family past 3,000, is stopped across machines
+(at most a few requests over). If the counter can't be reached it fails open and the per-machine limit still applies.
 
 Cloudflare security rules (vatavan.com, free plan): custom rule **Block exploit scans** (.env, .git, wp-admin,
 wp-login, xmlrpc, phpmyadmin, .php/.asp/.jsp/.cgi/.sql/.bak paths → Block) and rate rule **Slow down sign-in and
@@ -104,6 +104,11 @@ blocked 10 s). Bot Fight Mode stays off: it can't be skipped on the free plan an
 Rate limits on the shared Worker: 300 requests a minute per signed-in person (or per address when signed out),
 5 sign-in emails a minute per address, and 3,000 a minute for one whole family together (`FAMILY_LIMIT`), so a very
 busy family can't slow the others.
+
+## Complimentary Lifetime
+Vatavan can give a family Lifetime without a payment (project 0031): a `vatavan.payments` row with kind `lifetime`,
+amount 0 and an order id starting `comp:` (counts as no money, no receipt), then
+`select public.family_set_plan('<slug>', 'lifetime', 10);`. Sathyamangalam has it since 5 Dec 2026 (no longer a demo).
 
 ## Demo family
 **demo.vatavan.com** = "The Iyer family (demo)": the made-up sample family from `templates/sample-family.xlsx`
