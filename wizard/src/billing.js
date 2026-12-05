@@ -118,6 +118,18 @@ export function billingPage(go, mode = 'plan') {
         } }, 'Give')));
   };
 
+  /** receipts, newest first; each was also emailed */
+  const receiptsCard = () => {
+    const list = h('div', {}, h('p', { class: 'small muted' }, 'Loading…'));
+    billing.receipts(slug).then((r) => {
+      const rows = r?.receipts || [];
+      list.replaceChildren(rows.length ? h('table', { class: 'receipts' }, h('tbody', {}, ...rows.map((x) => h('tr', {},
+        h('td', {}, h('b', {}, x.number), h('br'), h('span', { class: 'small muted' }, day(x.paid_at))), h('td', {}, x.description), h('td', { class: 'amt' }, inr(x.amount))))))
+        : h('p', { class: 'small muted' }, 'No payments yet. Every payment gets a numbered receipt by email, listed here too.'));
+    }).catch(() => list.replaceChildren(h('p', { class: 'small muted' }, 'Receipts couldn’t load just now.')));
+    return h('div', { class: 'card soft' }, h('h3', {}, 'Receipts.'), list);
+  };
+
   const load = async () => {
     const r = await familyStatus();
     const st = planState(r);
@@ -135,7 +147,7 @@ export function billingPage(go, mode = 'plan') {
       h('div', { class: 'plans three' }, ...ORDER.map((id) => planCard(id, st)).filter(Boolean)),
       h('div', { class: 'card soft' }, h('h3', {}, 'What Family and Lifetime add.'), h('ul', {}, PAID_FEATURES.map((f) => h('li', {}, f)))),
       st.plan === 'free' ? h('p', { class: 'small muted' }, 'Have a voucher? You’ll enter it at checkout.') : null,
-      spaceCard(st),
+      spaceCard(st), receiptsCard(),
       h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Payments are non-refundable once made (', h('a', { href: '/refunds.html' }, 'cancellation and refunds'), ').'),
       who.email ? h('p', { class: 'small muted' }, `Receipts go to ${who.email}.`) : null].filter(Boolean));
   };

@@ -163,4 +163,5 @@ export const billing = {
   confirm: (r, slug) => post('/billing/confirm', { token: read()?.token, slug, razorpay_payment_id: r.razorpay_payment_id, razorpay_subscription_id: r.razorpay_subscription_id,
     razorpay_order_id: r.razorpay_order_id, razorpay_signature: r.razorpay_signature }),
   cancel: (which, slug) => post('/billing/cancel', { token: read()?.token, which, slug }, { timeout: 20000 }),
+  receipts: (slug) => post('/billing/receipts', { token: read()?.token, slug }),
 };
