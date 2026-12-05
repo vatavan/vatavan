@@ -27,7 +27,7 @@ export function useHeritage() {
     gender, south, community: pack.id,
     /** null when the member's traditions have no border (English) */
     border: borderFor(gender, p.border, pack.id),
-    scripts: (south ? ((p.scripts as ScriptsPref) || 'both') : 'en') as ScriptsPref,
+    scripts: (south ? 'both' : 'en') as ScriptsPref,   // the Names in choice was removed from Theme (Dec 2026)
     /** the background floor art is on (the member's Theme switch) */
     kolam: p.kolam !== false && !!motifFor(pack.id),
     motif: motifFor(pack.id),

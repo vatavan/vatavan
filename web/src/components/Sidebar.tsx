@@ -11,7 +11,7 @@ import { applyMode, applyTextSize, applyTheme, savedTextSize, savedTheme, TEXT_S
 import { COLOURS, MODES, MODE_LABEL, STYLES, STYLE_HINT, THEME_LABEL, type Mode, type Prefs, type Theme } from '../lib/types';
 import { hasUnseen } from '../lib/whatsnew';
 import { setHeritagePrefs, useHeritage } from './Heritage';
-import { SCRIPTS, TEXTILE, borderChoices, borderName, type Border, type Scripts } from '../lib/heritage';
+import { TEXTILE, borderChoices, borderName, type Border } from '../lib/heritage';
 import { setMenuLang, useMenuLang, useT } from '../lib/menulang';
 import { familyCommunity, PACK_LIST, PACKS, setCommunity, setFestivals, useCommunityId, useFestivals, usePack, type CommunityId } from '../lib/community';
 import { FestivalPicker } from './FestivalPicker';
@@ -150,12 +150,8 @@ export function ThemePicker({ api }: { api: { savePrefs: (p: Partial<Prefs>) => 
           {choices.map((b: Border) => <button key={b} role="radio" aria-checked={h.border === b} className={h.border === b ? 'on' : ''} title={TEXTILE.get(b)?.from} onClick={() => save({ border: b })}>{legacy ? borderName(b).split(' · ')[1] : borderName(b)}</button>)}
         </div>
       </>}
-      <p className="themelabel">Names in</p>
-      <div className="seg four" role="radiogroup" aria-label="Names in">
-        {SCRIPTS.map(([k, t, lang]) => <button key={k} role="radio" lang={lang} aria-checked={h.scripts === k} className={h.scripts === k ? 'on' : ''} onClick={() => save({ scripts: k as Scripts })}>{t}</button>)}
-      </div>
       <TraditionsRow />
-      <MenuLangRow />
+      <PagesRow />
       <TextSizeRow />
       {h.motif && <label className="themetoggle"><input type="checkbox" checked={h.kolam} onChange={(e) => save({ kolam: e.target.checked })} /> Background art <span className="muted">({MOTIF_NAME[h.motif]})</span></label>}
     </div>
@@ -184,21 +180,13 @@ function TextSizeRow() {
   </>);
 }
 
-/** Menus in English or the member's language, on this device. */
-function MenuLangRow() {
+/** Pages in the member's menu language (it follows Traditions), as a first draft, on this device. */
+function PagesRow() {
   const l = useMenuLang();
   const pages = usePagesOn();
   const pack = usePack();
-  const opts: [string, string, string][] = [['en', 'English', 'en']];
-  if (pack.lang !== 'en') opts.push([pack.lang, pack.native, pack.lang]);
-  return (<>
-    <p className="themelabel">Menus in</p>
-    <div className="seg" role="radiogroup" aria-label="Menus in">
-      {opts.map(([k, label, lang]) =>
-        <button key={k} role="radio" lang={lang} aria-checked={l === k} className={l === k ? 'on' : ''} onClick={() => setMenuLang(k)}>{label}</button>)}
-    </div>
-    {hasPages(l) && <label className="themetoggle"><input type="checkbox" checked={pages} onChange={(e) => setPagesOn(e.target.checked)} /> Pages too <span className="muted">(first draft)</span></label>}
-  </>);
+  if (!hasPages(l)) return null;
+  return <label className="themetoggle"><input type="checkbox" checked={pages} onChange={(e) => setPagesOn(e.target.checked)} /> Pages in {pack.native} too <span className="muted">(first draft)</span></label>;
 }
 
 /** Whose traditions: family words, menus, calendar and festivals. Per device; the family's default comes from site.config.json. */
