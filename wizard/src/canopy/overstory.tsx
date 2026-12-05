@@ -104,6 +104,8 @@ export interface OverstoryStudioLandingProps {
     logo?: string
     /** One line and the main button under the hero logo, so the first screen says what this is. */
     promise?: string
+    /** A large serif line above the promise. */
+    promiseTitle?: React.ReactNode
     cue?: string
   }
   logos?: OvsLogo[]
@@ -1960,7 +1962,8 @@ export default function OverstoryStudioLanding({
                 <span><img src={H.logo} alt={brand} /></span>
                 {H.promise ? (
                   <div className="ovs-hero-promise">
-                    <p>{H.promise}</p>
+                    {H.promiseTitle ? <p className="ovs-hero-title">{H.promiseTitle}</p> : null}
+                    <p className="ovs-hero-sub">{H.promise}</p>
                     <Magnet className="ovs-btn ovs-btn-dark ovs-btn-xl" href="#begin" onClick={book("hero")}>
                       <span>{bookLabel}</span>
                       <Arrow />
