@@ -21,6 +21,6 @@ describe('mention emails', () => {
   it('several mentions become one email per person', () => {
     const g = groupByPerson([row({ id: 1 }), row({ id: 2, user_id: 'u2' }), row({ id: 3, title: 'Diwali' })]);
     expect(g.map((x) => x.length)).toEqual([2, 1]);
-    expect(mentionEmail(g[0]).subject).toBe('You were mentioned 2 times in Talk');
+    expect(mentionEmail(g[0]).subject).toBe('You were mentioned 2 times in Family notes');
   });
 });

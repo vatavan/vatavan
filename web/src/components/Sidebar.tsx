@@ -44,7 +44,7 @@ const I = {
   events: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4" /></svg>,
   photos: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="M21 16l-5-5-8 8.5" /></svg>,
   browse: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M8 12h12M12 18h8" /><circle cx="4.5" cy="12" r=".6" fill="currentColor" /><circle cx="8.5" cy="18" r=".6" fill="currentColor" /></svg>,
-  talk: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.3A7.5 7.5 0 1 1 20 12z" /><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" /></svg>,
+  talk: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6.5A.5.5 0 0 1 6 20z" /><path d="M14 3.5V8h4.5M9 12h6.5M9 15.5h4.5" /></svg>,
   me: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>,
   privacy: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg>,
   theme: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.4-9-7.4z" /><circle cx="7.5" cy="11" r="1" fill="currentColor" /><circle cx="10.5" cy="7.5" r="1" fill="currentColor" /><circle cx="15" cy="7.5" r="1" fill="currentColor" /></svg>,
@@ -78,9 +78,9 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
         {link('#/events', route.page === 'events', I.events, 'Events', undefined, true)}
         {link('#/photos', route.page === 'photos', I.photos, 'Photos')}
 
-        <p className="navgroup">{t('Conversations')}</p>
-        {link('#/talk', route.page === 'talk', I.talk, 'Talk', questionsWaiting ? `${questionsWaiting} ${questionsWaiting === 1 ? 'question' : 'questions'} for you` : 'With the whole family')}
-        <MessagesLink on={route.page === 'chat'} onNavigate={onNavigate} />
+        <p className="navgroup">{t('Notes and letters')}</p>
+        {link('#/talk', route.page === 'talk', I.talk, 'Family notes', questionsWaiting ? `${questionsWaiting} ${questionsWaiting === 1 ? 'question' : 'questions'} for you` : 'With the whole family')}
+        <LettersLink on={route.page === 'chat'} onNavigate={onNavigate} />
 
         <p className="navgroup">{t('You')}</p>
         {myId && family.byId.has(myId) && link(`#/p/${myId}`, route.page === 'person' && route.id === myId, I.me, 'My profile')}
@@ -163,13 +163,13 @@ export function ThemePicker({ api }: { api: { savePrefs: (p: Partial<Prefs>) => 
   );
 }
 
-function MessagesLink({ on, onNavigate }: { on: boolean; onNavigate: () => void }) {
+function LettersLink({ on, onNavigate }: { on: boolean; onNavigate: () => void }) {
   const { unread, onlineIds } = usePresence();
   const t = useT();
   return (
     <a href="#/chat" className={on ? 'on' : ''} onClick={onNavigate}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" /></svg>
-      <span className="navtext">{t('Messages')}<small>{t('Private, one-to-one')}</small></span><Lock title="Private notes" />{unread > 0 ? <span className="navbadge">{unread > 9 ? '9+' : unread}</span> : onlineIds.length > 0 ? <span className="navonline"><i className="sdot online" />{onlineIds.length}</span> : null}
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" /></svg>
+      <span className="navtext">{t('Letters')}<small>{t('Private, one-to-one')}</small></span><Lock title="Letters" />{unread > 0 ? <span className="navbadge">{unread > 9 ? '9+' : unread}</span> : onlineIds.length > 0 ? <span className="navonline"><i className="sdot online" />{onlineIds.length}</span> : null}
     </a>
   );
 }

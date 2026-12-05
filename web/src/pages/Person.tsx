@@ -96,7 +96,7 @@ export function Person({ id }: { id: string }) {
           {needsConsent && <button className="pill" onClick={() => setSheet('consent')}>{relation === 'self' ? 'Set up your profile' : `Give consent for ${first}`}</button>}
           {manage && !needsConsent && <button className="pill" onClick={() => setSheet('edit')}>{Object.keys(f).length ? 'Edit profile' : 'Add photo & details'}</button>}
           {kidSelf && <button className="pill" onClick={() => setSheet('suggest')}>Suggest a change</button>}
-          {joined && id !== myId && <button className="pill" onClick={() => go('chat/' + id)}>Message {first}</button>}
+          {joined && id !== myId && <button className="pill" onClick={() => go('chat/' + id)}>Write to {first}</button>}
           {p.is_living && !joined && !snap.invited.includes(id) && <button className="pill ghost" onClick={() => setSheet('invite')}>Invite {first}</button>}
           {p.is_living && !joined && !amMinor && isElder(p.birth_year) && !isMinor(id) && myId !== id && <button className="pill ghost" onClick={() => setSheet('elder')}>Set this up for {first}</button>}
           {isSteward && <button className="pill ghost" onClick={() => setSheet('add')}>Add a relative</button>}

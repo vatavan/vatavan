@@ -292,7 +292,7 @@ export function WhatYouCanDo() {
     ['Look after others', 'Fill in details for close family who haven’t joined yet. Parents look after children until 18; children keep a late parent’s memory. Once someone joins, their profile is theirs.'],
     ['Invite relatives', 'Open a relative’s profile and choose Invite. They join as a member, linked to their place in the tree.'],
     ['Share photos', 'Add family pictures and tag people. Anyone tagged can approve or hide the photo.'],
-    ['Talk together', 'Start a conversation about a tradition, a recipe or a festival, reply, and react with 🙏 ❤️ 👍.'],
+    ['Family notes', 'Start a note about a tradition, a recipe or a festival, reply, and react with 🙏 ❤️ 👍.'],
     ['Never miss a day', 'The calendar shows birthdays, Tamil birthdays, anniversaries, remembrance days, festivals and the Tamil date.'],
     ['Stay in the loop', 'The bell shows who joined, new details you can see, and photos you’re tagged in.'],
     ['Your data, your call', 'Download everything about you, withdraw consent, or ask for it all to be deleted.'],
@@ -306,7 +306,7 @@ export function WhatYouCanDo() {
   const admin = [
     ['Choose roles', 'Make someone a member, steward or admin when you invite them, or later from the Admin page.'],
     ['Tell the family’s story', 'Edit the story, the family photo and the traditions’ roots on this page.'],
-    ['Look after Talk', 'Pin important conversations, close them for replies, or remove posts that don’t belong.'],
+    ['Look after Family notes', 'Pin important notes, close them for replies, or remove posts that don’t belong.'],
     ['Manage accounts', 'Pause an account, see who has joined, and remove people from the tree.'],
     ['Handle requests', 'Complete deletion requests and review the change history.'],
   ];

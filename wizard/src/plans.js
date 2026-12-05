@@ -8,7 +8,7 @@ export const PLANS = {
 export const ORDER = ['free', 'family', 'lifetime'];
 /** what Free includes, and what Family and Lifetime add (enforced on the family sites: migration 0067, web/src/lib/site.ts PAID) */
 export const FREE_FEATURES = ['Family tree with every generation', 'Profiles with per-detail privacy', 'Calendar, birthdays and email reminders', 'Family notes', 'Traditions, family words and menus in your language', '2 GB of storage'];
-export const PAID_FEATURES = ['Family events with replies', 'AI writing help: fix grammar, make it clearer, shorter or warmer', 'AI voice to text: speak in any language, get it written in English', 'Download the family tree (GEDCOM and print-ready chart)', 'Colour themes', '10 GB of storage, and more when you need it'];
+export const PAID_FEATURES = ['Letters: write to one relative, privately', 'Family events with replies', 'AI writing help: fix grammar, make it clearer, shorter or warmer', 'AI voice to text: speak in any language, get it written in English', 'Download the family tree (GEDCOM and print-ready chart)', 'Colour themes', '10 GB of storage, and more when you need it'];
 export const STORAGE_PACK = { gb: 10, price: '₹399', per: 'a year' };
 export const SUPPORT = { min: 99, max: 50000, picks: [199, 499, 999] };
 export const VOUCHER_PERCENT = 25;

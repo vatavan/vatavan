@@ -17,7 +17,7 @@ describe('breadcrumbs', () => {
   });
   it('names people, conversations, months and sections', () => {
     expect(labels('#/p/P1')).toEqual(['Home', 'Family tree', 'Lakshmi Chidambaram']);
-    expect(labels('#/talk/' + 'a'.repeat(8) + '-0000-0000-0000-000000000000')).toEqual(['Home', 'Talk', 'Pongal plans']);
+    expect(labels('#/talk/' + 'a'.repeat(8) + '-0000-0000-0000-000000000000')).toEqual(['Home', 'Family notes', 'Pongal plans']);
     expect(labels('#/calendar/2026-11-15')).toEqual(['Home', 'Calendar', 'November 2026', '15 Nov']);
     expect(at('#/calendar/2026-11-15')[2].href).toBe('#/calendar/2026-11');
     expect(labels('#/help/invite')).toEqual(['Home', 'Help & FAQ', 'Inviting relatives']);
@@ -26,7 +26,7 @@ describe('breadcrumbs', () => {
   it('stewards see their own page name, and unknown ids get a plain fallback', () => {
     expect(labels('#/admin/requests', { ...ctx, isAdmin: false })).toEqual(['Home', 'Requests to join']);
     expect(labels('#/p/NOPE')).toEqual(['Home', 'Family tree', 'Person']);
-    expect(labels('#/chat/NOPE')).toEqual(['Home', 'Messages', 'Conversation']);
+    expect(labels('#/chat/NOPE')).toEqual(['Home', 'Letters', 'Letter']);
   });
   it('Back without history goes one step up', () => {
     expect(parentHref(at('#/p/P1'))).toBe('#/tree');

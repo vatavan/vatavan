@@ -59,7 +59,7 @@ export function Admin({ initialTab }: { initialTab?: string }) {
         <p className="subhead">{snap.joined.length} of {snap.persons.filter((p) => p.is_living).length} living relatives have joined{open.length ? ` · ${open.length} deletion request${open.length > 1 ? 's' : ''} waiting` : ''}.</p>
       </section>
       <div className="seg" role="tablist" style={{ margin: '40px auto 30px', display: 'flex', width: 'fit-content' }}>
-        {([['requests', 'Requests to join'], ['invite', 'Invitations'], ['missing', `No email yet${missing.length ? ` (${missing.length})` : ''}`], ['members', 'Members & roles'], ['messages', 'Messages'], ['deletions', `Deletion requests${open.length ? ` (${open.length})` : ''}`], ['audit', 'Recent changes']] as [Tab, string][]).filter(([k]) => allowed.includes(k)).map(([k, l]) => (
+        {([['requests', 'Requests to join'], ['invite', 'Invitations'], ['missing', `No email yet${missing.length ? ` (${missing.length})` : ''}`], ['members', 'Members & roles'], ['messages', 'Letters'], ['deletions', `Deletion requests${open.length ? ` (${open.length})` : ''}`], ['audit', 'Recent changes']] as [Tab, string][]).filter(([k]) => allowed.includes(k)).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>

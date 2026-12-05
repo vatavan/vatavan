@@ -4,7 +4,7 @@ import { fullName } from '../lib/format';
 import { statusLabel, StatusDot, usePresence } from '../lib/presence';
 import { Avatar, go } from './common';
 
-/** Top bar: "● 3 online" with faces; opens a list of who's online and who was here recently, each with Message. */
+/** Top bar: "● 3 online" with faces; opens a list of who's online and who was here recently, each with Write. */
 export function OnlineButton() {
   const { family, snap } = useStore();
   const { onlineIds, statusOf, seen } = usePresence();
@@ -39,7 +39,7 @@ export function OnlineButton() {
           <span className="on-av"><Avatar id={id} size={40} /><StatusDot status={st} size={11} /></span>
           <span><b>{fullName(family.byId.get(id))}</b><small className={st.kind}>{statusLabel(st)}</small></span>
         </button>
-        <button className="pill ghost small" onClick={() => { setOpen(false); go('chat/' + id); }}>Message</button>
+        <button className="pill ghost small" onClick={() => { setOpen(false); go('chat/' + id); }}>Write</button>
       </li>
     );
   };
@@ -66,14 +66,14 @@ export function OnlineButton() {
   );
 }
 
-/** Top bar: speech bubble with the number of unread messages. */
+/** Top bar: envelope with the number of unread letters. */
 export function ChatButton() {
   const { unread } = usePresence();
   const { snap } = useStore();
   if (!snap.me) return null;
   return (
-    <button className="bellbtn chatbtn" onClick={() => go('chat')} aria-label={unread ? `Messages, ${unread} unread` : 'Messages'} title="Messages">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" /></svg>
+    <button className="bellbtn chatbtn" onClick={() => go('chat')} aria-label={unread ? `Letters, ${unread} unread` : 'Letters'} title="Letters">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" /></svg>
       {unread > 0 && <span className="belldot">{unread > 9 ? '9+' : unread}</span>}
     </button>
   );

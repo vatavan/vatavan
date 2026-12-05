@@ -65,7 +65,7 @@ export function VoiceAnswer({ title, sub, onText, onClose }: { title: string; su
 
   const live = phase === 'recording' || phase === 'starting';
   return (
-    <Sheet title={title} sub={sub || 'Talk for up to 5 minutes, in any language. The words appear in your reply to check before you send. Your voice isn’t kept.'}
+    <Sheet title={title} sub={sub || 'Speak for up to 5 minutes, in any language. The words appear in your reply to check before you send. Your voice isn’t kept.'}
       onClose={() => { if (live) stop(); onClose(); }} footer={<button className="btn" onClick={() => { if (live) stop(); onClose(); }}>Cancel</button>}>
       {phase === 'writing' ? (
         <div className="rec-stage"><div className="spinner" aria-hidden="true" /><p className="note" aria-live="polite">Writing it down{piece[1] > 1 ? ` (${piece[0]} of ${piece[1]})` : ''}…</p></div>

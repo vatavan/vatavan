@@ -39,7 +39,7 @@ const FAQ: OvsFaq[] = [
 function plans(member: boolean): OvsPlan[] {
   const feats: Record<string, string[]> = {
     free: ['Family tree, records and calendar', 'Reminders and family notes', '2 GB of storage'],
-    family: ['Everything in Free', 'Family events with replies', 'AI writing help and AI voice to text', 'Tree downloads and themes', '10 GB of storage'],
+    family: ['Everything in Free', 'Letters between two relatives', 'Family events with replies', 'AI writing help and AI voice to text', 'Tree downloads and themes', '10 GB of storage'],
     lifetime: ['Everything in Family', 'Pay once: about five years of Family', '10 GB of storage, for life'],
   };
   return ORDER.map((id) => {

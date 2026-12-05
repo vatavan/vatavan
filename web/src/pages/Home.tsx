@@ -116,7 +116,7 @@ export function Home() {
       <div id="h-upcoming" className="hsec"><ComingUp items={upcoming} /></div>
 
       <section className="section hsec" id="h-talk">
-        <div className="section-head"><h3 className="sec-title">Talk. <span>{snap.threads.length ? 'Latest conversations.' : 'Traditions, recipes, festivals.'}</span></h3>
+        <div className="section-head"><h3 className="sec-title">Family notes. <span>{snap.threads.length ? 'Latest notes.' : 'Traditions, recipes, festivals.'}</span></h3>
           <button className="tlink small" onClick={() => go('talk')}>{snap.threads.length ? 'See all' : 'Start one'}</button></div>
         {snap.threads.length ? (
           <div className="threadlist">{[...snap.threads].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.last_activity_at.localeCompare(a.last_activity_at)).slice(0, 4).map((t) => (
@@ -128,7 +128,7 @@ export function Home() {
           ))}</div>
         ) : (
           <div className="nudge"><p>Ask the family about a tradition, share a favourite recipe, or plan the next get-together.</p>
-            <button className="pill small" onClick={() => go('talk')}>Start a conversation</button></div>
+            <button className="pill small" onClick={() => go('talk')}>Write a note</button></div>
         )}
       </section>
 

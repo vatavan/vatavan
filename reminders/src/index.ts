@@ -2,7 +2,7 @@
  * Family website reminders and welcome emails.
  *
  * Every 10 minutes: sends a welcome email to anyone who has just joined (welcome_due()),
- * and an email to anyone who was @-mentioned in Talk (mentions_due(), 0017).
+ * and an email to anyone who was @-mentioned in Family notes (mentions_due(), 0017).
  *
  * Every day at 7:00 India time (01:30 UTC):
  * On the 1st it sends the month's digest; every day it sends one ready-to-forward

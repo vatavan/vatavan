@@ -56,7 +56,7 @@ export function subjectFor(w: WeeklyData, up: Upcoming[]): string {
     ...up.filter((u) => u.icon === '🎂').map((u) => u.text),
     ...up.filter((u) => u.icon === '🌼').map((u) => u.text),
     ...(w.joined.length ? [`${plural(w.joined.length, 'new face')} on the site`] : []),
-    ...(w.threads.length ? [`${plural(w.threads.length, 'conversation')} in Talk`] : []),
+    ...(w.threads.length ? [`${plural(w.threads.length, 'note')} in Family notes`] : []),
   ];
   if (!bits.length) return 'This week in the family';
   const head = bits.slice(0, 2).join(', ');
@@ -84,12 +84,12 @@ export function weeklyEmail(w: WeeklyData, up: Upcoming[], given: string, today:
   const ntxt: string[] = [];
   if (w.joined.length) {
     const names = w.joined.slice(0, 8).map(esc).join(', ') + (w.joined.length > 8 ? ` and ${w.joined.length - 8} more` : '');
-    news.push(row('Joined', `👋 ${names}. Say hello in ${a(`${B.SITE}/#/chat`, 'Messages')}.`));
+    news.push(row('Joined', `👋 ${names}. Write to them in ${a(`${B.SITE}/#/chat`, 'Letters')}.`));
     ntxt.push(`👋 Joined: ${w.joined.join(', ')}`);
   }
   for (const t of w.threads) {
-    const what = t.new ? (t.replies ? `new, ${plural(t.replies, 'reply', 'replies')}` : 'new conversation') : plural(t.replies, 'new reply', 'new replies');
-    news.push(row('Talk', `💬 ${a(`${B.SITE}/#/talk/${t.id}`, esc(t.title))} <span style="color:${C.grey}">· ${what}</span>`));
+    const what = t.new ? (t.replies ? `new, ${plural(t.replies, 'reply', 'replies')}` : 'new note') : plural(t.replies, 'new reply', 'new replies');
+    news.push(row('Family notes', `📝 ${a(`${B.SITE}/#/talk/${t.id}`, esc(t.title))} <span style="color:${C.grey}">· ${what}</span>`));
     ntxt.push(`💬 ${t.title} (${what}): ${B.SITE}/#/talk/${t.id}`);
   }
   if (w.photos) {

@@ -14,7 +14,7 @@ describe('news emails', () => {
     const m = newsEmail(row);
     expect(m.subject).toBe(row.title);
     expect(m.html).toContain('Hi Asha');
-    expect(m.html).toContain('Open the conversation');
+    expect(m.html).toContain('Open the note');
     expect(m.html).not.toContain('**');
     expect(m.text).toContain('@Bala');
     expect(m.text).toContain('https://ourfamily.example/#/talk/0b6f0a1e');

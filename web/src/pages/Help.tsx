@@ -38,8 +38,8 @@ export function Help({ section }: { section?: string }) {
           ))}</div>
         </section>
       ))}
-      {!groups.length && <p className="emptyhint" style={{ textAlign: 'center' }}>No answers for “{q}”. Try other words, or ask in Talk.</p>}
-      <p className="emptyhint" style={{ textAlign: 'center', margin: '40px 0' }}>Still stuck? Ask in <a href="#/talk">Talk</a>, {ADMIN.phone ? <>, or call or WhatsApp {ADMIN.short} on <a href={`tel:${ADMIN.tel}`}>{ADMIN.phone}</a></> : null}.</p>
+      {!groups.length && <p className="emptyhint" style={{ textAlign: 'center' }}>No answers for “{q}”. Try other words, or ask in Family notes.</p>}
+      <p className="emptyhint" style={{ textAlign: 'center', margin: '40px 0' }}>Still stuck? Ask in <a href="#/talk">Family notes</a>, {ADMIN.phone ? <>, or call or WhatsApp {ADMIN.short} on <a href={`tel:${ADMIN.tel}`}>{ADMIN.phone}</a></> : null}.</p>
     </div>
   );
 }

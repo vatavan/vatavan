@@ -20,7 +20,7 @@ function injected(): Injected {
 const inj = injected();
 /** true when this page was served by the shared Worker (one database for every family) */
 export const SHARED: boolean = !!inj.siteUrl;
-/** Family and Lifetime add private notes, events, writing help and voice, tree downloads and themes (0067); self-hosted sites have them all */
+/** Family and Lifetime add letters, events, writing help and voice, tree downloads and themes (0067); self-hosted sites have them all */
 export const PAID: boolean = !SHARED || inj.plan === 'family' || inj.plan === 'lifetime';
 const cfg = { ...file, ...inj, admin: SHARED ? { name: 'the Family Admin', shortName: 'Family Admin', phone: '', whatsapp: '' } : file.admin };
 
