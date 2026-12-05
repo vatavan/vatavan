@@ -67,7 +67,7 @@ function SeeInside() {
           <p className="ovs-lede" data-rv>This is our demo family, the Iyers. Everyone in it is invented. Your family’s website looks like this, with your people, your traditions and your colours.</p>
         </div>
         <figure className="ovs-inside-video" data-rv>
-          <video src="/brand/inside/tour.mp4" poster="/brand/inside/poster.webp" controls muted playsInline preload="none" width={1280} height={720} aria-label="A 90-second film about Vatavan, using a made-up demo family" />
+          <video src="/brand/inside/film.mp4" poster="/brand/inside/film-poster.webp" controls muted playsInline preload="none" width={1280} height={720} aria-label="A 90-second film about Vatavan, using a made-up demo family" />
           <figcaption>A 90-second film: the family tree, how two people are related, 27 traditions and their languages, festivals for every faith, privacy, notes and memories, events, elders and printing.</figcaption>
         </figure>
         <div className="ovs-inside-grid">
