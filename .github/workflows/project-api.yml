@@ -19,9 +19,9 @@ jobs:
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to deploy the helper."; echo "go=no" >> "$GITHUB_OUTPUT"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
       - if: steps.on.outputs.go == 'yes'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - if: steps.on.outputs.go == 'yes'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with: { node-version: 22 }
       - if: steps.on.outputs.go == 'yes'
         working-directory: project/api

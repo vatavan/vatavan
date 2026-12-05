@@ -29,7 +29,7 @@ jobs:
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the secrets are set
         run: |
           for s in SUPABASE_DB_URL SUPABASE_SERVICE_KEY BACKUP_PASSPHRASE; do
@@ -70,7 +70,7 @@ jobs:
           rm -rf backup
           ls -la fam-backup-*.gpg
           if [ -d backup ]; then echo "plain copy left behind"; exit 1; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: fam-backup-${{ env.STAMP }}
           path: fam-backup-*.tar.gz.gpg
