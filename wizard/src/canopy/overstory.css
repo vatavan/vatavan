@@ -476,7 +476,7 @@
 .ovs-hero-logo{grid-auto-flow:row;align-content:center;gap:clamp(18px,3vh,32px)}
 .ovs-hero-logo span{display:block}
 .ovs-hero-promise{display:flex;flex-direction:column;align-items:center;gap:20px;pointer-events:auto;text-align:center;padding:0 24px}
-.ovs-hero-promise p{margin:0;max-width:34ch;font-size:clamp(17px,1.6vw,22px);line-height:1.4;color:var(--ovs-ink);font-weight:500;padding:10px 18px;border-radius:18px;background:color-mix(in srgb,var(--ovs-paper) 74%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ovs-hero-promise{position:relative}.ovs-hero-promise::before{content:'';position:absolute;z-index:-1;left:50%;top:42%;width:min(760px,130vw);height:240px;transform:translate(-50%,-50%);background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--ovs-paper) 78%,transparent),color-mix(in srgb,var(--ovs-paper) 40%,transparent) 55%,transparent);pointer-events:none}.ovs-hero-promise p{margin:0;max-width:30ch;font-size:clamp(19px,1.9vw,26px);line-height:1.35;letter-spacing:-.01em;color:var(--ovs-ink);font-weight:600;text-shadow:0 0 1px var(--ovs-paper),0 0 4px var(--ovs-paper),0 0 10px var(--ovs-paper),0 0 18px var(--ovs-paper)}@media (forced-colors:active){.ovs-hero-promise::before{display:none}.ovs-hero-promise p{text-shadow:none}}
 .ovs-hero-logo img{display:block;width:clamp(220px,32vw,440px);height:auto}
 .ovs-root[data-still] .ovs-hero-logo{display:none}
 @media (max-width:640px){.ovs-hero-logo img{width:62vw}}
