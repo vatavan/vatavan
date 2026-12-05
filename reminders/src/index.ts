@@ -543,6 +543,8 @@ async function sharedFetch(req: Request, env0: Env, ctx?: ExecutionContext): Pro
   });
 }
 
+export { RateCounter } from './limits';
+
 export default {
   scheduled: (c: ScheduledController, env: Env, ctx: ExecutionContext) => onSchedule(c, env, ctx),
   /**

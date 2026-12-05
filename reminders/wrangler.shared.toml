@@ -59,6 +59,15 @@ namespace_id = "3403"
 simple = { limit = 5, period = 60 }
 
 # one family's members together (all of them): keeps one very busy family from slowing the rest
+# exact counts across Cloudflare's machines (src/limits.ts exactOk)
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "RateCounter"
+
+[[migrations]]
+tag = "v1-counter"
+new_sqlite_classes = ["RateCounter"]
+
 [[ratelimits]]
 name = "FAMILY_LIMIT"
 namespace_id = "3404"

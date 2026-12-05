@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkApi, checkKeyTries, freePath, limitKey, mailPath, tokenSub, tooMany } from './limits';
+import { checkApi, checkKeyTries, exactOk, forgetCounts, freePath, limitKey, mailPath, RateCounter, STEP, tokenSub, tooMany } from './limits';
 import { inviteNotice } from './joins';
 import { jobChecks } from './health';
 import worker from './index';
@@ -80,5 +80,44 @@ describe('alerts and notices', () => {
     const m = inviteNotice({ person_name: 'Hema K', inviter_name: 'Asha R' });
     expect(m.subject).toBe('Please check: Asha R invited Hema K');
     expect(m.html).not.toMatch(/@/);
+  });
+});
+
+describe('exactOk (shared counter across machines)', () => {
+  const fakeNs = () => {
+    const objs = new Map<string, RateCounter>();
+    let calls = 0;
+    return {
+      calls: () => calls,
+      ns: {
+        idFromName: (n: string) => n,
+        get: (id: unknown) => ({ fetch: (url: string) => { calls++; const k = String(id); if (!objs.has(k)) objs.set(k, new RateCounter()); return objs.get(k)!.fetch(new Request(url)); } }),
+      },
+    };
+  };
+  it('stops a key once all copies together pass the limit', async () => {
+    forgetCounts();
+    const f = fakeNs();
+    const now = 1_000_000_000_000;
+    let ok = 0;
+    for (let i = 0; i < 400; i++) if (await exactOk({ COUNTER: f.ns }, 'u:x', 300, now)) ok++;
+    expect(ok).toBeGreaterThanOrEqual(300);
+    expect(ok).toBeLessThan(300 + STEP + 1);
+    expect(f.calls()).toBe(Math.ceil(ok / STEP));
+  });
+  it('starts again in the next minute and keeps keys apart', async () => {
+    forgetCounts();
+    const f = fakeNs();
+    const t = 1_000_000_020_000;
+    for (let i = 0; i < 320; i++) await exactOk({ COUNTER: f.ns }, 'u:a', 300, t);
+    expect(await exactOk({ COUNTER: f.ns }, 'u:a', 300, t)).toBe(false);
+    expect(await exactOk({ COUNTER: f.ns }, 'u:b', 300, t)).toBe(true);
+    expect(await exactOk({ COUNTER: f.ns }, 'u:a', 300, t + 60_000)).toBe(true);
+  });
+  it('fails open without a counter or when it errors', async () => {
+    forgetCounts();
+    expect(await exactOk({}, 'u:c', 1)).toBe(true);
+    const broken = { idFromName: (n: string) => n, get: () => ({ fetch: async () => { throw new Error('down'); } }) };
+    for (let i = 0; i < 20; i++) expect(await exactOk({ COUNTER: broken }, 'u:c', 1)).toBe(true);
   });
 });
