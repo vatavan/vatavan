@@ -87,6 +87,31 @@ every try); the alert means someone is looking.
 then signs in as Vatavan's made-up family **probe-a** and tries to read and write **probe-b** through the public
 addresses (tables, forged family header, membership, photos, adding a person). Fails the run if anything leaks.
 The two probe families hold one made-up person each; never put real data in them.
+Run it by hand with **load** ticked for a short load test: 400 requests in 8 bursts as probe-a's member. It passes
+when that member is slowed (429 after 300 a minute), nothing answers 5xx, and probe-b still answers at once. It
+also sends you one "someone read unusually fast" alert; that is expected.
+
+Rate limits on the shared Worker: 300 requests a minute per signed-in person (or per address when signed out),
+5 sign-in emails a minute per address, and 3,000 a minute for one whole family together (`FAMILY_LIMIT`), so a very
+busy family can't slow the others.
+
+## Demo family
+**demo.vatavan.com** = "The Iyer family (demo)": the made-up sample family from `templates/sample-family.xlsx`
+(29 people, 105 details), admin hello@vatavan.com, marked demo (never billed, paused or closed). Use it for showing
+Vatavan and for testing instead of a real family's site. Invite yourself from its Admin page to look around. Its
+living people show only names until someone gives consent for them (the privacy model, on purpose).
+
+## The server key in the shared Worker (audit, 5 Dec 2026)
+The Worker holds one Supabase secret key, which bypasses row-level security. Supabase's secret keys can't be
+narrowed, so the protection is that no member request can steer what it does:
+- Members' reads and writes go through the pass-through with **their own token** and the publishable key; the server
+  key only signs the helper's proof header (`proxyToken`, a hash, never the key).
+- Photo files: the Worker uses the server key on its own bucket, but only after `photo_access` (asked with the
+  member's token) said yes, on a path that passes `PATH`, has no `..`, and is prefixed with the family's id.
+- Sign-in broker (`generate_link`): only for an email the provider verified; adds no access.
+- Plan status and the closing export need `is_admin()` with the caller's token or the family's `STANDING_KEY`.
+- Everything else (emails, reminders, health, retention) is scheduled work with no request input.
+If the key ever leaks: rotate it (incident plan step 1). Revisit if Supabase offers scoped secret keys.
 
 ## If something goes wrong (incident plan)
 1. **Stop the bleeding.**
