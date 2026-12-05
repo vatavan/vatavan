@@ -1,5 +1,5 @@
 import type {
-  AuditEntry, Consent, ConsentChoices, DeletionRequest, FamilyInfo, FieldChange, Category, Emoji, Post, Reaction, Thread, Invitation, JoinRequest, LogEntry, Heartbeat, DmConversation, DmMessage, JoinRequestInput, Member, PersonInput, Role, Prefs, RelativeKind, Snapshot, InviteToApprove, FamilyEvent, Rsvp, RsvpAnswer } from './types';
+  AuditEntry, Consent, ConsentChoices, DeletionRequest, FamilyInfo, FieldChange, Category, Emoji, Post, Reaction, Thread, Invitation, JoinRequest, LogEntry, Heartbeat, DmConversation, DmMessage, JoinRequestInput, Member, PersonInput, Role, Prefs, RelativeKind, Snapshot, InviteToApprove, FamilyEvent, Rsvp, RsvpAnswer, SupportTicket, SupportAnswer, SupportAsk } from './types';
 
 /** Everything the website asks of the backend. Supabase in production; an in-memory demo for previews. */
 export type WriteStyle = 'grammar' | 'clearer' | 'shorter' | 'warmer';
@@ -146,6 +146,15 @@ export interface Api {
   writeHelp(text: string, style: WriteStyle): Promise<string>;
   /** 0021 speak to write: a short WAV recording → English text, and the language that was spoken */
   speakToText(wav: Blob): Promise<{ text: string; language: string }>;
+  /** 0072 Support: the helper's answer, from the help items the website picked (nothing is saved) */
+  askSupport(a: SupportAsk): Promise<SupportAnswer>;
+  /** report an issue: the family's admins (and Vatavan, for a website fault) are told */
+  openTicket(question: string, transcript: { q: string; a: string }[], page: string | null, kind: 'family' | 'site'): Promise<string>;
+  /** your own issues; admins get every issue of the family */
+  listTickets(): Promise<SupportTicket[]>;
+  closeTicket(id: string): Promise<void>;
+  replyTicket(id: string, body: string, done: boolean): Promise<void>;
+  escalateTicket(id: string): Promise<void>;
   // Events (0051)
   saveEvent(e: Partial<FamilyEvent> & { title: string; starts_at: string }): Promise<string>;
   deleteEvent(id: string): Promise<void>;

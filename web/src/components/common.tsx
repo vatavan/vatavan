@@ -5,7 +5,7 @@ import { fullName, initials, lifespan } from '../lib/format';
 import { revealIn } from '../lib/scroll';
 
 /* ---------- routing (hash based, so any static host works) ---------- */
-export type Route = { page: 'home' } | { page: 'person'; id: string } | { page: 'related'; a?: string } | { page: 'privacy' } | { page: 'admin'; tab?: string } | { page: 'photos'; id?: string } | { page: 'tree'; id?: string } | { page: 'talk'; id?: string } | { page: 'chat'; id?: string } | { page: 'calendar'; at?: string } | { page: 'help'; section?: string } | { page: 'whatsnew' } | { page: 'child' } | { page: 'setup' } | { page: 'events'; id?: string } | { page: 'notfound' } | { page: 'print'; id?: string };
+export type Route = { page: 'home' } | { page: 'person'; id: string } | { page: 'related'; a?: string } | { page: 'privacy' } | { page: 'admin'; tab?: string } | { page: 'photos'; id?: string } | { page: 'tree'; id?: string } | { page: 'talk'; id?: string } | { page: 'chat'; id?: string } | { page: 'calendar'; at?: string } | { page: 'help'; section?: string } | { page: 'whatsnew' } | { page: 'child' } | { page: 'setup' } | { page: 'events'; id?: string } | { page: 'notfound' } | { page: 'print'; id?: string } | { page: 'support' };
 export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#\/?/, '');
   let m = h.match(/^p\/([A-Za-z0-9]+)$/); if (m) return { page: 'person', id: m[1] };
@@ -21,6 +21,7 @@ export function parseRoute(hash: string): Route {
   if (h === 'privacy') return { page: 'privacy' };
   m = h.match(/^help(?:\/([a-z]+))?$/); if (m) return { page: 'help', section: m[1] };
   if (h === 'whats-new') return { page: 'whatsnew' };
+  if (h === 'support') return { page: 'support' };
   if (h === 'child') return { page: 'child' };
   if (h === 'setup') return { page: 'setup' };
   m = h.match(/^admin(?:\/([a-z]+))?$/); if (m) return { page: 'admin', tab: m[1] };

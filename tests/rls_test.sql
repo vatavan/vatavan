@@ -1565,4 +1565,34 @@ select t.refused($$select * from export_left_out()$$, 'signed-out visitors canno
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- 0072: Support. Members see their own issues; admins see and answer all; the server sends the emails
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select t.ok(support_open('My grandmother''s name is spelt wrong', '[{"q":"how do I fix a name","a":"Ask an admin"}]'::jsonb, '#/p/A', 'family') is not null, 'a member reports an issue');
+select t.refused($$select support_open('x', '[]'::jsonb, null, 'family')$$, 'an issue needs a few words');
+select t.refused($$select support_open('A real question here', '[]'::jsonb, 'https://evil.example', 'family')$$, 'the page is only an address inside the site');
+select t.refused($$insert into support_tickets(question) values ('sneaking in')$$, 'issues are opened only through support_open');
+select t.refused($$select support_reply((select id from support_tickets limit 1), 'Fixed it')$$, 'members cannot answer issues');
+select t.ok(ai_allow('support') >= 0, 'every adult member may ask the helper, on any plan');
+select t.as_user('00000000-0000-0000-0000-00000000000d');
+select t.eq((select count(*) from support_tickets), 0, 'members never see other people''s issues');
+select t.refused($$select support_close((select id from support_tickets limit 1))$$, 'members cannot close other people''s issues');
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select t.eq((select count(*) from support_tickets), 1, 'admins see every issue in their family');
+select support_reply((select id from support_tickets limit 1), 'Corrected, thank you.');
+select support_escalate((select id from support_tickets limit 1));
+select t.refused($$select support_escalate((select id from support_tickets limit 1))$$, 'an issue goes to Vatavan only once');
+select t.refused($$select * from support_due()$$, 'only the server reads what to email');
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select t.ok((select status from support_tickets limit 1) = 'open', 'sending to Vatavan reopens the issue');
+select t.ok((select reply from support_tickets limit 1) = 'Corrected, thank you.', 'the asker sees the admin''s reply');
+select support_close((select id from support_tickets limit 1));
+reset role;
+set role anon;
+select t.refused($$select * from support_tickets$$, 'signed-out visitors see no issues');
+select t.refused($$select support_open('hello there', '[]'::jsonb, null, 'family')$$, 'signed-out visitors cannot open issues');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok((select count(*) from support_due() where who = 'vatavan') = 1, 'the server sees the issue sent to Vatavan');
+
 \echo ALL PRIVACY TESTS PASSED

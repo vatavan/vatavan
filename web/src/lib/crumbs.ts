@@ -15,7 +15,7 @@ export interface CrumbContext {
 }
 
 export const ADMIN_TAB_LABEL: Record<string, string> = {
-  todo: 'To do', invite: 'Invite', members: 'Members', notices: 'Notices', plan: 'Plan',
+  todo: 'To do', invite: 'Invite', members: 'Members', notices: 'Notices', support: 'Support', plan: 'Plan',
   requests: 'To do', deletions: 'To do', missing: 'Invite', audit: 'Members', messages: 'Notices',
 };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -58,8 +58,9 @@ export function crumbsFor(route: Route, ctx: CrumbContext): Crumb[] {
         : trail({ label: 'Calendar', href: '#/calendar' }, { label: month });
     }
     case 'help': return route.section && route.section in SECTION_LABEL
-      ? trail({ label: 'Help & FAQ', href: '#/help' }, { label: SECTION_LABEL[route.section as HelpSection] })
-      : trail({ label: 'Help & FAQ' });
+      ? trail({ label: 'Support', href: '#/support' }, { label: 'Help & FAQ', href: '#/help' }, { label: SECTION_LABEL[route.section as HelpSection] })
+      : trail({ label: 'Support', href: '#/support' }, { label: 'Help & FAQ' });
+    case 'support': return trail({ label: 'Support' });
     case 'admin': {
       const root = ctx.isAdmin ? 'Admin' : 'Steward';
       const tab = route.tab && ADMIN_TAB_LABEL[route.tab];

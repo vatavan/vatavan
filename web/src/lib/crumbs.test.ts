@@ -20,7 +20,8 @@ describe('breadcrumbs', () => {
     expect(labels('#/talk/' + 'a'.repeat(8) + '-0000-0000-0000-000000000000')).toEqual(['Home', 'Family notes', 'Pongal plans']);
     expect(labels('#/calendar/2026-11-15')).toEqual(['Home', 'Calendar', 'November 2026', '15 Nov']);
     expect(at('#/calendar/2026-11-15')[2].href).toBe('#/calendar/2026-11');
-    expect(labels('#/help/invite')).toEqual(['Home', 'Help & FAQ', 'Inviting relatives']);
+    expect(labels('#/help/invite')).toEqual(['Home', 'Support', 'Help & FAQ', 'Inviting relatives']);
+    expect(labels('#/support')).toEqual(['Home', 'Support']);
     expect(labels('#/admin/members')).toEqual(['Home', 'Admin', 'Members']);
   });
   it('stewards see their own page name, and unknown ids get a plain fallback', () => {
