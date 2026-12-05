@@ -937,7 +937,15 @@ Deno.serve(async (req) => {
         db.from('payments').select('kind, amount').eq('status', 'paid')]);
       const yearly = (subs || []).reduce((n, x) => n + (Number(x.amount) || 0), 0);
       const once = (k: string) => (pays || []).filter((x) => x.kind === k).reduce((n, x) => n + (Number(x.amount) || 0), 0);
-      return reply({ ...data, hosted: hosted || null, shared: { counts: counts || [], plans,
+      // every family on the shared platform is marked as such (hosted_stats predates it), and the orders with their receipts
+      const sharedSlugs = new Set((fams || []).map((f) => f.slug));
+      const hs = hosted as { recent?: Record<string, unknown>[] } | null;
+      if (hs?.recent) hs.recent = hs.recent.map((r) => ({ ...r, shared: !!r.shared || sharedSlugs.has(String(r.slug)) }));
+      const { data: rc } = await db.from('receipts').select('number, paid_at, kind, description, amount, voucher, method, refunded_amount, emailed_at, provider_payment_id, family_id').order('paid_at', { ascending: false }).limit(200);
+      const { data: fn } = await db.from('families').select('id, slug, family_name');
+      const famOf = Object.fromEntries((fn || []).map((f) => [f.id, f]));
+      const orders = (rc || []).map(({ family_id, ...r }) => ({ ...r, slug: famOf[family_id as string]?.slug || null, family_name: famOf[family_id as string]?.family_name || null }));
+      return reply({ ...data, hosted: hs || null, orders, shared: { counts: counts || [], plans,
         money: { yearly, lifetime: once('lifetime'), support: once('support'), supporters: (pays || []).filter((x) => x.kind === 'support').length } } });
     }
 
