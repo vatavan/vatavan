@@ -47,7 +47,7 @@ function plans(member: boolean): OvsPlan[] {
     return {
       name: p.name, price: num(p.price), unit: p.per === 'a year' ? '/year' : p.per === 'once' ? ' once' : '',
       text: p.blurb, features: feats[id],
-      cta: id === 'free' ? (member ? 'Your family is on it' : 'Start free') : member ? `Choose ${p.name}` : 'Start free',
+      cta: id === 'free' ? (member ? 'Your family is on it' : 'Start free') : member ? `Choose ${p.name}` : `Start with ${p.name}`,
       featured: id === 'family', badge: id === 'family' ? 'Most families' : undefined,
     };
   });
@@ -91,7 +91,7 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
       currency="₹"
       email="hello@vatavan.com"
       bookLabel={cta}
-      onBook={(from) => { const m = /^plan:(.+)$/.exec(from); const z = m && ORDER.find((k) => PLANS[k as keyof typeof PLANS].name === m[1]); if (z && member) choose(z); else start(); }}
+      onBook={(from) => { const m = /^plan:(.+)$/.exec(from); const z = m && ORDER.find((k) => PLANS[k as keyof typeof PLANS].name === m[1]); if (z && member) choose(z); else { if (z) { try { localStorage.setItem('vatavan.plan_choice', z); } catch { /* private mode */ } } start(); } }}
       status="Free to start · nothing to install"
       links={[{ label: 'What you get', href: '#services' }, { label: 'How it works', href: '#process' }, { label: 'Pricing', href: '#pricing' }, { label: 'Questions', href: '#faq' }]}
       hero={{ lead: 'One banyan for', words: ['every generation.', 'every tradition.', 'every language.', 'every cousin.'], tail: '', cue: 'Scroll to rise above the banyan', logo: '/brand/logo.webp',
