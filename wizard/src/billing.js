@@ -160,8 +160,11 @@ export function checkoutPage(go) {
     if (st.kind !== 'shared') return box.replaceChildren(h('p', {}, st.kind === 'demo' ? 'This is a demo site: there’s nothing to pay.' : 'There’s nothing to pay for this website right now.'), h('button', { class: 'btn ghost', onclick: () => go('billing') }, 'Back to Your plan'));
     if (st.plan === id || (id === 'family' && st.plan === 'lifetime')) return box.replaceChildren(h('p', {}, `${r.family_name} already has ${PLANS[st.plan].name}.`), h('button', { class: 'btn ghost', onclick: () => go('billing') }, 'Back to Your plan'));
     const totalEl = h('b', {}, inr(amount)), offEl = h('span', { class: 'small muted' });
+    const renewEl = h('p', { class: 'small muted' });
+    const renewText = () => { renewEl.textContent = id === 'family' ? `Then ${inr(amount)} every year on this date${amount < full ? ' (the voucher stays on every renewal)' : ''}, until you stop it. Stop any time on Your plan; the website goes back to Free and nothing is deleted.` : 'Paid once. No renewals.'; };
+    renewText();
     const payBtn = h('button', { class: 'btn big', disabled: true }, `Pay ${inr(amount)} with Razorpay`);
-    const refresh = () => { totalEl.textContent = inr(amount); payBtn.textContent = `Pay ${inr(amount)} with Razorpay`; payBtn.disabled = !agreed; };
+    const refresh = () => { renewText(); totalEl.textContent = inr(amount); payBtn.textContent = `Pay ${inr(amount)} with Razorpay`; payBtn.disabled = !agreed; };
     const vIn = h('input', { name: 'voucher', placeholder: 'Voucher code', autocomplete: 'off', maxlength: 24, oninput: (e) => { voucher = e.target.value; } });
     const vBtn = h('button', { type: 'button', class: 'btn small ghost', onclick: async () => {
       if (!voucher.trim()) return;
@@ -200,7 +203,7 @@ export function checkoutPage(go) {
         h('ul', { class: 'small co-list' }, PAID_FEATURES.map((f) => h('li', {}, f))),
         h('div', { class: 'voucher' }, vIn, vBtn), offEl,
         h('div', { class: 'co-row co-total' }, h('span', {}, id === 'family' ? 'Total today' : 'Total'), totalEl),
-        h('p', { class: 'small muted' }, id === 'family' ? `Then ${p.price} every year on this date, until you stop it. Stop any time on Your plan; the website goes back to Free and nothing is deleted.` : 'Paid once. No renewals.'),
+        renewEl,
         h('label', { class: 'tick co-agree' }, tick, h('span', {}, id === 'family' ? 'I understand this renews every year and payments are non-refundable once made (' : 'I understand payments are non-refundable once made (', h('a', { href: '/refunds.html', target: '_blank' }, 'cancellation and refunds'), ').')),
         payBtn, msg,
         h('p', { class: 'small muted' }, 'UPI, card or net banking, through Razorpay. Your payment details go only to Razorpay. No GST or other tax is added.')),
