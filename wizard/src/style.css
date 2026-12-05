@@ -747,3 +747,20 @@ table.receipts { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.receipts td { padding: 10px 6px; border-top: 1px solid var(--line, rgba(0,0,0,.1)); vertical-align: top; }
 table.receipts tr:first-child td { border-top: 0; }
 table.receipts td.amt { text-align: right; font-weight: 600; white-space: nowrap; }
+/* #admin family cards, cleaner (Dec 2026) */
+.fcard { gap: 12px; padding: 18px 18px 16px 20px; }
+.fcard .fhead { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.fcard .fid { display: grid; gap: 2px; min-width: 0; }
+.fcard .faddr { font-size: 13.5px; overflow-wrap: anywhere; }
+.fcard .fwas { font-size: 12px; }
+.fcard .ftrad { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fcard .ffacts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.fcard .ffact { display: grid; gap: 2px; min-width: 0; }
+.fcard .fk { font-size: 11.5px; color: var(--ink3); letter-spacing: .03em; }
+.fcard .fv { font-size: 14.5px; font-weight: 550; }
+.fcard .fv small { display: block; font-weight: 400; font-size: 12px; color: var(--ink3); }
+.fcard .fstore { display: grid; gap: 4px; }
+.fcard .fstore .meter { margin: 0; height: 6px; }
+@media (max-width: 600px) { .fcard .ffacts { grid-template-columns: 1fr 1fr; } }
+table.orders td { vertical-align: top; font-size: 14px; } table.orders td.amt { text-align: right; font-weight: 650; white-space: nowrap; }
+table.orders .badge { font-size: 11.5px; }
