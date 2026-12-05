@@ -92,7 +92,6 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
 
 
         <p className="navgroup">{t('Help')}</p>
-        {link('#/support', route.page === 'support' || route.page === 'help', I.help, 'Support')}
         <WhatsNewLink on={route.page === 'whatsnew'} onNavigate={onNavigate} />
         <InstallApp onDone={onNavigate} />
 

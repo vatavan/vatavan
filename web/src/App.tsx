@@ -38,8 +38,6 @@ const Person = lazy(() => import('./pages/Person').then((m) => ({ default: m.Per
 const Related = lazy(() => import('./pages/Related').then((m) => ({ default: m.Related })));
 const Privacy = lazy(() => import('./pages/Privacy').then((m) => ({ default: m.Privacy })));
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
-const Support = lazy(() => import('./pages/Support').then((m) => ({ default: m.Support })));
-const Help = lazy(() => import('./pages/Help').then((m) => ({ default: m.Help })));
 const Setup = lazy(() => import('./pages/Setup').then((m) => ({ default: m.Setup })));
 const WhatsNew = lazy(() => import('./pages/WhatsNew').then((m) => ({ default: m.WhatsNew })));
 const Photos = lazy(() => import('./pages/Photos').then((m) => ({ default: m.Photos })));
@@ -183,8 +181,6 @@ function Shell({ email }: { email: string }) {
           {route.page === 'related' && <Related initialA={route.a} />}
           {route.page === 'privacy' && <Privacy />}
           {route.page === 'admin' && <Admin initialTab={route.tab} />}
-          {route.page === 'help' && <Help section={route.section} />}
-          {route.page === 'support' && <Support />}
           {route.page === 'whatsnew' && <WhatsNew />}
           {route.page === 'child' && <ChildApprovals />}
           {route.page === 'setup' && <Setup />}
