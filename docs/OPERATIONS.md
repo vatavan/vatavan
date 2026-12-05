@@ -158,3 +158,39 @@ If the key ever leaks: rotate it (incident plan step 1). Revisit if Supabase off
 - [ ] Resend build key: full access only where needed; family sending uses send-only keys.
 - [ ] `BACKUP_PASSPHRASE`: in a password manager **and** written down somewhere safe at home.
 - [ ] Review who can see the GitHub repo secrets and the Cloudflare and Supabase accounts: only you.
+
+## Saved replies (hello@vatavan.com)
+
+Five answers for the questions families ask most. Paste, put their name and family address in, and change anything that doesn't fit. Keep them true to the site when labels change.
+
+**1. Sign-in trouble**
+> Hi {name}, sorry about that. Three things fix almost every case:
+> 1. Open {family}.vatavan.com in Chrome or Safari, not inside WhatsApp or Instagram (Google blocks sign-in there). In WhatsApp, tap ⋮ → Open in Chrome.
+> 2. Sign in with the same email your invitation was sent to. A different email reaches a "Request to join" page instead.
+> 3. If you asked for an email link, check Spam and Promotions, and use the newest link: older ones stop working.
+> Still stuck? Reply with the email you're using and what you see on the screen, and I'll sort it out.
+
+**2. Adding relatives**
+> Hi {name}, two ways:
+> - Lots of people at once: as the admin, open Admin → Set up your family, download the spreadsheet, fill one row per person and upload it. It adds and updates, and never deletes anyone.
+> - One person: open a relative's page and choose Add a relative (admins and stewards).
+> To bring someone onto the site, open their page and choose Invite, or share your family's join link in the family WhatsApp group. Anyone can ask to join; an admin or steward approves.
+
+**3. Plans**
+> Hi {name}, Free has the family tree, profiles with per-detail privacy, the calendar with reminders, Family notes and 2 GB for photos, for as many relatives as you have, with no time limit.
+> Family (₹999 a year) adds private letters, events with replies, writing help, voice to text, the downloadable tree and 10 GB. Lifetime is ₹4,999 once.
+> Stop renewing any time and the site goes back to Free; nothing is deleted. Payments aren't refundable once made, so do try Free first. All details: vatavan.com/pricing.html
+
+**4. Deleting**
+> Hi {name}, happy to help.
+> - Just your own details: on the family site, open My privacy. Withdraw consent hides everything at once; Delete asks the family's admins to remove your details.
+> - The whole family website (admins only): on vatavan.com open Privacy → Delete your family's website. We email a code to confirm, then send the family's records (tree file, printable tree and photos) to the admin and delete the site, its database and backups. We keep no copy.
+> - Your Vatavan sign-up: vatavan.com → Privacy → delete my sign-up.
+
+**5. Privacy**
+> Hi {name}, short version:
+> - Nothing on a family site is public. Only relatives the admin approves can sign in.
+> - Each person decides who sees each detail: the whole family, close family or only them. Under-18s have no phone, email or address kept, and a parent approves what they add.
+> - We never sell data, show ads or track visitors, and we don't look at your family's details.
+> - Letters are seen only by the two people writing; admins can't read them.
+> Full notice: vatavan.com/privacy.html. Questions to privacy@vatavan.com.

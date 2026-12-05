@@ -102,6 +102,8 @@ export interface OverstoryStudioLandingProps {
     meaning?: React.ReactNode
     /** Open on this logo alone; the headline arrives as the visitor scrolls. */
     logo?: string
+    /** One line and the main button under the hero logo, so the first screen says what this is. */
+    promise?: string
     cue?: string
   }
   logos?: OvsLogo[]
@@ -141,6 +143,8 @@ export interface OverstoryStudioLandingProps {
   /** Logo image for the nav (replaces the drawn mark and name). */
   /** Your own section, shown after the services. */
   extra?: React.ReactNode
+  /** How many numbered sections `extra` holds (default 1). */
+  extraCount?: number
   logoSrc?: string
   /** Height of the hero and finale stages. A definite length, so it survives any host layout. */
   height?: string
@@ -1402,6 +1406,7 @@ export default function OverstoryStudioLanding({
   bookLabel = "Book a call",
   logoSrc,
   extra,
+  extraCount = 1,
   height = "100svh",
   className = "",
 }: OverstoryStudioLandingProps) {
@@ -1486,6 +1491,7 @@ export default function OverstoryStudioLanding({
     el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" })
   }, [])
 
+  const num = (k: number) => "0" + (k + (wk ? 1 : extra ? extraCount : 0))
   const book = (from: string) => (e: React.MouseEvent) => {
     if (onBook) {
       e.preventDefault()
@@ -1952,6 +1958,15 @@ export default function OverstoryStudioLanding({
             {H.logo ? (
               <div className="ovs-hero-logo">
                 <span><img src={H.logo} alt={brand} /></span>
+                {H.promise ? (
+                  <div className="ovs-hero-promise">
+                    <p>{H.promise}</p>
+                    <Magnet className="ovs-btn ovs-btn-dark ovs-btn-xl" href="#begin" onClick={book("hero")}>
+                      <span>{bookLabel}</span>
+                      <Arrow />
+                    </Magnet>
+                  </div>
+                ) : null}
               </div>
             ) : null}
             <div className="ovs-copy">
@@ -2178,7 +2193,7 @@ export default function OverstoryStudioLanding({
         {pr ? (
           <section className="ovs-sec ovs-process" data-process data-sec="process" aria-labelledby={uid + "pr"}>
             <div className="ovs-wrap">
-              <Kicker n={wk || extra ? "04" : "03"} text={pr.kicker} />
+              <Kicker n={num(3)} text={pr.kicker} />
               <span id={uid + "pr"}>
                 <Split text={pr.title} className="ovs-h2 ovs-h2-wide" />
               </span>
@@ -2273,7 +2288,7 @@ export default function OverstoryStudioLanding({
             <div className="ovs-wrap">
               <div className="ovs-head">
                 <div>
-                  <Kicker n={wk || extra ? "05" : "04"} text={pc.kicker} />
+                  <Kicker n={num(4)} text={pc.kicker} />
                   <span id={uid + "pc"}>
                     <Split text={pc.title} className="ovs-h2" />
                   </span>
@@ -2345,7 +2360,7 @@ export default function OverstoryStudioLanding({
           <section className="ovs-sec ovs-faq" data-sec="faq" aria-labelledby={uid + "fq"}>
             <div className="ovs-wrap ovs-faq-grid">
               <div>
-                <Kicker n={wk || extra ? "06" : "05"} text={fq.kicker} />
+                <Kicker n={num(5)} text={fq.kicker} />
                 <span id={uid + "fq"}>
                   <Split text={fq.title} className="ovs-h2" />
                 </span>

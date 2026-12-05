@@ -406,6 +406,16 @@
 @media (max-width:640px){.ovs-plans{grid-template-columns:1fr;max-width:520px}}
 .ovs-news-blurb{font-size:clamp(19px,1.7vw,24px);letter-spacing:-.02em;line-height:1.35;max-width:22em;color:rgba(237,241,230,.86)}
 .ovs-plan-price small{white-space:nowrap}
+.ovs-inside-video{margin:0 0 clamp(28px,4vw,48px)}
+.ovs-inside-video video{display:block;width:100%;height:auto;border-radius:20px;border:1px solid var(--ovs-line);box-shadow:0 30px 60px -30px rgba(60,30,10,.35);background:var(--ovs-mist)}
+.ovs-inside figcaption{margin-top:12px;font-size:15px;line-height:1.45;color:var(--ovs-ink2)}
+.ovs-inside figcaption b{color:var(--ovs-ink);font-weight:600;margin-right:.3em}
+.ovs-inside-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,36px)}
+.ovs-inside-grid figure{margin:0}
+.ovs-inside-grid img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--ovs-line);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.ovs-inside-grid figure:hover img{transform:translateY(-4px)}
+@media (max-width:720px){.ovs-inside-grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.ovs-inside-grid figure:hover img{transform:none}}
 .ovs-trad{background:var(--ovs-mist)}
 .ovs-trad-chips{display:flex;flex-wrap:wrap;gap:10px}
 .ovs-trad-chips li{padding:9px 16px;border-radius:999px;background:var(--ovs-card);border:1px solid var(--ovs-line);font-size:15px;letter-spacing:-.01em;transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s}
@@ -463,7 +473,10 @@
 @media (prefers-reduced-motion:reduce){.ovs-svc-n i{transition:none}}
 /* Vatavan: the front page opens on the logo alone; the headline arrives on scroll */
 .ovs-hero-logo{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:none}
+.ovs-hero-logo{grid-auto-flow:row;align-content:center;gap:clamp(18px,3vh,32px)}
 .ovs-hero-logo span{display:block}
+.ovs-hero-promise{display:flex;flex-direction:column;align-items:center;gap:20px;pointer-events:auto;text-align:center;padding:0 24px}
+.ovs-hero-promise p{margin:0;max-width:34ch;font-size:clamp(17px,1.6vw,22px);line-height:1.4;color:var(--ovs-ink);font-weight:500;padding:10px 18px;border-radius:18px;background:color-mix(in srgb,var(--ovs-paper) 74%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .ovs-hero-logo img{display:block;width:clamp(220px,32vw,440px);height:auto}
 .ovs-root[data-still] .ovs-hero-logo{display:none}
 @media (max-width:640px){.ovs-hero-logo img{width:62vw}}
