@@ -105,12 +105,13 @@ The two probe families hold one made-up person each; never put real data in them
 5. **Write it up** here: what happened, what fixed it, what changes so it can't happen again.
 
 ## Owner's security checklist (only you can do these)
-- [ ] 2-step sign-in with an authenticator app (not SMS) on: Supabase, Cloudflare, GitHub, Resend, Razorpay, the
-      domain registrar, and the email inbox that receives their password resets. Save each account's recovery codes
-      in a password manager.
-- [ ] GitHub → vatavan org → Settings → Authentication security: **require 2-step for everyone** in the org.
-- [ ] Supabase access token (`SUPABASE_ACCESS_TOKEN`): make a new one named "vatavan-actions", put it in GitHub,
-      delete the old one. Note the date; rotate every 90 days.
+- [x] 2-step sign-in with an authenticator app (not SMS) on: Supabase, Cloudflare, GitHub, Resend and the email
+      inbox (done 5 Dec 2026). Still to do: Razorpay (new account) and the domain registrar. Save each account's
+      recovery codes in a password manager.
+- [x] GitHub → vatavan org → Settings → Authentication security: **require 2-step for everyone** in the org.
+- [x] Supabase access token (`SUPABASE_ACCESS_TOKEN`): "vatavan-actions", made 5 Dec 2026, vatavan organisation
+      only, full access there, **expires 5 Mar 2027**: make the next one (same settings) in late February, put it in
+      GitHub, run the outside test, then delete the old one. The old account-wide token is deleted.
 - [ ] Cloudflare token: one token with only Workers Scripts, Workers Routes, R2, Pages and DNS for vatavan.com (no
       "all accounts / all zones"). Rotate every 90 days.
 - [ ] Resend build key: full access only where needed; family sending uses send-only keys.
