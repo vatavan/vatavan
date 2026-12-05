@@ -34,11 +34,15 @@ create table if not exists public.support_tickets (
 create index if not exists support_tickets_family on public.support_tickets (family_id, status, created_at desc);
 alter table public.support_tickets enable row level security;
 revoke all on public.support_tickets from public, anon, authenticated;
+drop policy if exists family_wall on public.support_tickets;
+drop policy if exists family_owner_all on public.support_tickets;
+drop policy if exists support_read on public.support_tickets;
 create policy family_wall on public.support_tickets as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
 create policy family_owner_all on public.support_tickets for all to family_owner using (true) with check (true);
 create policy support_read on public.support_tickets for select to authenticated using (created_by = auth.uid() or public.is_admin());
 grant select on public.support_tickets to authenticated;
 grant select, insert, update, delete on public.support_tickets to family_owner;
+drop trigger if exists audit_support_tickets on public.support_tickets;
 create trigger audit_support_tickets after insert or update or delete on public.support_tickets for each row execute function public.audit();
 
 -- a member reports an issue (10 a day, 20 open at once)
