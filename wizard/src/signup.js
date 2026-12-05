@@ -171,7 +171,7 @@ export function termsPage(go) {
     card('Your subscription.', ul(
       h('span', {}, 'There are three plans: Free, Family (yearly) and Lifetime (paid once). Free has the essentials; Family and Lifetime add features and storage, as listed on our pricing page. Current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '.'),
       'Every website starts on Free. Nothing is charged unless you choose to pay.',
-      'On Free you may pay what you like to support Vatavan. It is a one-time payment and changes nothing on your website.',
+      'Any family may give a one-time gift to support Vatavan. A gift changes nothing on the website and does not switch on a paid plan.',
       'Family and extra storage are paid yearly in Indian rupees through our payment partner, and renew automatically until you stop them; Lifetime is paid once. No GST is added while Vatavan isn’t registered for GST.',
       'When a yearly plan ends, the website goes back to Free. Nothing is deleted; if your records take more storage than Free gives, new uploads wait until there’s room.',
       'If we change a price, we’ll tell you at least 30 days before your next renewal. Lifetime is never charged again.')),

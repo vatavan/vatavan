@@ -30,11 +30,11 @@ function loadCheckout() {
   return checkout;
 }
 
-export function billingPage(go) {
+export function billingPage(go, mode = 'plan') {
   const box = h('div', { class: 'billing' }, h('p', { class: 'muted' }, 'Loading your plan…'));
   const msg = h('p', { class: 'billmsg', role: 'status' });
-  const say = (t, bad) => { msg.textContent = t; msg.className = 'billmsg' + (bad ? ' bad' : ''); msg.scrollIntoView?.({ block: 'nearest' }); };
-  let slug = '', voucher = '';
+  const say = (t, bad) => { msg.textContent = t; msg.className = 'billmsg' + (bad ? ' bad' : ''); };
+  let slug = '', voucher = '', familyName = 'your family';
 
   /** open Razorpay for what the backend set up (a subscription or a one-time order) */
   const pay = async (start, btn, done) => {
@@ -82,14 +82,29 @@ export function billingPage(go) {
     return h('div', { class: 'voucher' }, input, check, out);
   };
 
+  // #billing?plan=family|lifetime (from the sign-up's plan choice): that card stands out and its button is ready to press
+  const asked = (location.hash.match(/[?&]plan=(family|lifetime)\b/) || [])[1] || '';
   const planCard = (id, st) => {
     const p = PLANS[id], on = st.plan === id;
-    const btn = id === 'free' ? null : on ? null : h('button', { class: `btn${id === 'family' ? '' : ' ghost'}`, onclick: (e) => id === 'family'
-      ? pay(() => billing.subscribe('family', { slug, voucher }), e.currentTarget, 'Thank you. You’re on Family now: 10 GB of storage.')
-      : pay(() => billing.order('lifetime', { slug, voucher }), e.currentTarget, 'Thank you. You have Lifetime: 10 GB of storage, for good.') },
-      st.plan === 'free' ? `Choose ${p.name}` : id === 'lifetime' ? 'Switch to Lifetime' : `Choose ${p.name}`);
+    // choosing a paid plan first shows what exactly is being bought, in the card itself; only "Pay" opens Razorpay
+    const confirm = h('div', { class: 'planconfirm', hidden: true });
+    const btn = id === 'free' ? null : on ? null : h('button', { class: `btn${id === 'family' ? '' : ' ghost'}`, onclick: () => {
+      document.querySelectorAll('.planconfirm').forEach((c) => { if (c !== confirm) c.hidden = true; });
+      const payBtn = h('button', { class: 'btn', onclick: (e) => id === 'family'
+        ? pay(() => billing.subscribe('family', { slug, voucher }), e.currentTarget, 'Thank you. You’re on Family now: 10 GB of storage.')
+        : pay(() => billing.order('lifetime', { slug, voucher }), e.currentTarget, 'Thank you. You have Lifetime: 10 GB of storage, for good.') }, `Pay ${p.price} with Razorpay`);
+      confirm.replaceChildren(
+        h('p', {}, h('b', {}, `You’re buying ${p.name} for ${familyName}.`)),
+        h('p', { class: 'small' }, id === 'family'
+          ? `${p.price} today, then ${p.price} every year until you stop it. Stop any time from this page and the website goes back to Free; nothing is deleted.`
+          : `${p.price} once. No renewals.${st.plan === 'family' ? ' Your yearly Family plan stops renewing.' : ''}`),
+        h('p', { class: 'small muted' }, `Payments are non-refundable once made.${voucher.trim() ? ' Your voucher is taken off at Razorpay.' : ''}`),
+        h('div', { class: 'row' }, payBtn, h('button', { class: 'link', type: 'button', onclick: () => { confirm.hidden = true; } }, 'Cancel')));
+      confirm.hidden = false; payBtn.focus();
+    } }, st.plan === 'free' ? `Choose ${p.name}` : id === 'lifetime' ? 'Switch to Lifetime' : `Choose ${p.name}`);
     if (id === 'family' && st.plan === 'lifetime') return null;
-    return h('div', { class: `plancard${on ? ' current' : id === 'family' ? ' best' : ''}` },
+    if (btn && asked === id) setTimeout(() => btn.click(), 50);
+    return h('div', { class: `plancard${on ? ' current' : id === 'family' ? ' best' : ''}${asked === id && !on ? ' asked' : ''}` },
       on ? h('span', { class: 'planbadge' }, 'Your plan') : id === 'family' ? h('span', { class: 'planbadge' }, 'Most families') : null,
       h('h3', {}, p.name),
       h('p', { class: 'planprice' }, h('b', {}, p.price), p.per ? ' ' + p.per : ''),
@@ -98,7 +113,7 @@ export function billingPage(go) {
         : st.family.status === 'past_due' ? 'The last payment didn’t go through. Razorpay will try again; check your UPI app or card.'
         : st.family.paid_until ? `Renews ${day(st.family.paid_until)}.` : 'Renews every year.') : null,
       on && id === 'family' && st.family?.status !== 'cancelling' ? h('button', { class: 'btn small ghost', onclick: (e) => cancel('family', e.currentTarget) }, 'Stop renewing') : null,
-      btn);
+      btn, btn ? confirm : null);
   };
 
   const spaceCard = (st) => {
@@ -120,40 +135,42 @@ export function billingPage(go) {
     let amount = SUPPORT.picks[1];
     const own = h('input', { name: 'amount', type: 'number', min: SUPPORT.min, max: SUPPORT.max, step: 1, value: amount, inputmode: 'numeric', 'aria-label': 'Amount in rupees',
       oninput: (e) => { amount = Number(e.target.value); picks.querySelectorAll('button').forEach((b) => b.classList.remove('on')); } });
-    const picks = h('div', { class: 'seg', role: 'group', 'aria-label': 'Choose an amount' }, ...SUPPORT.picks.map((n) => h('button', { type: 'button', class: n === amount ? 'on' : '', onclick: (e) => {
+    const picks = h('div', { class: 'seg three', role: 'group', 'aria-label': 'Choose an amount' }, ...SUPPORT.picks.map((n) => h('button', { type: 'button', class: n === amount ? 'on' : '', onclick: (e) => {
       amount = n; own.value = n; picks.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.currentTarget)); } }, `₹${n.toLocaleString('en-IN')}`)));
-    return h('div', { class: 'card soft' }, h('h3', {}, st.plan === 'free' ? 'Pay what you like.' : 'Support Vatavan.'),
+    return h('div', { class: 'card soft' }, h('h3', {}, 'Give a gift.'),
       h('p', {}, st.supported ? 'Thank you for supporting Vatavan. You’re welcome to give again.' : 'Vatavan is free for families who need it to be. If it means something to yours, help keep it running. Once, any amount.'),
+      h('p', { class: 'small' }, h('b', {}, 'A gift doesn’t change your plan.'), ` ${familyName} stays on ${PLANS[st.plan].name}. To switch on letters, events, AI help and more, choose Family or Lifetime on `, h('a', { href: '#billing' }, 'Your plan'), '.'),
       picks, h('div', { class: 'row' }, h('label', { class: 'inline' }, '₹ ', own),
         h('button', { class: 'btn small', onclick: (e) => {
           if (!(amount >= SUPPORT.min && amount <= SUPPORT.max)) return say(`Choose an amount between ₹${SUPPORT.min} and ₹${SUPPORT.max.toLocaleString('en-IN')}.`, true);
-          pay(() => billing.order('support', { slug, amount }), e.currentTarget, 'Thank you. That helps keep Vatavan running for every family.');
+          pay(() => billing.order('support', { slug, amount }), e.currentTarget, 'Thank you. That helps keep Vatavan running for every family. Your plan hasn’t changed.');
         } }, 'Give')));
   };
 
   const load = async () => {
     const r = await familyStatus();
     const st = planState(r);
-    slug = r?.slug || '';
+    slug = r?.slug || ''; familyName = r?.family_name || 'your family';
     const who = me() || {};
     if (st.kind === 'none') return box.replaceChildren(
       h('p', {}, 'You don’t have a family website yet.'), h('button', { class: 'btn', onclick: () => go('start') }, 'Set up your family'));
     if (st.kind === 'demo') return box.replaceChildren(h('p', {}, 'This is a demo site. It never expires, and there’s nothing to pay.'));
     if (st.kind === 'moving') return box.replaceChildren(h('p', { class: 'lead' }, `${r.family_name}’s website is moving to the new Vatavan.`),
       h('p', {}, 'There’s nothing to pay until it has moved. We’ll email you when it’s done, with your plan choices: Free, Family or Lifetime.'));
+    if (mode === 'support') return box.replaceChildren(supportCard(st));
     box.replaceChildren(...[
       h('p', { class: 'lead' }, `${r.family_name} is on ${PLANS[st.plan].name}, with ${st.gb} GB of storage.`),
       h('p', {}, 'Free has the family tree, records, calendar, reminders and family notes. Family and Lifetime add family events, AI writing help, AI voice to text, tree downloads, themes and more storage. Everyone in the family joins free.'),
       h('div', { class: 'plans three' }, ...ORDER.map((id) => planCard(id, st)).filter(Boolean)),
       h('div', { class: 'card soft' }, h('h3', {}, 'What Family and Lifetime add.'), h('ul', {}, PAID_FEATURES.map((f) => h('li', {}, f)))),
       st.plan === 'free' ? voucherBox() : null,
-      spaceCard(st), supportCard(st),
+      spaceCard(st),
       h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Payments are non-refundable once made (', h('a', { href: '/refunds.html' }, 'cancellation and refunds'), ').'),
       who.email ? h('p', { class: 'small muted' }, `Receipts go to ${who.email}.`) : null].filter(Boolean));
   };
   load();
   return h('section', { class: 'page narrow' },
-    h('h1', {}, 'Your plan.'),
+    h('h1', {}, mode === 'support' ? 'Support Vatavan.' : 'Your plan.'),
     box, msg,
     h('p', { class: 'small muted' }, 'Questions about paying? ', h('a', { href: 'mailto:hello@vatavan.com?subject=Billing' }, 'hello@vatavan.com')));
 }

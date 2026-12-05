@@ -2,6 +2,12 @@
 import { h } from './ui.js';
 import { me, checkAddress, startFamily, myFamily, sendCode, confirmCode } from './api.js';
 import { TRADITIONS } from './landing.js';
+import { PLANS, ORDER, PAID_FEATURES, FREE_FEATURES } from './plans.js';
+
+/** the plan chosen at sign-up, kept on this device until it's paid for (Free needs nothing) */
+export const PLAN_KEY = 'vatavan.plan_choice';
+export const chosenPlan = () => { try { const v = localStorage.getItem(PLAN_KEY); return PLANS[v] ? v : 'free'; } catch { return 'free'; } };
+const keepPlan = (v) => { try { localStorage.setItem(PLAN_KEY, v); } catch { /* private mode */ } };
 
 export const DOMAIN = 'vatavan.com';
 // new sites open at once on the shared database (reopened 5 Dec 2026). If the function's SIGNUPS_PAUSED is ever set to on, it answers "paused" and the page shows the waiting list
@@ -26,10 +32,14 @@ function waitlisted(f) {
 
 export function startPage(go) {
   const who = me();
-  const f = { family_name: who?.family_name || '', community: who?.community || '', slug: '', ticks: {} };
+  const f = { family_name: who?.family_name || '', community: who?.community || '', slug: '', ticks: {}, plan: chosenPlan() };
   if (f.family_name) f.slug = slugify(f.family_name.replace(/\b(family|parivar|parivaar|kutumb|kutumba)\b/gi, ''));
   let free = null, timer;
   const err = h('p', { class: 'bad', role: 'alert' });
+  const planNote = h('p', { class: 'hint', 'aria-live': 'polite' });
+  const payNote = () => { planNote.textContent = f.plan === 'free' ? 'Free needs no card. You can move to Family or Lifetime any time.'
+    : `We build your website first, then you pay ${PLANS[f.plan].price}${PLANS[f.plan].per ? ' ' + PLANS[f.plan].per : ''} through Razorpay (UPI, card or net banking). Until then it works on Free.`; };
+  payNote();
   const note = h('p', { class: 'hint addr-note', 'aria-live': 'polite' });
   const preview = h('strong', {});
   const showPreview = () => { preview.textContent = `${f.slug || 'yourfamily'}.${DOMAIN}`; };
@@ -60,6 +70,7 @@ export function startPage(go) {
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
       await startFamily({ slug: f.slug, family_name: f.family_name.trim(), community: f.community, declaration: f.ticks });
+      keepPlan(f.plan);
       go('ready');
     } catch (x) {
       btn.disabled = false; btn.textContent = LABEL;
@@ -87,14 +98,24 @@ export function startPage(go) {
       note,
       h('p', { class: 'hint addr-lock' }, h('b', {}, 'Choose carefully: this address can’t be changed later.'), ' A different address means a new website and a new subscription.')),
     h('div', { class: 'stepblock' },
-      h('h3', {}, h('span', { class: 'num' }, '4'), 'A few promises'),
+      h('h3', {}, h('span', { class: 'num' }, '4'), 'Choose your plan'),
+      h('div', { class: 'planpick', role: 'radiogroup', 'aria-label': 'Choose your plan' },
+        ORDER.map((id) => { const p = PLANS[id]; return h('label', { class: `planopt${id === 'family' ? ' best' : ''}` },
+          h('input', { type: 'radio', name: 'plan', value: id, checked: f.plan === id ? '' : null, onchange: () => { f.plan = id; payNote(); } }),
+          h('span', { class: 'planopt-body' },
+            id === 'family' ? h('span', { class: 'planbadge' }, 'Most families') : null,
+            h('b', {}, p.name), h('span', { class: 'planopt-price' }, h('strong', {}, p.price), p.per ? ' ' + p.per : ''),
+            h('span', { class: 'sub' }, id === 'free' ? `${FREE_FEATURES.slice(0, 3).join(', ')} and ${p.gb} GB of storage.` : id === 'family' ? `Everything in Free, plus letters, events, AI writing and voice help, tree downloads, themes and ${p.gb} GB. Renews yearly.` : `Everything in Family, paid once and yours for good. ${p.gb} GB.`))); })),
+      planNote,
+      h('details', { class: 'planmore' }, h('summary', {}, 'What Family and Lifetime add'), h('ul', {}, PAID_FEATURES.map((x) => h('li', {}, x))))),
+    h('div', { class: 'stepblock' },
+      h('h3', {}, h('span', { class: 'num' }, '5'), 'A few promises'),
       PROMISES.map(([k, title, sub]) => h('label', { class: 'tick pledge' },
         h('input', { type: 'checkbox', onchange: (e) => { f.ticks[k] = e.target.checked; } }),
         h('span', {}, h('b', {}, title), k === 'accept_terms' ? [' (', h('a', { href: '#terms', target: '_blank' }, 'Terms'), ', ', h('a', { href: '#privacy', target: '_blank' }, 'Privacy notice'), ').'] : null,
           sub ? h('span', { class: 'sub' }, sub) : null)))),
     err,
     h('div', { class: 'row' }, btn),
-    h('p', { class: 'muted' }, 'Free to start, no card needed: the tree, records, calendar and 2 GB of storage.'),
   );
   // one-time email check before we build anything in this email's name: a 6-digit code
   const codeBox = h('div', { class: 'card codebox', hidden: true });
@@ -121,7 +142,7 @@ export function startPage(go) {
     h('div', { class: 'split' },
       h('div', {},
         h('h1', { class: 'h2' }, `Let’s make your family’s website${who?.name ? ', ' + who.name.split(' ')[0] : ''}.`),
-        h('p', { class: 'lead' }, 'Three quick things and we do the rest: the website, the database, emails, backups and updates. No technical accounts, nothing to install.'),
+        h('p', { class: 'lead' }, 'A few quick choices and we do the rest: the website, the database, emails, backups and updates. No technical accounts, nothing to install.'),
         PAUSED ? h('div', { class: 'card t-marigold' }, h('p', {}, h('strong', {}, 'New websites open again soon. '),
           'We’re upgrading Vatavan so every family gets a faster website at a much lower price. Fill this in now and we’ll keep your place and email you the moment it opens.')) : null,
         form, codeBox),

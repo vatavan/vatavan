@@ -4,6 +4,8 @@
 // never the setup's own messages (project backend 0007 family_progress()).
 import { h } from './ui.js';
 import { me, familyStatus, myFamily } from './api.js';
+import { PLANS, currentPlan } from './plans.js';
+import { chosenPlan, PLAN_KEY } from './start.js';
 
 export const DOMAIN = 'vatavan.com';
 export const RUN_STEPS = 13;        // steps a new hosted run of scripts/setup.mjs reports (ok() calls: project, tables, admin, tree, keys, zone, push keys, config, emails, sign-in, helper, website project, website online)
@@ -174,7 +176,23 @@ export function readyPage(go) {
     const url = last?.site_url || (slug ? `https://${site}` : null);
     const email = last?.admin_email || me()?.email;
     if (v.kind === 'ready') {
-      const plan = last?.demo ? 'A demo site: it never expires.' : last?.shared ? 'You’re on Free: the tree, records, calendar and 2 GB of storage. Family adds events, AI writing help and more, from Your plan.' : last?.trial_ends_at ? `Your free trial runs until ${day(last.trial_ends_at)}.` : null;
+      const onPlan = last?.shared ? currentPlan(last.plans) : null, want = chosenPlan();
+      const plan = last?.demo ? 'A demo site: it never expires.' : last?.shared ? `You’re on ${PLANS[onPlan].name}${onPlan === 'free' ? ': the tree, records, calendar and 2 GB of storage' : `, with ${PLANS[onPlan].gb} GB of storage`}.` : last?.trial_ends_at ? `Your free trial runs until ${day(last.trial_ends_at)}.` : null;
+      const forget = () => { try { localStorage.removeItem(PLAN_KEY); } catch { /* private mode */ } };
+      if (onPlan && onPlan !== 'free') forget();
+      const planBox = !last?.shared || last?.demo ? null : onPlan === 'free' && want !== 'free'
+        ? h('div', { class: 'card rp-plan due' },
+          h('p', { class: 'kicker' }, 'One step left'),
+          h('h2', {}, `Switch on ${PLANS[want].name}.`),
+          h('p', {}, `You chose ${PLANS[want].name}: ${PLANS[want].price}${PLANS[want].per ? ' ' + PLANS[want].per : ''}. Pay with UPI, a card or net banking through Razorpay, and letters, events, AI writing help, tree downloads, themes and ${PLANS[want].gb} GB switch on straight away. Until then your website works on Free.`),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn big', onclick: () => go(`billing?plan=${want}`) }, `Pay ${PLANS[want].price} and switch on ${PLANS[want].name}`),
+            h('button', { class: 'link', onclick: () => { forget(); draw(); } }, 'Stay on Free for now')))
+        : onPlan === 'free'
+          ? h('div', { class: 'card rp-plan' }, h('h2', {}, 'You’re on Free.'),
+            h('p', {}, 'Everyone in the family joins free. When you want letters, events, AI writing help, tree downloads, themes or more storage, move to Family (₹999 a year) or Lifetime (₹4,999 once).'),
+            h('button', { class: 'btn ghost', onclick: () => go('billing') }, 'See the plans'))
+          : null;
       const burst = !celebrated; celebrated = true;
       root.replaceChildren(
         h('div', { class: 'rp-hero ready' }, burst ? leaves() : null,
@@ -184,6 +202,7 @@ export function readyPage(go) {
             h('h1', {}, 'Your family’s website is ready.'),
             plan ? h('p', { class: 'rp-sub' }, plan) : null,
             url ? h('a', { class: 'rp-open', href: url, rel: 'noopener' }, `Open ${site}`, h('span', { 'aria-hidden': 'true' }, '→')) : null)),
+        planBox,
         h('h2', { class: 'rp-h' }, 'What to do first.'),
         h('ol', { class: 'rp-steps' },
           h('li', {}, h('span', { class: 'rp-n' }, '1'), h('div', {}, h('h3', {}, 'Sign in and check your own details.'),

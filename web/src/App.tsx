@@ -4,7 +4,7 @@ import { setFamilyMenuLang, useMenuLang } from './lib/menulang';
 import { setFamilyCommunity } from './lib/community';
 import { FAMILY } from './lib/site';
 import { TwoStepBanner } from './components/TwoStep';
-import { PlanBanner } from './components/PlanBanner';
+import { PlanBanner, FreePlanBanner } from './components/PlanBanner';
 import { Tour } from './components/Tour';
 import { countVisit, listenForOpens, refreshSubscription } from './lib/push';
 import type { Api } from './lib/api';
@@ -172,7 +172,7 @@ function Shell({ email }: { email: string }) {
         <main ref={mainRef} id="main" tabIndex={-1}>
           <KolamBackground />
           <Breadcrumbs route={route} />
-          <div className="notices"><TwoStepBanner /><PlanBanner /></div>
+          <div className="notices"><TwoStepBanner /><PlanBanner /><FreePlanBanner /></div>
           {route.page !== 'chat' && <Thoranam />}
           {route.page !== 'chat' && <PageNames route={route} />}
           <Suspense fallback={<p className="emptyhint" style={{ textAlign: 'center', padding: '60px 0' }}>Loading…</p>}>

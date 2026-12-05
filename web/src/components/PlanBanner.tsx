@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store';
+import { FAMILY, PLAN, SHARED } from '../lib/site';
 
 /** Older hosted (Vatavan) sites, until they move to the shared platform: tells admins when the free trial is ending or has
  *  ended. Shared sites and self-hosted sites answer 'active' or null, so nothing shows. Members never see it. */
@@ -41,6 +42,23 @@ export function PlanBanner() {
       <span>{msg.text}</span>
       <a className="pill small" href={PLAN_URL} target="_blank" rel="noopener">Choose a plan</a>
       {!msg.urgent && <button className="tlink small" onClick={hide} aria-label="Hide until tomorrow">Not now</button>}
+    </div>
+  );
+}
+
+/** Shared sites on the Free plan: tells admins, calmly, what Family adds and where to see it. "Not now" hides it for a week. */
+const FREE_HIDE = 'fam.freeplan.hidden';
+const freeHidden = () => { try { const v = Number(localStorage.getItem(FREE_HIDE)); return v > Date.now(); } catch { return false; } };
+export function FreePlanBanner() {
+  const { isAdmin } = useStore();
+  const [hidden, setHidden] = useState(freeHidden);
+  if (!SHARED || PLAN !== 'free' || !isAdmin || hidden) return null;
+  const hide = () => { try { localStorage.setItem(FREE_HIDE, String(Date.now() + 7 * 86_400_000)); } catch { /* storage off */ } setHidden(true); };
+  return (
+    <div className="twostep-banner plan-banner free" role="status">
+      <span><b>{FAMILY} is on the Free plan.</b> Family adds letters, events, AI writing help, tree downloads, colour themes and 10 GB of storage, for ₹999 a year. Everything with a lock comes with it.</span>
+      <a className="pill small" href="#/admin/plan">See what Family adds</a>
+      <button className="tlink small" onClick={hide} aria-label="Hide for a week">Not now</button>
     </div>
   );
 }

@@ -60,7 +60,7 @@ export function pricingPage(go) {
       'Your family’s records emailed to the admin if the website is ever deleted.')),
     card('Paying.', ul(
       'Free has no time limit and needs no card.',
-      `On Free you can pay what you like, once, to support Vatavan (₹${SUPPORT.min} to ₹${SUPPORT.max.toLocaleString('en-IN')}). It’s entirely up to you.`,
+      `Any family can give Vatavan a one-time gift (₹${SUPPORT.min} to ₹${SUPPORT.max.toLocaleString('en-IN')}) from Admin → Plan on its website. A gift doesn’t change the plan.`,
       'Family renews every year. Stop renewing any time; when the paid year ends, the website goes back to Free. Nothing is deleted.',
       'Lifetime is paid once and never renews.',
       'Sometimes we hand out vouchers that take 25% off Family or Lifetime.',

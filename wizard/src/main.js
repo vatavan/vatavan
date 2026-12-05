@@ -71,7 +71,7 @@ const PAGES = [
   { id: 'accounts', n: 4, title: 'Accounts' },
 ];
 const WIZARD = PAGES.map((p) => p.id);
-const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', privacy: 'Privacy', terms: 'Terms', about: 'About', contact: 'Contact', pricing: 'Pricing', refunds: 'Cancellation and refunds', admin: 'Admin numbers', billing: 'Your plan', notfound: 'Page not found' };
+const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', privacy: 'Privacy', terms: 'Terms', about: 'About', contact: 'Contact', pricing: 'Pricing', refunds: 'Cancellation and refunds', admin: 'Admin numbers', billing: 'Your plan', support: 'Support Vatavan', notfound: 'Page not found' };
 const ANCHORS = ['how'];   // places on the front page
 export const nextPage = () => (myFamily() ? 'ready' : 'start');
 // Real addresses for the pages search engines and Google's sign-in review should find; everything else lives after #.
@@ -113,7 +113,7 @@ function render() {
   leaveLanding();
   const app = document.getElementById('app');
   let page = current();
-  if ((WIZARD.includes(page) || ['start', 'ready', 'billing'].includes(page)) && !signedUp()) { history.replaceState(null, '', '#signup'); page = 'signup'; }   // sign up first
+  if ((WIZARD.includes(page) || ['start', 'ready', 'billing', 'support'].includes(page)) && !signedUp()) { history.replaceState(null, '', '#signup'); page = 'signup'; }   // sign up first
   view(page || 'home');
   const wizard = WIZARD.includes(page);
   const body = page === '' ? landingPage(go)
@@ -127,6 +127,7 @@ function render() {
     : page === 'pricing' ? pricingPage(go)
     : page === 'refunds' ? refundsPage(go)
     : page === 'billing' ? billingPage(go)
+    : page === 'support' ? billingPage(go, 'support')
     : page === 'admin' ? adminPage()
     : page === 'notfound' ? notFoundPage()
     : { sheet: sheetPage, settings: settingsPage, database: databasePage, accounts: accountsPage }[page]();
