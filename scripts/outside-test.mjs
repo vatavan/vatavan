@@ -184,7 +184,10 @@ if (process.env.SUPABASE_ACCESS_TOKEN && ref) {
     const session = async (who) => {
       const link = await fetch(`${DB}/auth/v1/admin/generate_link`, { method: 'POST', headers: J({ apikey: secret }), body: JSON.stringify({ type: 'magiclink', email: `probe-${who}@vatavan.com` }) }).then((r) => r.json());
       const th = link?.hashed_token || link?.properties?.hashed_token;
-      const v = await fetch(`https://probe-${who}.vatavan.com/api/auth/v1/verify`, { method: 'POST', headers: J({ apikey: KEY }), body: JSON.stringify({ type: 'magiclink', token_hash: th }) }).then((r) => r.json()).catch(() => ({}));
+      if (!th) { console.log(`sign-in link for ${who}: no token (fields: ${Object.keys(link || {}).join(',').slice(0, 120)})`); return null; }
+      const r = await fetch(`https://probe-${who}.vatavan.com/api/auth/v1/verify`, { method: 'POST', headers: J({ apikey: KEY, origin: `https://probe-${who}.vatavan.com` }), body: JSON.stringify({ type: 'magiclink', token_hash: th }) });
+      const v = await r.json().catch(() => ({}));
+      if (!v?.access_token) console.log(`sign-in for ${who}: ${r.status} ${String(v?.error_code || v?.msg || v?.message || '').slice(0, 80)}`);
       return v?.access_token;
     };
     const ta = await session('a');
