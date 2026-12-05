@@ -5,7 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { emailHtml, emailText, type Email } from './email.ts';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
-import { receiptEmail, receiptSubject } from './receipt.ts';
+import { receiptEmail, receiptSubject, refundEmail, refundSubject } from './receipt.ts';
 import { PLANS, STORAGE_PACK, discounted, quotaGb, planFrom, recurringInfo, voucherCode, voucherShape, supportPaise, modeOf, checkoutSignatureOk, orderSignatureOk, webhookSignatureOk, statusFromEvent, type Plan } from './billing.ts';
 
 // localhost only when the function is run for development (DEV_ORIGINS=1), never in production
@@ -261,6 +261,24 @@ Deno.serve(async (req) => {
     if (!RZP.hook || !(await webhookSignatureOk(raw, req.headers.get('x-razorpay-signature') || '', RZP.hook))) return reply({ error: 'Not allowed' }, 401);
     let ev: { event?: string; payload?: { subscription?: { entity?: Record<string, unknown> } } } = {};
     try { ev = JSON.parse(raw); } catch { return reply({ error: 'Send JSON.' }, 400); }
+    // a refund Vatavan issued from Razorpay (only ever an exception): note it on the receipt and tell the family once
+    const refund = (ev.payload as { refund?: { entity?: { id?: string; amount?: number; payment_id?: string } } } | undefined)?.refund?.entity;
+    if (ev.event === 'refund.processed' && refund?.id && refund.payment_id) {
+      const { error: seen } = await db.from('billing_events').insert({ id: (req.headers.get('x-razorpay-event-id') || `refund.processed:${refund.id}`).slice(0, 200), event: 'refund.processed', provider_subscription_id: null });
+      if (seen?.code === '23505') return reply({ ok: true, duplicate: true });
+      const { data: rc } = await db.from('receipts').select('id, number, description, amount, refunded_amount, refund_ids, billed_to_name, billed_to_email, family_id').eq('provider_payment_id', refund.payment_id).maybeSingle();
+      if (rc && !(rc.refund_ids || []).includes(refund.id)) {
+        const refunded = Math.min(rc.amount, (rc.refunded_amount || 0) + Number(refund.amount || 0));
+        await db.from('receipts').update({ refunded_amount: refunded, refunded_at: new Date().toISOString(), refund_ids: [...(rc.refund_ids || []), refund.id] }).eq('id', rc.id);
+        await db.from('payments').update({ status: 'refunded' }).eq('provider_payment_id', refund.payment_id);
+        if (rc.billed_to_email) {
+          const { data: f } = await db.from('families').select('family_name, slug').eq('id', rc.family_id).maybeSingle();
+          await mail(rc.billed_to_email, refundSubject(rc.number), refundEmail({ number: rc.number, description: rc.description, refunded: Number(refund.amount || 0), amount: rc.amount,
+            refundId: refund.id, name: rc.billed_to_name || 'there', familyName: f?.family_name || f?.slug || 'your family' }), { tags: [{ name: 'category', value: 'refund' }] }).catch((e) => console.error('refund mail', String(e)));
+        }
+      }
+      return reply({ ok: true });
+    }
     const order = (ev.payload as { order?: { entity?: { id?: string; status?: string } } } | undefined)?.order?.entity;
     if (ev.event === 'order.paid' && order?.id) {
       const { error: seen } = await db.from('billing_events').insert({ id: (req.headers.get('x-razorpay-event-id') || `order.paid:${order.id}`).slice(0, 200), event: 'order.paid', provider_subscription_id: null });
@@ -632,7 +650,7 @@ Deno.serve(async (req) => {
       // this family's receipts, newest first: number, date, item and amount (the email has the rest)
       const fam = await familyOf(b.token, b.slug);
       if (!fam) return reply({ receipts: [] });
-      const { data } = await db.from('receipts').select('number, paid_at, description, amount, emailed_at').eq('family_id', fam.id).order('paid_at', { ascending: false }).limit(50);
+      const { data } = await db.from('receipts').select('number, paid_at, description, amount, refunded_amount, emailed_at').eq('family_id', fam.id).order('paid_at', { ascending: false }).limit(50);
       return reply({ receipts: data || [] });
     }
 

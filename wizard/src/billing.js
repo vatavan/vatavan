@@ -124,7 +124,7 @@ export function billingPage(go, mode = 'plan') {
     billing.receipts(slug).then((r) => {
       const rows = r?.receipts || [];
       list.replaceChildren(rows.length ? h('table', { class: 'receipts' }, h('tbody', {}, ...rows.map((x) => h('tr', {},
-        h('td', {}, h('b', {}, x.number), h('br'), h('span', { class: 'small muted' }, day(x.paid_at))), h('td', {}, x.description), h('td', { class: 'amt' }, inr(x.amount))))))
+        h('td', {}, h('b', {}, x.number), h('br'), h('span', { class: 'small muted' }, day(x.paid_at))), h('td', {}, x.description, x.refunded_amount ? h('span', { class: 'small muted' }, h('br'), x.refunded_amount >= x.amount ? 'Refunded' : `${inr(x.refunded_amount)} refunded`) : null), h('td', { class: 'amt' }, inr(x.amount))))))
         : h('p', { class: 'small muted' }, 'No payments yet. Every payment gets a numbered receipt by email, listed here too.'));
     }).catch(() => list.replaceChildren(h('p', { class: 'small muted' }, 'Receipts couldn’t load just now.')));
     return h('div', { class: 'card soft' }, h('h3', {}, 'Receipts.'), list);
