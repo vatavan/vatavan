@@ -67,8 +67,8 @@ function SeeInside() {
           <p className="ovs-lede" data-rv>This is our demo family, the Iyers. Everyone in it is invented. Your family’s website looks like this, with your people, your traditions and your colours.</p>
         </div>
         <figure className="ovs-inside-video" data-rv>
-          <video src="/brand/inside/tour.mp4" poster="/brand/inside/poster.webp" controls muted playsInline preload="none" width={1280} height={800} aria-label="A 24-second tour of the demo family’s website" />
-          <figcaption>A 24-second tour: home, the tree, a relative’s page, how two people are related, the calendar.</figcaption>
+          <video src="/brand/inside/tour.mp4" poster="/brand/inside/poster.webp" controls muted playsInline preload="none" width={1280} height={720} aria-label="A 90-second film about Vatavan, using a made-up demo family" />
+          <figcaption>A 90-second film: the family tree, how two people are related, 27 traditions and their languages, festivals for every faith, privacy, notes and memories, events, elders and printing.</figcaption>
         </figure>
         <div className="ovs-inside-grid">
           {INSIDE.map(([id, title, text]) => (
