@@ -15,10 +15,22 @@
   .topnav a.on{opacity:1;background:var(--blue);color:#fff}
   .hsearch-wrap{width:min(240px,22vw)}
 }
+/* the menu never slides: it opens and closes at once */
+aside.side{transition:none!important}
 @media (min-width:761px){
-  /* the full menu opens over the page, like a drawer */
+  /* closed, the menu stays as a slim rail of icons; Menu opens the full menu over the page, like a drawer */
   aside.side{position:absolute;left:0;top:0;bottom:0;z-index:50;box-shadow:12px 0 40px rgba(0,0,0,.16)}
   body:not(.side-closed) .scrim{display:block;position:absolute;inset:0;z-index:45;background:rgba(0,0,0,.18)}
+  .layout > main{margin-left:64px}
+  body.side-closed aside.side{margin-left:0;width:64px;box-shadow:none;border-right:1px solid var(--sep);z-index:40}
+  body.side-closed aside.side .navlinks{padding:10px 8px;align-items:center;scrollbar-width:none}
+  body.side-closed aside.side .navlinks::-webkit-scrollbar{display:none}
+  body.side-closed aside.side :is(.navtext,.navchev,.navtheme,.themepick,.nav-madewith,.lock,.navonline){display:none}
+  body.side-closed aside.side .navgroup{font-size:0;height:1px;width:28px;margin:10px auto;background:var(--sep2)}
+  body.side-closed aside.side .navlinks > :is(a,button){position:relative;justify-content:center;width:44px;height:44px;min-height:44px;padding:0;gap:0;flex:none}
+  body.side-closed aside.side :is(.installbtn,.nav-signout){font-size:0;border-top:0;margin-top:0}
+  body.side-closed aside.side .nav-signout{margin-top:10px}
+  body.side-closed aside.side :is(.navbadge,.navnew){position:absolute;top:4px;right:2px;margin:0}
 }
 .notices{display:flex;flex-direction:column;gap:6px}
 .notices:empty{display:none}
@@ -179,3 +191,52 @@ button.locked, a .lock { cursor: pointer; }
   .plancard-title { font-size: 23px; }
 }
 @media (prefers-reduced-motion: reduce) { .blurgate-page { filter: blur(7px); } }
+
+/* ---------- profile menu (top right): who you are, which family you're in, switch family, sign out (0069) ---------- */
+.profmenu { position: relative; flex: none; }
+.avbtn.photo { padding: 0; overflow: hidden; background: none; display: grid; place-items: center; }
+.avbtn.photo .av { width: 100% !important; height: 100% !important; font-size: 12px; }
+.profpop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 80; width: min(320px, calc(100vw - 20px));
+  background: var(--surface); border-radius: 18px; box-shadow: 0 0 0 1px var(--sep), 0 18px 50px rgba(20,16,8,.18); padding: 6px; text-align: left; }
+.profwho { padding: 12px 12px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.profwho strong { font-size: 16px; font-weight: 600; }
+.profwho small, .famtxt small { color: var(--text2); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profsec { border-top: 1px solid var(--sep); padding: 6px 0; display: flex; flex-direction: column; }
+.profhd { margin: 6px 12px 4px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text3); }
+.proffam { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; color: var(--text); text-decoration: none; min-width: 0; }
+a.proffam:hover { background: var(--hover); text-decoration: none; }
+.proffam.current { background: var(--sel); }
+.famdot { width: 32px; height: 32px; border-radius: 10px; flex: none; display: grid; place-items: center; font-weight: 600; font-size: 14px;
+  background: color-mix(in srgb, var(--fill-btn, #b2401c) 14%, transparent); color: var(--fill-btn, #b2401c); }
+.famtxt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.famtxt b { font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profrow { display: block; width: 100%; text-align: left; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: var(--text);
+  font: inherit; font-size: 14.5px; cursor: pointer; text-decoration: none; }
+.profrow:hover { background: var(--hover); text-decoration: none; }
+.profrow.danger { color: var(--red); }
+.profnote { margin: 2px 12px 6px; font-size: 12px; color: var(--text3); }
+.plantag { flex: none; display: inline-block; font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; vertical-align: middle;
+  background: var(--hover); color: var(--text2); }
+.plantag.family, .plantag.lifetime { background: color-mix(in srgb, var(--fill-btn, #b2401c) 14%, transparent); color: var(--fill-btn, #b2401c); }
+@media (min-width:1000px) and (max-width:1360px) { header .brand small { display: none; } }
+
+/* ---------- Admin → Plan ---------- */
+.adminplan { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.planhero { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.planname { margin: 2px 0 4px; font-size: 32px; font-weight: 600; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+.planstore-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.planstore h4, .plancols h4 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.meter { height: 10px; border-radius: 999px; background: var(--hover); overflow: hidden; margin: 4px 0 10px; }
+.meter span { display: block; height: 100%; border-radius: 999px; background: var(--fill-btn, #b2401c); min-width: 4px; }
+.meter span.high { background: #c98a16; } .meter span.full { background: var(--red); }
+.plancols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.plancols .dim { opacity: .9; }
+.ticks, .locks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; }
+.ticks li, .locks li { position: relative; padding-left: 24px; }
+.ticks li::before { content: '✓'; position: absolute; left: 2px; color: var(--green, #2f8f4e); font-weight: 700; }
+.locks li { color: var(--text2); }
+.locks li::before { content: '🔒'; position: absolute; left: 0; font-size: 12px; top: 2px; opacity: .7; }
+@media (max-width: 760px) { .plancols { grid-template-columns: 1fr; } .planname { font-size: 26px; } }
+.adminplan .card { padding: 22px 24px; border-radius: 20px; background: var(--surface); box-shadow: 0 0 0 1px var(--sep); }
+.planeyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--fill-btn, #b2401c); }
+.adminplan .small { font-size: 13.5px; margin: 0; }

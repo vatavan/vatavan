@@ -17,7 +17,7 @@ export function InstallApp({ onDone }: { onDone?: () => void }) {
   }
   return (
     <>
-      <button className="installbtn" onClick={start}>
+      <button className="installbtn" onClick={start} title={t('Add to home screen')}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3" /><path d="M12 7.5v7M9 11.5l3 3 3-3" /></svg>
         {t('Add to home screen')}</button>
       {open && (

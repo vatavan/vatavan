@@ -22,6 +22,8 @@ const inj = injected();
 export const SHARED: boolean = !!inj.siteUrl;
 /** Family and Lifetime add letters, events, writing help and voice, tree downloads and themes (0067); self-hosted sites have them all */
 export const PAID: boolean = !SHARED || inj.plan === 'family' || inj.plan === 'lifetime';
+/** this family's plan on the shared platform; null on a family's own copy (every feature, no plan) */
+export const PLAN: 'free' | 'family' | 'lifetime' | null = !SHARED ? null : inj.plan === 'family' || inj.plan === 'lifetime' ? inj.plan : 'free';
 const cfg = { ...file, ...inj, admin: SHARED ? { name: 'the Family Admin', shortName: 'Family Admin', phone: '', whatsapp: '' } : file.admin };
 
 const strip = (u: string) => u.replace(/\/+$/, '');

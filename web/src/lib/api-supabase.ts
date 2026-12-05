@@ -141,7 +141,12 @@ export function supabaseApi(): Api {
     configured,
     async myFamilies() {
       const r = await sb.rpc('my_families');
-      return r.error ? [] : ((r.data as unknown as { slug: string; name: string | null; current: boolean }[]) || []);   // older database: none
+      return r.error ? [] : ((r.data as unknown as { slug: string; name: string | null; current: boolean; plan?: string }[]) || []);   // older database: none
+    },
+    async familyStorage() {
+      const r = await sb.rpc('family_storage');
+      const row = (r.data as unknown as { plan: string; status: string; quota_gb: number; used_bytes: number; photos: number }[] | null)?.[0];
+      return r.error || !row ? null : { ...row, used_bytes: Number(row.used_bytes) };
     },
     async currentEmail() {
       await pending;
