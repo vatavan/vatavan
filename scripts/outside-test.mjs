@@ -143,6 +143,29 @@ for (const p of ['/admin/stats', '/admin/intake', '/admin/requeue', '/provision/
   const w = await hit(`${PROJECT_FN}/billing/webhook`, { method: 'POST', headers: J({ 'x-razorpay-signature': 'nope' }), body: '{"event":"subscription.charged"}' });
   ok('payment webhook refuses a bad signature', w.status >= 400, String(w.status));
 }
+// payments, receipts and the admin Delete button (5 Dec 2026): a stranger gets nothing and changes nothing
+{
+  const fake = '00000000-0000-4000-8000-000000000000';
+  const post = (p, body) => hit(HELPER + p, { method: 'POST', headers: J({ origin: SITE }), body: JSON.stringify(body) });
+  const rc = await post('/billing/receipts', { token: fake, slug: SLUG });
+  ok('receipts: a made-up sign-up sees none', rc.status === 200 ? /"receipts":\[\]/.test(rc.body) : rc.status >= 400, String(rc.status));
+  const rc2 = await post('/billing/receipts', { token: 'not-a-token' });
+  ok('receipts: a malformed token sees none', rc2.status === 200 ? /"receipts":\[\]/.test(rc2.body) : rc2.status >= 400, String(rc2.status));
+  for (const [p, body] of [['/billing/subscribe', { token: fake, plan: 'family' }], ['/billing/order', { token: fake, kind: 'lifetime' }], ['/billing/cancel', { token: fake, which: 'family' }]]) {
+    const r = await post(p, body);
+    ok(`${p} refuses a made-up sign-up`, r.status >= 400 || /"ready":false/.test(r.body), String(r.status));
+  }
+  const cf = await post('/billing/confirm', { token: fake, razorpay_payment_id: 'pay_fake', razorpay_subscription_id: 'sub_fake', razorpay_signature: 'f'.repeat(64) });
+  ok('/billing/confirm refuses a forged payment', cf.status >= 400, String(cf.status));
+  const vo = await post('/billing/voucher', { code: 'NOTAREALCODE', plan: 'family' });
+  ok('a made-up voucher is not accepted', !/"ok":true/.test(vo.body), String(vo.status));
+  for (const key of ['', 'vs_' + '0'.repeat(64), 'password']) {
+    const d = await post('/admin/delete-family', { key, slug: SLUG, confirm: SLUG, word: 'DELETE' });
+    ok(`admin Delete refuses ${key ? 'a forged session' : 'no session'}${key === 'password' ? ' (a password)' : ''}`, d.status === 401 || d.status === 429 || d.status === 404, String(d.status));
+  }
+  const rf = await hit(`${PROJECT_FN}/billing/webhook`, { method: 'POST', headers: J({ 'x-razorpay-signature': '0'.repeat(64) }), body: '{"event":"refund.processed","payload":{"refund":{"entity":{"id":"rfnd_fake","payment_id":"pay_fake","amount":100}}}}' });
+  ok('a forged refund message is refused', rf.status === 401, String(rf.status));
+}
 {
   const r = await hit(`${HELPER}/family/start`, { method: 'POST', headers: J({ origin: SITE }), body: JSON.stringify({ token: 'made-up', name: 'Test', slug: 'outsidetest' }) });
   ok('a site cannot be ordered without a verified sign-up', r.status >= 400, String(r.status));
