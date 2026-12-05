@@ -24,7 +24,7 @@ export function TabBar({ route, onMore }: { route: Route; onMore: () => void }) 
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" /></svg>
           {unread > 0 && <b className="tabbadge" aria-label={`${unread} unread`}>{unread > 9 ? '9+' : unread}</b>}
         </span>) : null}
-      <button type="button" onClick={onMore} className={['related', 'privacy', 'admin', 'photos', 'calendar', 'help', 'whatsnew', 'setup'].includes(route.page) ? 'on' : ''}>
+      <button type="button" onClick={onMore} className={['related', 'privacy', 'admin', 'photos', 'calendar', 'help', 'support', 'whatsnew', 'setup'].includes(route.page) ? 'on' : ''}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="5.5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="18.5" cy="12" r="1.4" /></svg>
         <span>{t('More')}</span></button>
     </nav>

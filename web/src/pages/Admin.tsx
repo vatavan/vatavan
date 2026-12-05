@@ -13,11 +13,12 @@ import { NoEmailList } from '../components/NoEmailList';
 import { ResendButton } from '../components/ResendButton';
 import { HelpTip } from '../components/Help';
 import { AdminMessages } from '../components/AdminMessages';
+import { AdminSupport } from '../components/AdminSupport';
 
-type Tab = 'todo' | 'invite' | 'members' | 'notices' | 'plan';
+type Tab = 'todo' | 'invite' | 'members' | 'notices' | 'support' | 'plan';
 /** older addresses (#/admin/requests …) still open the right place */
 const OLD: Record<string, Tab> = { requests: 'todo', deletions: 'todo', missing: 'invite', audit: 'members', messages: 'notices' };
-const ADMIN_TABS: Tab[] = ['todo', 'invite', 'members', 'notices', ...(SHARED ? ['plan' as Tab] : [])];
+const ADMIN_TABS: Tab[] = ['todo', 'invite', 'members', 'notices', 'support', ...(SHARED ? ['plan' as Tab] : [])];
 const STEWARD_TABS: Tab[] = ['todo', 'invite'];
 
 export function Admin({ initialTab }: { initialTab?: string }) {
@@ -25,6 +26,8 @@ export function Admin({ initialTab }: { initialTab?: string }) {
   const allowed = isAdmin ? ADMIN_TABS : STEWARD_TABS;
   const [tab, setTabState] = useState<Tab>(() => { const t = (OLD[initialTab || ''] || initialTab) as Tab; return allowed.includes(t) ? t : 'todo'; });
   const [waiting, setWaiting] = useState(0);
+  const [issues, setIssues] = useState(0);
+  useEffect(() => { if (isAdmin) api.listTickets().then((l) => setIssues(l.filter((t) => t.status === 'open').length)).catch(() => {}); }, [api, isAdmin]);
   useEffect(() => {   // the To do count shows on every tab
     const month = Date.now() - 30 * 86400_000;
     Promise.all([api.listJoinRequests().catch(() => []), api.invitationsToApprove().catch(() => [])])
@@ -83,7 +86,7 @@ export function Admin({ initialTab }: { initialTab?: string }) {
         <p className="subhead">{snap.joined.length} of {snap.persons.filter((p) => p.is_living).length} living relatives have joined{open.length ? ` · ${open.length} deletion request${open.length > 1 ? 's' : ''} waiting` : ''}.</p>
       </section>
       <div className="seg admintabs" role="tablist">
-        {([['todo', `To do${waiting + open.length ? ` (${waiting + open.length})` : ''}`], ['invite', isAdmin ? 'Invite' : 'No email yet'], ['members', 'Members'], ['notices', 'Notices'], ['plan', 'Plan']] as [Tab, string][]).filter(([k]) => allowed.includes(k)).map(([k, l]) => (
+        {([['todo', `To do${waiting + open.length ? ` (${waiting + open.length})` : ''}`], ['invite', isAdmin ? 'Invite' : 'No email yet'], ['members', 'Members'], ['notices', 'Notices'], ['support', `Support${issues ? ` (${issues})` : ''}`], ['plan', 'Plan']] as [Tab, string][]).filter(([k]) => allowed.includes(k)).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -147,6 +150,7 @@ export function Admin({ initialTab }: { initialTab?: string }) {
         {isAdmin && dels.length > open.length && <details className="admin-more"><summary>Earlier deletion requests</summary><DeletionTable all /></details>}
       </>}
       {tab === 'notices' && <AdminMessages members={members} />}
+      {tab === 'support' && <AdminSupport onCount={setIssues} />}
       {tab === 'plan' && <AdminPlan />}
 
       {tab === 'members' && (

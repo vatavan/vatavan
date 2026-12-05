@@ -261,3 +261,13 @@ export interface DmConversation {
 }
 export interface DmMessage { id: string; conversation_id: string; sender: string; body: string; created_at: string }
 
+
+/** Support (0072): an issue a member reported when the helper couldn't sort it out */
+export interface SupportTicket {
+  id: string; created_by: string; person_id: string | null; question: string; transcript: { q: string; a: string }[]; page: string | null;
+  kind: 'family' | 'site'; status: 'open' | 'answered' | 'closed'; reply: string | null; replied_by_person: string | null;
+  replied_at: string | null; escalated_at: string | null; created_at: string; updated_at: string;
+}
+/** what the helper says back */
+export interface SupportAnswer { text: string; report: boolean; kind: 'family' | 'site' }
+export interface SupportAsk { question: string; page: string; title: string; role: string; help: { id: string; q: string; a: string }[]; history: { q: string; a: string }[] }

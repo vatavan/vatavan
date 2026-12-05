@@ -48,7 +48,7 @@ const I = {
   me: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>,
   privacy: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg>,
   theme: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.4-9-7.4z" /><circle cx="7.5" cy="11" r="1" fill="currentColor" /><circle cx="10.5" cy="7.5" r="1" fill="currentColor" /><circle cx="15" cy="7.5" r="1" fill="currentColor" /></svg>,
-  help: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.3-2.5 3.8" /><circle cx="12" cy="17" r=".6" fill="currentColor" /></svg>,
+  help: <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5c.55 3 2 4.45 5 5-3 .55-4.45 2-5 5-.55-3-2-4.45-5-5 3-.55 4.45-2 5-5Z" /><path d="M18 13.5c.27 1.45.97 2.15 2.4 2.4-1.43.27-2.13.97-2.4 2.4-.27-1.43-.97-2.13-2.4-2.4 1.43-.25 2.13-.95 2.4-2.4ZM7 15c.23 1.15.8 1.72 1.95 1.95C7.8 17.18 7.23 17.75 7 18.9c-.23-1.15-.8-1.72-1.95-1.95C6.2 16.72 6.77 16.15 7 15Z" opacity=".75" /></svg>,
   admin: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7.5 3v5.5c0 4.4-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5.1-7.5-9.5V6z" /><path d="M9 12l2 2 4-4" /></svg>,
   chev: <svg className="navchev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>,
 };
@@ -92,7 +92,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
 
 
         <p className="navgroup">{t('Help')}</p>
-        {link('#/help', route.page === 'help', I.help, 'Help & FAQ')}
+        {link('#/support', route.page === 'support' || route.page === 'help', I.help, 'Support')}
         <WhatsNewLink on={route.page === 'whatsnew'} onNavigate={onNavigate} />
         <InstallApp onDone={onNavigate} />
 

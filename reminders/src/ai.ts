@@ -3,6 +3,7 @@
  *
  *   POST /ai/rewrite  {text, style}   → {text}             (fix grammar, clearer, shorter, warmer)
  *   POST /ai/voice    audio/wav body   → {text, language}   (any language spoken → English text)
+ *   POST /ai/support  {question, page, help…} → {text, report, kind}   (the Support helper, support.ts)
  *
  * Each request carries the member's own sign-in token. Before any AI runs, ai_allow() (0021) checks
  * that they are an active member and counts the use against a daily allowance. Nothing written or
@@ -13,6 +14,8 @@ import { pack } from './tradition.ts';
 import { REVIEW_ROWS } from '../../web/src/lib/community/review';
 import { sites } from './oauth';
 import { PROXY_HEADER, proxyToken, familyHeader } from './keys';
+import { S } from './site';
+import { readAsk, readReply, supportPrompt } from './support';
 
 
 interface AiEnv { SUPABASE_URL: string; SUPABASE_SERVICE_KEY: string; AI?: Ai }
@@ -100,7 +103,7 @@ function json(body: object, status: number, origin: string | null) {
 }
 
 /** Asks the database, as the member, whether they may use writing help now (and counts it). */
-async function allow(req: Request, env: AiEnv, what: 'rewrite' | 'voice'): Promise<string | null> {
+async function allow(req: Request, env: AiEnv, what: 'rewrite' | 'voice' | 'support'): Promise<string | null> {
   const auth = req.headers.get('authorization') || '';
   const apikey = req.headers.get('apikey') || '';
   if (!/^Bearer \S+$/.test(auth) || !apikey) return 'Please sign in again.';
@@ -128,8 +131,9 @@ function base64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-async function chat(env: AiEnv, system: string, user: string): Promise<string> {
-  const r = await env.AI!.run(TEXT_MODEL as Parameters<Ai['run']>[0], { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], max_tokens: 1500, temperature: 0.3 } as never) as { response?: string };
+type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
+async function chat(env: AiEnv, system: string, user: string, before: Msg[] = []): Promise<string> {
+  const r = await env.AI!.run(TEXT_MODEL as Parameters<Ai['run']>[0], { messages: [{ role: 'system', content: system }, ...before, { role: 'user', content: user }], max_tokens: 1500, temperature: 0.3 } as never) as { response?: string };
   return tidy(r?.response || '');
 }
 
@@ -153,6 +157,16 @@ export async function ai(req: Request, env: AiEnv): Promise<Response> {
       const out = await chat(env, rewritePrompt(style), p.text);
       if (!out) return json({ error: 'Writing help couldn’t come up with anything. Try again.' }, 502, origin);
       return json({ text: restore(out, p.tokens) }, 200, origin);
+    }
+    if (path === '/ai/support') {
+      const a = readAsk(await req.json().catch(() => null));
+      if (!a) return json({ error: 'Ask a question first.' }, 400, origin);
+      const no = await allow(req, env, 'support');
+      if (no) return json({ error: no }, 403, origin);
+      const before: Msg[] = a.history.flatMap((h) => [{ role: 'user', content: h.q }, { role: 'assistant', content: h.a }] as Msg[]);
+      const out = await chat(env, supportPrompt(a, S.FAMILY), a.question, before);
+      if (!out) return json({ error: 'The helper couldn’t answer just now. Try again, or report an issue.' }, 502, origin);
+      return json(readReply(out), 200, origin);
     }
     if (path === '/ai/voice') {
       const len = Number(req.headers.get('content-length') || 0);

@@ -1,7 +1,7 @@
 import { API_URL, FAMILY, PUBLISHABLE_KEY, SHARED } from './site';
 import { makeClient, type SlimClient } from './sbclient';
 import type { Api } from './api';
-import type { Announcement, ChildDraft, Consent, FamilyInfo, Join, LogEntry, Heartbeat, DmConversation, DmMessage, Member, Photo, PhotoTag, Post, PostStub, Prefs, Reaction, Theme, Snapshot, Thread, Invitation, InviteToApprove, FamilyEvent, Rsvp } from './types';
+import type { SupportTicket, Announcement, ChildDraft, Consent, FamilyInfo, Join, LogEntry, Heartbeat, DmConversation, DmMessage, Member, Photo, PhotoTag, Post, PostStub, Prefs, Reaction, Theme, Snapshot, Thread, Invitation, InviteToApprove, FamilyEvent, Rsvp } from './types';
 
 /**
  * Indian internet providers block *.supabase.co, so the live site talks only to our API address (site.config.json → apiUrl), a plain
@@ -69,16 +69,16 @@ export function supabaseApi(): Api {
     : Promise.resolve();
 
   /** writing help runs on our Worker (reminders/src/ai.ts), always via our API address */
-  async function aiCall(path: string, body: BodyInit, type: string): Promise<unknown> {
+  async function aiCall(path: string, body: BodyInit, type: string, what = 'Writing help'): Promise<unknown> {
     const { data } = await sb.auth.getSession();
     const token = data.session?.access_token;
     if (!token) throw new Error('Please sign in again.');
     let r: Response;
     try {
       r = await fetch(API_PROXY + path, { method: 'POST', body, headers: { Authorization: `Bearer ${token}`, apikey: key || '', 'Content-Type': type } });
-    } catch { throw new Error('Couldn’t reach writing help. Check your internet and try again.'); }
+    } catch { throw new Error(`Couldn’t reach ${what.toLowerCase()}. Check your internet and try again.`); }
     const j = await r.json().catch(() => ({})) as { error?: string };
-    if (!r.ok) throw new Error(j.error || 'Writing help isn’t available right now.');
+    if (!r.ok) throw new Error(j.error || `${what} isn’t available right now.`);
     return j;
   }
 
@@ -401,6 +401,12 @@ export function supabaseApi(): Api {
     async speakToText(wav) {
       return await aiCall('/ai/voice', wav, 'audio/wav') as { text: string; language: string };
     },
+    async askSupport(a) { return await aiCall('/ai/support', JSON.stringify(a), 'application/json', 'The helper') as { text: string; report: boolean; kind: 'family' | 'site' }; },
+    async openTicket(question, transcript, page, kind) { return must(await sb.rpc('support_open', { q: question, chat: transcript, at_page: page, k: kind })) as unknown as string; },
+    async listTickets() { return (must(await sb.from('support_tickets').select('id,created_by,person_id,question,transcript,page,kind,status,reply,replied_by_person,replied_at,escalated_at,created_at,updated_at').order('updated_at', { ascending: false }).limit(200)) as unknown as SupportTicket[]) || []; },
+    async closeTicket(id) { must(await sb.rpc('support_close', { tid: id })); },
+    async replyTicket(id, body, done) { must(await sb.rpc('support_reply', { tid: id, body, done })); },
+    async escalateTicket(id) { must(await sb.rpc('support_escalate', { tid: id })); },
 
     // ---- Events (0051)
     async saveEvent(e) {

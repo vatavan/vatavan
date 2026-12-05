@@ -36,6 +36,7 @@ import { dailyMessages, monthlyMessage, todayIST, ymd, type FeedRow } from './me
 import { welcomeEmail, type WelcomeRow } from './welcome';
 import { groupByPerson, mentionEmail, type MentionRow } from './mentions';
 import { newsEmail, type NewsRow } from './news';
+import { adminEmail, askerEmail, vatavanEmail, type SupportRow } from './support';
 import { hasNews, upcoming, weeklyEmail, type WeeklyData } from './weekly';
 import { proxy, proxyHost } from './proxy';
 import { S } from './site';
@@ -169,6 +170,29 @@ export async function sendNews(env: Env): Promise<string[]> {
   if (!r.ok) { console.error('news emails failed', r.status, r.body); return [`news emails failed: ${r.status}`]; }
   await rpc(env, 'news_sent', { ids: due.map((x) => x.id) });
   return [`news emailed to ${due.length}`];
+}
+
+/** Support (0072): new issues to the family's admins, website faults to Vatavan (REMINDER_EMAIL), admins' replies to the asker. */
+export async function sendSupport(env: Env): Promise<string[]> {
+  if (!emailReady(env)) return [];
+  const due = await rpc<SupportRow[]>(env, 'support_due');
+  if (!due.length) return [];
+  const log: string[] = [];
+  const ops = (env.REMINDER_EMAIL || '').split(',').map((x) => x.trim()).filter(Boolean);
+  for (const who of ['admins', 'vatavan', 'asker'] as const) {
+    const rows = due.filter((r) => r.who === who);
+    if (!rows.length) continue;
+    const ms = who === 'admins' ? rows.filter((r) => r.email).map((r) => ({ ...adminEmail(r), to: [r.email!] }))
+      : who === 'asker' ? rows.filter((r) => r.email).map((r) => ({ ...askerEmail(r), to: [r.email!] }))
+      : ops.length ? rows.map((r) => ({ ...vatavanEmail(r), to: ops })) : [];
+    if (ms.length) {
+      const r = await sendBatch(env, ms, 'support');
+      if (!r.ok) { console.error('support emails failed', r.status, r.body); log.push(`support (${who}) failed: ${r.status}`); continue; }
+    }
+    await rpc(env, 'support_sent', { ids: [...new Set(rows.map((r) => r.id))], who });
+    log.push(`support: ${ms.length} email(s) to ${who}`);
+  }
+  return log;
 }
 
 /** Each member's veshti/saree border for their emails (0050); on failure the emails use the default border. */
@@ -372,7 +396,7 @@ export async function sharedSchedule(t: Date, env0: Env): Promise<string[]> {
       log.push(...await as(row, async () => {
         await loadBorders(env);
         return (await Promise.all([purgePhotos(env).catch((e) => [`photo purge failed: ${e}`]), sendWelcomes(env).catch((e) => [`welcome failed: ${e}`]), sendJoinNotices(env).catch((e) => [`join notices failed: ${e}`]),
-          sendMentions(env).catch((e) => [`mentions failed: ${e}`]), sendNews(env).catch((e) => [`news failed: ${e}`])])).flat().map((x) => `${row.slug}: ${x}`);
+          sendMentions(env).catch((e) => [`mentions failed: ${e}`]), sendNews(env).catch((e) => [`news failed: ${e}`]), sendSupport(env).catch((e) => [`support failed: ${e}`])])).flat().map((x) => `${row.slug}: ${x}`);
       }));
     }
     // 0047: register this Worker's proof with the database (refuses member/anon calls without it)
@@ -396,7 +420,10 @@ export async function sharedSchedule(t: Date, env0: Env): Promise<string[]> {
   // 7 am India = 01:30 UTC; family slots run from 01:30 to 02:29
   const offset = h * 60 + m - 90;
   if (offset >= 0 && offset < 60) {
-    if (offset === 0) await rpcAs(env, 'retention_run').then((r) => log.push(`retention: ${JSON.stringify(r).slice(0, 200)}`)).catch((e) => log.push(`retention failed: ${e}`));
+    if (offset === 0) {
+      await rpcAs(env, 'retention_run').then((r) => log.push(`retention: ${JSON.stringify(r).slice(0, 200)}`)).catch((e) => log.push(`retention failed: ${e}`));
+      await rpcAs<number>(env, 'support_tidy').then((n) => { if (n) log.push(`support: ${n} old issue(s) removed`); }).catch((e) => log.push(`support tidy failed: ${e}`));
+    }
     for (const row of all.filter((r) => r.status === 'active' && slotOf(r.id) === offset)) {
       await as(row, async () => {
         await loadBorders(env);
@@ -440,10 +467,11 @@ async function onSchedule(c: ScheduledController, env: Env, ctx: ExecutionContex
       // then the nightly clean-up (0023): old join requests, unused invitations, sent queues, old audit entries
       .then(() => rpcAs<Record<string, number>>(env, 'retention_run'))
       .then(async (r) => { console.log('retention', JSON.stringify(r)); await record('retention', true, JSON.stringify(r)); })
-      .catch(async (e) => { console.error('retention', e); await record('retention', false, String(e)); }));
+      .catch(async (e) => { console.error('retention', e); await record('retention', false, String(e)); })
+      .then(() => rpcAs(env, 'support_tidy')).catch((e) => console.error('support tidy', String(e))));
     else ctx.waitUntil((async () => {
       await loadBorders(env);
-      const ls = await Promise.all([sendWelcomes(env).catch((e) => [`welcome job failed: ${e}`]), sendJoinNotices(env).catch((e) => [`join notices failed: ${e}`]), sendMentions(env).catch((e) => [`mentions failed: ${e}`]), sendNews(env).catch((e) => [`news emails failed: ${e}`]),
+      const ls = await Promise.all([sendWelcomes(env).catch((e) => [`welcome job failed: ${e}`]), sendJoinNotices(env).catch((e) => [`join notices failed: ${e}`]), sendMentions(env).catch((e) => [`mentions failed: ${e}`]), sendNews(env).catch((e) => [`news emails failed: ${e}`]), sendSupport(env).catch((e) => [`support emails failed: ${e}`]),
         // admins without 2-step sign-in: daily messages from the Family Admin account, admin removed after 7 days (0046)
         rpc<{ sent: number; removed: number }>(env, 'admin_mfa_run').then((r) => (r.sent || r.removed ? [`2-step: ${r.sent} message(s), ${r.removed} admin(s) removed`] : [])).catch((e) => [`2-step job failed: ${e}`])]);
       const l = ls.flat();

@@ -9,6 +9,16 @@ export interface Release { date: string; title: string; notes: Note[] }
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-06',
+    title: 'Support, with a helper that answers.',
+    notes: [
+      { icon: '✨', text: 'A round button with a sparkle sits at the bottom right of every page. Tap it and ask anything about the website, in your own words: the helper answers straight away from the website’s help and the page you’re on.', link: '#/support' },
+      { icon: '🙋', text: 'If it can’t sort something out, it asks “Do you want to report an issue?”. Your family’s admins get it and reply by email and on the Support page; a fault in the website itself goes to the Vatavan team too.' },
+      { icon: '📚', text: 'Help & FAQ now lives under Support in the menu, with your issues and the tour.' },
+      { icon: '🔒', text: 'The helper can’t see anyone’s details and nothing you ask it is saved.' },
+    ],
+  },
+  {
     date: '2026-12-05',
     title: 'Better Tamil and Hindi.',
     notes: [

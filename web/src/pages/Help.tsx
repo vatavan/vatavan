@@ -6,7 +6,7 @@ import { helpFor, searchHelp, SECTION_LABEL, type HelpSection } from '../lib/hel
 import { inline } from '../lib/richtext';
 import { revealIn } from '../lib/scroll';
 
-const ORDER: HelpSection[] = ['start', 'profile', 'corrections', 'privacy', 'family', 'tree', 'related', 'calendar', 'talk', 'photos', 'invite', 'signin', 'phone', 'stewards', 'admin'];
+const ORDER: HelpSection[] = ['support', 'start', 'profile', 'corrections', 'privacy', 'family', 'tree', 'related', 'calendar', 'talk', 'photos', 'invite', 'signin', 'phone', 'stewards', 'admin'];
 
 export function Help({ section }: { section?: string }) {
   const { snap } = useStore();
@@ -20,7 +20,7 @@ export function Help({ section }: { section?: string }) {
   return (
     <div className="wrap">
       <section className="hero-r reveal" style={{ paddingTop: 60 }}>
-        <p className="eyebrow">Help</p>
+        <p className="eyebrow">Support · Help & FAQ</p>
         <h2 className="headline">How can we help?</h2>
         <p className="subhead">Short answers to the questions the family asks most. Look for the <span className="helpbtn inline" aria-hidden="true">?</span> next to each page’s title for help right where you are.</p>
         <p><button className="pill small" onClick={startTour}>Take the tour</button></p>
@@ -38,8 +38,8 @@ export function Help({ section }: { section?: string }) {
           ))}</div>
         </section>
       ))}
-      {!groups.length && <p className="emptyhint" style={{ textAlign: 'center' }}>No answers for “{q}”. Try other words, or ask in Family notes.</p>}
-      <p className="emptyhint" style={{ textAlign: 'center', margin: '40px 0' }}>Still stuck? Ask in <a href="#/talk">Family notes</a>, {ADMIN.phone ? <>, or call or WhatsApp {ADMIN.short} on <a href={`tel:${ADMIN.tel}`}>{ADMIN.phone}</a></> : null}.</p>
+      {!groups.length && <p className="emptyhint" style={{ textAlign: 'center' }}>No answers for “{q}”. Try other words, or <a href="#/support">ask the helper</a>.</p>}
+      <p className="emptyhint" style={{ textAlign: 'center', margin: '40px 0' }}>Still stuck? <a href="#/support">Ask the helper in Support</a>: it answers right away, and passes anything it can’t sort out to your family’s admins{ADMIN.phone ? <>, or call or WhatsApp {ADMIN.short} on <a href={`tel:${ADMIN.tel}`}>{ADMIN.phone}</a></> : null}.</p>
     </div>
   );
 }
