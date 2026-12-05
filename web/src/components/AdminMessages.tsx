@@ -28,7 +28,7 @@ export function AdminMessages({ members }: { members: Member[] }) {
 
   async function broadcast() {
     setBusy(true);
-    try { const n = await api.dmBroadcast(body); toast(`Sent to ${n} ${n === 1 ? 'person' : 'people'}. Replies come to your Messages.`); setBody(''); setConfirm(false); }
+    try { const n = await api.dmBroadcast(body); toast(`Sent to ${n} ${n === 1 ? 'person' : 'people'}. Replies come to your Letters.`); setBody(''); setConfirm(false); }
     catch (e) { toast(friendly(e)); } finally { setBusy(false); }
   }
   async function saveWelcome() {
@@ -42,19 +42,19 @@ export function AdminMessages({ members }: { members: Member[] }) {
     <section className="am">
       <NotifyEveryone />
       <div className="gap-card">
-        <h3 className="sec-title" style={{ fontSize: 26 }}>Message everyone.</h3>
-        <p className="note">A private message from you to each of the {active.length} people who have joined. Write <code>{'{name}'}</code> and it becomes each person’s first name. Replies come back to your Messages.</p>
-        <textarea className="am-text" rows={5} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} placeholder={'Hi {name}! …'} aria-label="Message to everyone" />
+        <h3 className="sec-title" style={{ fontSize: 26 }}>Write to everyone.</h3>
+        <p className="note">A letter from you to each of the {active.length} people who have joined. Write <code>{'{name}'}</code> and it becomes each person’s first name. Replies come back to your Letters.</p>
+        <textarea className="am-text" rows={5} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} placeholder={'Hi {name}! …'} aria-label="Letter to everyone" />
         {body.trim() && <div className="am-preview"><small>How {sample} will see it</small><div className="bubble">{fill(body, sample)}</div></div>}
         <div className="am-acts"><button className="btn primary" disabled={!body.trim() || !active.length} onClick={() => setConfirm(true)}>Send to {active.length} people</button></div>
       </div>
 
       <div className="gap-card">
-        <h3 className="sec-title" style={{ fontSize: 26 }}>Welcome message.</h3>
-        <p className="note">Sent automatically as a private message when someone new joins the site, from the person you choose. <code>{'{name}'}</code> becomes their first name.</p>
+        <h3 className="sec-title" style={{ fontSize: 26 }}>Welcome letter.</h3>
+        <p className="note">Sent automatically as a letter when someone new joins the site, from the person you choose. <code>{'{name}'}</code> becomes their first name.</p>
         <label className="toggle" style={{ margin: '10px 0 14px' }}>
           <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />
-          <span><b>Send a welcome message to everyone who joins</b><small>Each person gets it once, when they first join.</small></span>
+          <span><b>Send a welcome letter to everyone who joins</b><small>Each person gets it once, when they first join.</small></span>
         </label>
         <div className="am-row">
           <label htmlFor="am-from">From</label>
@@ -62,7 +62,7 @@ export function AdminMessages({ members }: { members: Member[] }) {
             {senders.map((m) => <option key={m.user_id} value={m.person_id!}>{fullName(family.byId.get(m.person_id!))}{m.person_id === myId ? ' (you)' : ''}</option>)}
           </select>
         </div>
-        <textarea className="am-text" rows={6} maxLength={4000} value={wText} onChange={(e) => setWText(e.target.value)} placeholder={'Welcome {name}! …'} aria-label="Welcome message" />
+        <textarea className="am-text" rows={6} maxLength={4000} value={wText} onChange={(e) => setWText(e.target.value)} placeholder={'Welcome {name}! …'} aria-label="Welcome letter" />
         {wText.trim() && <div className="am-preview"><small>How a new member called {sample} will see it</small><div className="bubble">{fill(wText, sample)}</div></div>}
         <div className="am-acts"><button className="btn primary" disabled={busy || !dirty} onClick={saveWelcome}>Save</button></div>
       </div>

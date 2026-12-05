@@ -19,7 +19,7 @@ export function newsEmail(r: NewsRow) {
     body: [
       p(`Hi ${esc(r.given_name)}, ${esc(who)} shared this on the family website.`),
       body ? p(esc(body), 'font-size:17px') : '',
-      button(link, talk ? 'Open the conversation' : 'Have a look'),
+      button(link, talk ? 'Open the note' : 'Have a look'),
       p(`Don’t want these emails? Turn off “Family news by email” in <a href="${B.SITE}/#/privacy" style="color:#6e6e73">My privacy</a>. Notices still show in your bell.`, 'font-size:13px;color:#6e6e73'),
     ].join('\n'),
   });

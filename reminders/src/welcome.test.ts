@@ -16,7 +16,7 @@ describe('welcome email', () => {
   });
 
   it('covers the tree, relationships, calendar, talk, photos, privacy and the admins', () => {
-    for (const s of ['family tree', 'How are we related?', 'Family calendar', 'Talk', 'Photos', 'Only me', 'withdraw your consent', 'Add to Home screen'])
+    for (const s of ['family tree', 'How are we related?', 'Family calendar', 'Family notes', 'Photos', 'Only me', 'withdraw your consent', 'Add to Home screen'])
       expect(m.html).toContain(s);
     expect(m.html).toContain('<b>Arjun Sharma</b>, <b>Lakshmi Menon</b>');
   });

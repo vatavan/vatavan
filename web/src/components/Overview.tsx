@@ -132,7 +132,7 @@ export function Overview({ upcoming }: { upcoming: Upcoming[]; q?: string; setQ?
           <p className="b-line">Not in the tree. Members see you as {SITE_NAME}.</p>
           <div className="b-row">
             <button className="pill small" onClick={() => go('admin')}>Admin</button>
-            <button className="pill small ghost" onClick={() => go('chat')}>Messages</button>
+            <button className="pill small ghost" onClick={() => go('chat')}>Letters</button>
           </div>
         </Card>
       )}
@@ -166,12 +166,12 @@ export function Overview({ upcoming }: { upcoming: Upcoming[]; q?: string; setQ?
 
       {/* talk */}
       <Card i={3} cls="b-talk" label="Talk" onOpen={() => jump('h-talk')}>
-        <small className="b-k">Talk</small>
+        <small className="b-k">Family notes</small>
         {threads.length ? <ul className="b-threads">{threads.map((t) => (
           <li key={t.id}><button onClick={() => go('talk/' + t.id)}><span aria-hidden="true">{CATEGORY_ICON[t.category]}</span><span><b>{t.title}</b>
             <small>{t.reply_count ? `${t.reply_count} ${t.reply_count === 1 ? 'reply' : 'replies'} · ` : ''}{ago(t.last_activity_at)}</small></span></button></li>
-        ))}</ul> : <p className="b-empty">Recipes, traditions, festivals. Start the first conversation.</p>}
-        <div className="b-row"><button className="pill small ghost" onClick={() => go('talk')}>Start a conversation</button></div>
+        ))}</ul> : <p className="b-empty">Recipes, traditions, festivals. Write the first note.</p>}
+        <div className="b-row"><button className="pill small ghost" onClick={() => go('talk')}>Write a note</button></div>
       </Card>
 
       {/* photos */}
@@ -219,7 +219,7 @@ export function Overview({ upcoming }: { upcoming: Upcoming[]; q?: string; setQ?
 }
 
 const SECTIONS: [string, string][] = [
-  ['h-story', 'Story'], ['h-roots', 'Roots'], ['h-upcoming', 'Coming up'], ['h-talk', 'Talk'], ['h-photos', 'Photos'],
+  ['h-story', 'Story'], ['h-roots', 'Roots'], ['h-upcoming', 'Coming up'], ['h-talk', 'Family notes'], ['h-photos', 'Photos'],
   ['h-generations', 'Generations'], ['everyone', 'Find anyone'], ['h-help', 'Help & privacy'],
 ];
 

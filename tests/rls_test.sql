@@ -670,6 +670,7 @@ insert into member_prefs(show_online) values (false) on conflict (family_id, use
 select t.as_user('00000000-0000-0000-0000-00000000000a');
 select heartbeat();
 select t.ok((select (x->>'seen') is null and (x->>'h')::boolean from jsonb_array_elements((heartbeat())->'people') x where x->>'p' = 'D'), 'someone who hides their status never shows as online');
+select t.ok((select bool_and((x->>'h')::boolean) from jsonb_array_elements((heartbeat())->'people') x), 'showing as online is off until a member turns it on (0068)');
 select t.as_user('00000000-0000-0000-0000-00000000000b');   -- admin
 select t.eq((select count(*) from dm_messages where body like '%private note%'), 1, 'sanity: Bala is a participant');
 reset role;
@@ -904,7 +905,7 @@ insert into dm_messages(conversation_id, body) values ((select dm_open('B')), 'S
 select t.eq((select count(*) from push_my_devices()), 0, 'Asha sees only her own devices');
 reset role;
 select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000b' and kind = 'message'), 1, 'a private message queues a notification for the other person');
-select t.ok((select bool_and(body not like '%Secret%' and body like '% sent you a message') from push_queue where kind = 'message'), 'the notification says who wrote, never what');
+select t.ok((select bool_and(body not like '%Secret%' and body like '% wrote you a letter') from push_queue where kind = 'message'), 'the notification says who wrote, never what');
 select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000a'), 0, 'no notification for someone without a device');
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000b');   -- Bala turns message notifications off
@@ -942,7 +943,7 @@ insert into join_requests(full_name) values ('Nalini Newcomer');
 reset role;
 select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000b' and kind = 'join' and body like 'Nalini Newcomer asked%'), 1, 'a join request notifies the admin');
 insert into mention_emails(user_id, person_id, by_person, thread_id) select '00000000-0000-0000-0000-00000000000b', 'B', 'A', id from threads limit 1;
-select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000b' and kind = 'mention' and body like '% mentioned you in Talk'), 1, 'an @-mention notifies the person mentioned');
+select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000b' and kind = 'mention' and body like '% mentioned you in Family notes'), 1, 'an @-mention notifies the person mentioned');
 set role service_role;
 select t.ok((select count(*) > 0 from push_due()), 'the server can pull what to send');
 reset role;
@@ -1017,13 +1018,13 @@ set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000b');
 insert into threads(title, body) values ('Notify test conversation', 'Hello all');
 reset role;
-select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000a' and kind = 'talk' and body like '% started a new conversation'), 1, 'a new conversation notifies the family');
+select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000a' and kind = 'talk' and body like '% wrote a new note'), 1, 'a new conversation notifies the family');
 select t.ok((select count(*) = 0 from push_queue where kind = 'talk' and body like '%Hello all%'), 'the notification never carries the text');
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000a');
 insert into thread_posts(thread_id, body) select id, 'A reply' from threads where title = 'Notify test conversation';
 reset role;
-select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000b' and kind = 'talk' and body like '% replied in a conversation you’re in'), 1, 'a reply notifies the people in the conversation');
+select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000b' and kind = 'talk' and body like '% replied to a note you’re in'), 1, 'a reply notifies the people in the conversation');
 -- switches
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000a');
@@ -1031,7 +1032,7 @@ insert into member_prefs(user_id, push_talk) values (auth.uid(), false) on confl
 select t.as_user('00000000-0000-0000-0000-00000000000b');
 insert into threads(title, body) values ('Second notify test', 'Hi again');
 reset role;
-select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000a' and kind = 'talk' and url like '#/talk/%' and queued_at > now() - interval '1 second' and body like '% started%' and tag like 'talk-%' and tag <> ''), 1, 'switching Talk off stops new conversation notifications (only the earlier one is there)');
+select t.eq((select count(*) from push_queue where user_id = '00000000-0000-0000-0000-00000000000a' and kind = 'talk' and url like '#/talk/%' and queued_at > now() - interval '1 second' and body like '% wrote a new note%' and tag like 'talk-%' and tag <> ''), 1, 'switching Talk off stops new conversation notifications (only the earlier one is there)');
 -- notices to chosen people
 delete from push_queue;
 set role authenticated;

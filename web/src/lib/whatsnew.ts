@@ -10,9 +10,18 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-05',
+    title: 'Family notes and Letters.',
+    notes: [
+      { icon: '📝', text: 'Talk is now called Family notes: news, recipes, memories and questions for the whole family.', link: '#/talk' },
+      { icon: '✉️', text: 'Messages are now Letters: write to one relative, privately. Nobody else can read them.', link: '#/chat' },
+      { icon: '🟢', text: 'Showing when you’re online is now off unless you turn it on in My privacy.', link: '#/privacy' },
+    ],
+  },
+  {
+    date: '2026-12-05',
     title: 'A fresh, colourful look.',
     notes: [
-      { icon: '🌳', text: 'A new look: warm paper, lighter type and a colour for each part of the home page. On a laptop, Home, Family tree, Calendar, Photos and Talk sit at the top; everything else is in the Menu.' },
+      { icon: '🌳', text: 'A new look: warm paper, lighter type and a colour for each part of the home page. On a laptop, Home, Family tree, Calendar, Photos and Family notes sit at the top; everything else is in the Menu.' },
       { icon: '🍃', text: 'Our banyan, on Home: one leaf for every living relative. A leaf lights up when that person joins.' },
       { icon: '🌿', text: 'The family tree gives each branch its own colour, and branches open and close smoothly.', link: '#/tree' },
       { icon: '📱', text: 'On phones the tab bar floats at the bottom, and notices take one quiet line.' },

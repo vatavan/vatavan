@@ -16,7 +16,7 @@ export interface CrumbContext {
 
 export const ADMIN_TAB_LABEL: Record<string, string> = {
   requests: 'Requests to join', invite: 'Invitations', missing: 'No email yet', members: 'Members & roles',
-  messages: 'Messages', deletions: 'Deletion requests', audit: 'Recent changes',
+  messages: 'Letters', deletions: 'Deletion requests', audit: 'Recent changes',
 };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const short = (s: string, n = 40) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
@@ -44,11 +44,11 @@ export function crumbsFor(route: Route, ctx: CrumbContext): Crumb[] {
       ? trail({ label: 'Photos', href: '#/photos' }, { label: short(ctx.photoCaption(route.id) || 'Photo') })
       : trail({ label: 'Photos' });
     case 'talk': return route.id
-      ? trail({ label: 'Talk', href: '#/talk' }, { label: short(ctx.threadTitle(route.id) || 'Conversation') })
-      : trail({ label: 'Talk' });
+      ? trail({ label: 'Family notes', href: '#/talk' }, { label: short(ctx.threadTitle(route.id) || 'Note') })
+      : trail({ label: 'Family notes' });
     case 'chat': return route.id
-      ? trail({ label: 'Messages', href: '#/chat' }, { label: route.id === 'site' ? 'Family Admin' : short(ctx.personName(route.id) || 'Conversation') })
-      : trail({ label: 'Messages' });
+      ? trail({ label: 'Letters', href: '#/chat' }, { label: route.id === 'site' ? 'Family Admin' : short(ctx.personName(route.id) || 'Letter') })
+      : trail({ label: 'Letters' });
     case 'calendar': {
       const m = route.at?.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
       if (!m) return trail({ label: 'Calendar' });

@@ -17,7 +17,7 @@ export function PersonMemories({ id }: { id: string }) {
   const first = firstName(p);
   return (
     <section className="section">
-      <div className="section-head"><h3 className="sec-title">{id === myId ? 'Your memories.' : `${first}’s memories.`}</h3><a className="tlink small" href="#/talk">Talk</a></div>
+      <div className="section-head"><h3 className="sec-title">{id === myId ? 'Your memories.' : `${first}’s memories.`}</h3><a className="tlink small" href="#/talk">Family notes</a></div>
       {list.length > 0 && <div className="threadlist">{list.slice(0, 6).map((t) => (
         <button key={t.id} className="tcard" onClick={() => go('talk/' + t.id)}>
           <span className="ticon" aria-hidden="true">🎙️</span>

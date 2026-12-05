@@ -8,16 +8,16 @@ import { dismissAsk, isIOS, pushState, shouldAsk, turnOff, turnOn, type PushStat
 
 type Key = 'push_messages' | 'push_mentions' | 'push_occasions' | 'push_festivals' | 'push_admin' | 'push_quiet' | 'push_news' | 'push_family' | 'push_talk' | 'push_photos';
 const SWITCHES: [Key, string, string, boolean][] = [
-  ['push_messages', 'Private messages', 'Who wrote to you. The message itself stays in Messages.', true],
+  ['push_messages', 'Letters', 'Who wrote to you. The letter itself stays in Letters.', true],
   ['push_mentions', 'Mentions and photo tags', 'When someone @-mentions you, or tags you in a photo.', true],
   ['push_family', 'Close family updates', 'When someone in your close family has new details on their profile.', true],
-  ['push_talk', 'Talk', 'New conversations, and replies in conversations you’re in.', true],
+  ['push_talk', 'Family notes', 'New notes, and replies to notes you’re in.', true],
   ['push_photos', 'New photos', 'When someone shares new family photos.', true],
-  ['push_news', 'Family news', 'Notices from the family admins, like a new conversation to join.', true],
+  ['push_news', 'Family news', 'Notices from the family admins, like a new note to read.', true],
   ['push_occasions', 'Birthdays and remembrance days', 'At 7 am, the family occasions of the day.', true],
   ['push_festivals', 'Festival days', 'At 7 am, on days like Karthigai Deepam and Deepavali.', false],
   ['push_admin', 'Requests to approve', 'New requests to join, and invitations waiting for you.', true],
-  ['push_quiet', 'Quiet hours, 10 pm to 7 am', 'Holds everything except private messages until morning.', true],
+  ['push_quiet', 'Quiet hours, 10 pm to 7 am', 'Holds everything except letters until morning.', true],
 ];
 
 /** Share icon as drawn in Safari, so the steps match what people see. */
@@ -66,8 +66,8 @@ export function NotificationsCard() {
     <section className="section" id="notifications">
       <div className="section-head"><h3 className="sec-title">Phone notifications.</h3></div>
       <div className="gap-card notif">
-        {state === 'on' && <p><b>On for this device.</b> You’ll get a notification when family writes to you. It says who, never what: messages stay private until you open the site.</p>}
-        {state === 'off' && <p>Get a notification on this phone or computer when someone writes to you, tags you, starts a conversation or shares photos, when your close family update their profiles, and on family birthdays. It says who, never what.</p>}
+        {state === 'on' && <p><b>On for this device.</b> You’ll get a notification when family writes to you. It says who, never what: letters stay private until you open the site.</p>}
+        {state === 'off' && <p>Get a notification on this phone or computer when someone writes to you, tags you, writes a note or shares photos, when your close family update their profiles, and on family birthdays. It says who, never what.</p>}
         {state === 'ios-install' && <><p>On iPhone and iPad, Apple allows notifications only from the Home Screen app. It takes three taps:</p><IOSInstallSteps /></>}
         {state === 'blocked' && <p><b>Notifications are blocked for this site.</b> {isIOS() ? 'Open Settings → Notifications → ' + FAMILY + ' and turn on Allow Notifications.' : 'Tap the lock or settings icon beside the address, choose Notifications → Allow, then come back here.'}</p>}
         {state === 'unsupported' && <p>This browser can’t show notifications. On Android, use Chrome. On iPhone, add the site to your Home Screen with Safari.</p>}
@@ -102,7 +102,7 @@ export function NotificationsAsk() {
   const no = () => { dismissAsk(); setHide(true); };
   return (
     <div className="wrap"><div className="notif-ask" role="region" aria-label="Phone notifications">
-      <div><b>Get a buzz when family writes to you.</b><br /><span>{state === 'ios-install' ? 'Add the site to your Home Screen first, then turn on notifications in My privacy.' : 'Messages, mentions and birthdays, on this device. It says who, never what.'}</span></div>
+      <div><b>Get a buzz when family writes to you.</b><br /><span>{state === 'ios-install' ? 'Add the site to your Home Screen first, then turn on notifications in My privacy.' : 'Letters, mentions and birthdays, on this device. It says who, never what.'}</span></div>
       <div className="notif-ask-acts">
         {state === 'off'
           ? <button className="pill small" onClick={async () => { try { const s = await turnOn(api); if (s === 'on') { toast('Notifications are on.'); dismissAsk(); setHide(true); } else setState(s); } catch (e) { toast(friendly(e)); } }}>Turn on</button>

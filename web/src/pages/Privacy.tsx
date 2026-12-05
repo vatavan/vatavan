@@ -82,19 +82,19 @@ export function Privacy() {
           <div className="section-head"><h3 className="sec-title">Online status and emails.</h3></div>
           <div className="toggles">
             <label className="toggle">
-              <input type="checkbox" checked={snap.prefs.show_online !== false}
+              <input type="checkbox" checked={snap.prefs.show_online === true}
                 onChange={async (e) => { const on = e.target.checked; try { await api.savePrefs({ show_online: on }); await reload(); toast(on ? 'Family can see when you’re online.' : 'Your online status is hidden.'); } catch (x) { toast(friendly(x)); } }} />
-              <span><b>Show when I’m online</b><small>A green dot shows family when you have the site open, and when you were last here. If you turn this off, you won’t see it for others either.</small></span>
+              <span><b>Show when I’m online</b><small>Off unless you turn it on. A green dot then shows family when you have the site open, when you were last here, and when you’ve read their letter. While it’s off, you don’t see that for others either.</small></span>
             </label>
             <label className="toggle">
               <input type="checkbox" checked={snap.prefs.email_mentions !== false}
                 onChange={async (e) => { const on = e.target.checked; try { await api.savePrefs({ email_mentions: on }); await reload(); toast(on ? 'We’ll email you when someone mentions you.' : 'No more mention emails.'); } catch (x) { toast(friendly(x)); } }} />
-              <span><b>Email me when someone mentions me in Talk</b><small>One short email with a link to the conversation. You’ll still see mentions in the bell either way.</small></span>
+              <span><b>Email me when someone mentions me in Family notes</b><small>One short email with a link to the note. You’ll still see mentions in the bell either way.</small></span>
             </label>
             <label className="toggle">
               <input type="checkbox" checked={snap.prefs.email_weekly !== false}
                 onChange={async (e) => { const on = e.target.checked; try { await api.savePrefs({ email_weekly: on }); await reload(); toast(on ? 'We’ll send This week in the family on Sundays.' : 'No more weekly emails.'); } catch (x) { toast(friendly(x)); } }} />
-              <span><b>This week in the family</b><small>A short email on Sunday mornings: birthdays and festivals coming up, who joined, and what’s new in Talk and Photos.</small></span>
+              <span><b>This week in the family</b><small>A short email on Sunday mornings: birthdays and festivals coming up, who joined, and what’s new in Family notes and Photos.</small></span>
             </label>
             <label className="toggle">
               <input type="checkbox" checked={snap.prefs.email_news !== false}

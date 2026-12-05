@@ -2,7 +2,7 @@ import { useStore } from '../lib/store';
 import { Lamp } from './Heritage';
 import { go } from './common';
 
-/** The site's own admin login (an admin with no place in the tree), addressed as 'site' in Messages. */
+/** The site's own admin login (an admin with no place in the tree), addressed as 'site' in Letters. */
 export const SITE = 'site';
 export const SITE_NAME = 'Family Admin';
 
@@ -31,7 +31,7 @@ export function SiteAdminCard({ compact }: { compact?: boolean }) {
       {!compact && (
         <div className="me-actions">
           <button className="pill small" onClick={() => go('admin')}>Admin</button>
-          <button className="pill small ghost" onClick={() => go('chat')}>Messages</button>
+          <button className="pill small ghost" onClick={() => go('chat')}>Letters</button>
         </div>
       )}
     </section>

@@ -87,7 +87,7 @@ export function GetTheApp() {
         <button className="btn" onClick={close}>Not now</button>
         <button className="btn primary" onClick={async () => { try { const s = await turnOn(api); if (s === 'on') { toast('Notifications are on.'); close(); } else setPush(s); } catch (e) { toast(friendly(e)); } }}>Turn on notifications</button>
       </>}>
-      <div className="appwelcome"><img src="/icons/icon-192.png" alt="" /><p>It says who, never what (“Kavya sent you a message”). Choose what you get any time in <b>My privacy</b>.{push === 'blocked' ? ' Notifications are blocked for this app in your phone’s settings.' : ''}</p></div>
+      <div className="appwelcome"><img src="/icons/icon-192.png" alt="" /><p>It says who, never what (“Kavya wrote you a letter”). Choose what you get any time in <b>My privacy</b>.{push === 'blocked' ? ' Notifications are blocked for this app in your phone’s settings.' : ''}</p></div>
     </Sheet>, document.body);
 
   return createPortal(

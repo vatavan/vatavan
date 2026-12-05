@@ -66,7 +66,7 @@ export function Bell() {
                 {u.kind === 'mention' && <i className="bbadge" aria-hidden="true">@</i>}{u.kind === 'reply-to-you' && <i className="bbadge" aria-hidden="true">↩</i>}{u.kind === 'news' && <i className="bbadge" aria-hidden="true">📣</i>}{u.kind === 'event' && <i className="bbadge" aria-hidden="true">📅</i>}</span>
               <span><span className="btxt">{u.text}</span><small>{ago(u.at)}</small></span>
             </button></li>
-          ))}</ul> : <p className="emptyhint" style={{ padding: '18px 20px' }}>Nothing new yet. When relatives join, mention you in Talk, reply to you, add details you can see, or tag you in a photo, it shows up here.</p>}
+          ))}</ul> : <p className="emptyhint" style={{ padding: '18px 20px' }}>Nothing new yet. When relatives join, mention you in Family notes, reply to you, add details you can see, or tag you in a photo, it shows up here.</p>}
         </div>
       )}
     </div>

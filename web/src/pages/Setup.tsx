@@ -18,7 +18,7 @@ export function Setup() {
     <div className="wrap narrow"><section className="hero-r reveal">
       <p className="eyebrow">Set up your family</p>
       <h2 className="headline">For the family admin.</h2>
-      <p className="subhead">Only an admin can set up the family. If something needs changing, ask them in Talk or Messages.</p>
+      <p className="subhead">Only an admin can set up the family. If something needs changing, ask them in Family notes or Letters.</p>
     </section></div>
   );
   const people = snap.persons.length;

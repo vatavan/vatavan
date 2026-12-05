@@ -37,7 +37,7 @@ function Text({ s }: { s: string }) {
 export function Chat({ personId }: { personId?: string }) {
   // Free: notes with the Family Admin always work; everything else is shown softly behind the upgrade note
   if (personId === SITE) return <ChatPage personId={personId} />;
-  return <BlurGate what="Private notes with relatives"><ChatPage personId={personId} /></BlurGate>;
+  return <BlurGate what="Letters to relatives"><ChatPage personId={personId} /></BlurGate>;
 }
 
 function ChatPage({ personId }: { personId?: string }) {
@@ -69,10 +69,10 @@ function ChatPage({ personId }: { personId?: string }) {
     <div className={`chat${personId ? ' has-convo' : ''}`}>
       <aside className="chat-list" aria-label="Conversations">
         <div className="chat-list-head">
-          <h2 className="chat-title">Messages.<Lock title="Private notes" /><HelpTip sections={['chat']} /></h2>
-          <button className="pill small" onClick={() => setPicking(!picking)}>{picking ? 'Done' : 'New message'}</button>
+          <h2 className="chat-title">Letters.<Lock title="Letters" /><HelpTip sections={['chat']} /></h2>
+          <button className="pill small" onClick={() => setPicking(!picking)}>{picking ? 'Done' : 'New letter'}</button>
         </div>
-        {picking && !PAID ? <div className="chat-pad"><PlanGate what="Private notes with relatives" compact /></div> : picking ? (
+        {picking && !PAID ? <div className="chat-pad"><PlanGate what="Letters to relatives" compact /></div> : picking ? (
           <div className="chat-pick">
             <input className="chat-search" autoFocus placeholder="Search family who have joined…" value={q} onChange={(e) => setQ(e.target.value)} />
             <ul>{people.map((id) => {
@@ -84,14 +84,14 @@ function ChatPage({ personId }: { personId?: string }) {
                 </button></li>
               );
             })}</ul>
-            {!people.length && <p className="emptyhint">Only relatives who have joined can get messages. Invite others from their profile.</p>}
+            {!people.length && <p className="emptyhint">Only relatives who have joined can get letters. Invite others from their profile.</p>}
           </div>
         ) : showList && (
           list === null ? <p className="emptyhint chat-pad">Loading…</p> :
           list.length === 0 ? (
             <div className="chat-empty-list chat-pad">
               <p>No conversations yet.</p>
-              <p className="emptyhint">Tap <b>New message</b>, or the green dot at the top to see who’s online. Messages are private between the two of you.</p>
+              <p className="emptyhint">Tap <b>New letter</b> to write to a relative who has joined. Letters are private between the two of you.</p>
             </div>
           ) : (
             <ul>{list.map((c) => {
@@ -117,7 +117,7 @@ function ChatPage({ personId }: { personId?: string }) {
         {convo || (
           <div className="chat-blank">
             <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" /></svg>
-            <h3>Talk one to one.</h3>
+            <h3>Write to one relative.</h3>
             <p>Pick a conversation, or start a new one with anyone in the family who has joined. Only the two of you can read it.</p>
           </div>
         )}
@@ -167,7 +167,7 @@ function Conversation({ personId, onChanged }: { personId: string; onChanged: ()
   useEffect(() => { if (cid) pull(true).catch((e) => setErr(friendly(e))); }, [cid]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!cid) return;
-    const t = setInterval(() => { if (document.visibilityState === 'visible') pull().catch(() => {}); }, 4000);
+    const t = setInterval(() => { if (document.visibilityState === 'visible') pull().catch(() => {}); }, 15000);
     return () => clearInterval(t);
   }, [cid, pull]);
   useEffect(() => { revealIn(end.current, { block: 'end', behavior: 'auto' }); }, [msgs?.length]);
@@ -203,7 +203,7 @@ function Conversation({ personId, onChanged }: { personId: string; onChanged: ()
   return (
     <div className="convo">
       <header className="convo-head">
-        <button className="convo-back" onClick={() => go('chat')} aria-label="All messages">‹</button>
+        <button className="convo-back" onClick={() => go('chat')} aria-label="All letters">‹</button>
         {site ? (
           <div className="convo-who">
             <span className="on-av"><SiteAvatar size={40} /></span>
@@ -217,7 +217,7 @@ function Conversation({ personId, onChanged }: { personId: string; onChanged: ()
         )}
       </header>
       <div className="convo-body" onClick={() => setMenu(null)}>
-        {err && !PAID && !site ? <div className="chat-pad"><PlanGate what="Private notes with relatives" compact /></div> : null}
+        {err && !PAID && !site ? <div className="chat-pad"><PlanGate what="Letters to relatives" compact /></div> : null}
         {err && (PAID || site) && <div className="chat-blank"><p>{err}</p>{!site && !snap.joined.includes(personId) && <button className="pill small" onClick={() => go('p/' + personId)}>Open their profile</button>}</div>}
         {!err && msgs === null && <p className="emptyhint chat-pad">Opening…</p>}
         {msgs && msgs.length === 0 && (
@@ -236,14 +236,14 @@ function Conversation({ personId, onChanged }: { personId: string; onChanged: ()
                   <span className="msg-time">{time(m.created_at)}</span>
                 </div>
                 {menu === m.id && <button className="msg-del" onClick={(e) => { e.stopPropagation(); remove(m.id); }}>Delete for both</button>}
-                {mine && lastMine?.id === m.id && otherRead >= m.created_at && <span className="msg-seen">Seen</span>}
+                {mine && snap.prefs.show_online === true && lastMine?.id === m.id && otherRead >= m.created_at && <span className="msg-seen">Seen</span>}
               </div>
             </Fragment>
           );
         })}
         <div ref={end} />
       </div>
-      {!err && !PAID && !site && <div className="chat-pad"><PlanGate what="New private notes" compact /></div>}
+      {!err && !PAID && !site && <div className="chat-pad"><PlanGate what="New letters" compact /></div>}
       {!err && (PAID || site) && (
         <form className="convo-compose" onSubmit={(e) => { e.preventDefault(); send(); }}>
           {emoji && <EmojiPicker onPick={addEmoji} onClose={() => setEmoji(false)} />}
@@ -254,7 +254,7 @@ function Conversation({ personId, onChanged }: { personId: string; onChanged: ()
           </button>
           {!amMinor && PAID && <button type="button" className={`convo-emoji convo-sparkle${help ? ' on' : ''}${text.trim() || help ? '' : ' phone-hide'}`} aria-label="Help me write" aria-expanded={help} title="Help me write"
             onMouseDown={(e) => e.preventDefault()} onClick={() => { setHelp(!help); setEmoji(false); }}><SparkleIcon /></button>}
-          <textarea ref={box} rows={1} value={text} maxLength={4000} placeholder={`Message ${first}…`} aria-label="Message"
+          <textarea ref={box} rows={1} value={text} maxLength={4000} placeholder={`Write to ${first}…`} aria-label="Letter"
             onChange={(e) => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 160) + 'px'; }}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); setEmoji(false); setHelp(false); send(); } }} />
           {!amMinor && PAID && <SpeakButton className={`convo-speak${text.trim() ? ' phone-hide' : ''}`} onText={(t) => { const r = insertSpoken(text, t); setText(r.value.slice(0, 4000)); grow(); }} />}

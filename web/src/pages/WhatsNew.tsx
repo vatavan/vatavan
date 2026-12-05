@@ -30,7 +30,7 @@ export function WhatsNew() {
           </li>
         ))}
       </ol>
-      <p className="emptyhint" style={{ textAlign: 'center', margin: '40px 0' }}>Got an idea for the website? Share it in <a href="#/talk">Talk</a>.</p>
+      <p className="emptyhint" style={{ textAlign: 'center', margin: '40px 0' }}>Got an idea for the website? Share it in <a href="#/talk">Family notes</a>.</p>
     </div>
   );
 }

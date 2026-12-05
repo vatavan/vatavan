@@ -4,7 +4,7 @@ import { friendly } from '../lib/api';
 import { firstName, fullName } from '../lib/format';
 import { Sheet } from './common';
 
-const PAGES: [string, string][] = [['#/', 'Home'], ['#/talk', 'Talk'], ['#/photos', 'Photos'], ['#/calendar', 'Calendar'], ['#/whats-new', 'What’s New']];
+const PAGES: [string, string][] = [['#/', 'Home'], ['#/talk', 'Family notes'], ['#/photos', 'Photos'], ['#/calendar', 'Calendar'], ['#/whats-new', 'What’s New']];
 
 /**
  * Admin → Messages → Notify everyone: a short notice that pops up on phones (for everyone with notifications
@@ -14,7 +14,7 @@ export function NotifyEveryone() {
   const { api, snap, family, myId, reload, toast } = useStore();
   const threads = useMemo(() => [...snap.threads].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 30), [snap.threads]);
   const [url, setUrl] = useState(threads[0] ? '#/talk/' + threads[0].id : '#/');
-  const [title, setTitle] = useState(threads[0] ? 'New conversation in Talk' : '');
+  const [title, setTitle] = useState(threads[0] ? 'New note in Family notes' : '');
   const [body, setBody] = useState(threads[0]?.title || '');
   const [reach, setReach] = useState<{ members: number; phones: number } | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -36,7 +36,7 @@ export function NotifyEveryone() {
   const pickLink = (u: string) => {
     setUrl(u);
     const t = threads.find((x) => '#/talk/' + x.id === u);
-    if (t) { if (!title.trim() || title === 'New conversation in Talk') setTitle('New conversation in Talk'); setBody(t.title); }
+    if (t) { if (!title.trim() || title === 'New note in Family notes') setTitle('New note in Family notes'); setBody(t.title); }
   };
 
   async function send() {
@@ -80,11 +80,11 @@ export function NotifyEveryone() {
       )}
       <div className="am-row"><label htmlFor="ne-link">Opens</label>
         <select id="ne-link" className="vis" value={url} onChange={(e) => pickLink(e.target.value)}>
-          {threads.length > 0 && <optgroup label="A conversation">{threads.map((t) => <option key={t.id} value={'#/talk/' + t.id}>{t.title}</option>)}</optgroup>}
+          {threads.length > 0 && <optgroup label="A note">{threads.map((t) => <option key={t.id} value={'#/talk/' + t.id}>{t.title}</option>)}</optgroup>}
           <optgroup label="A page">{PAGES.map(([u, l]) => <option key={u} value={u}>{l}</option>)}</optgroup>
         </select>
       </div>
-      <div className="am-row"><label htmlFor="ne-title">Title</label><input id="ne-title" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="New conversation in Talk" /></div>
+      <div className="am-row"><label htmlFor="ne-title">Title</label><input id="ne-title" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="New note in Family notes" /></div>
       <div className="am-row"><label htmlFor="ne-body">Text</label><input id="ne-body" value={body} maxLength={160} onChange={(e) => setBody(e.target.value)} placeholder="One short line, like: Can you spot yourself in the photo?" /></div>
       <label className="toggle">
         <input type="checkbox" checked={email} onChange={(e) => setEmail(e.target.checked)} />

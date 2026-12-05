@@ -70,10 +70,10 @@ function TalkList() {
   return (
     <div className="wrap talk">
       <section className="tree-hero">
-        <h2 className="headline">Talk.<HelpTip sections={['talk']} /></h2>
+        <h2 className="headline">Family notes.<HelpTip sections={['talk']} /></h2>
         <p className="subhead">Ask, share and remember together: traditions, recipes, festivals, the family calendar, family news. Only invited family can see this.</p>
         {amMinor && <p className="note kidnote">You’re under 18, so a parent checks what you write before it appears. <a href="#/child">See what’s waiting</a></p>}
-        <div className="ctas" style={{ justifyContent: 'flex-start' }}><button className="pill" onClick={() => setStart({ title: '', category: cat === 'all' ? 'general' : cat })}>Start a conversation</button>
+        <div className="ctas" style={{ justifyContent: 'flex-start' }}><button className="pill" onClick={() => setStart({ title: '', category: cat === 'all' ? 'general' : cat })}>Write a note</button>
           {!amMinor && <button className="pill ghost" onClick={() => setAsking(true)}>🎙️ Ask someone a question</button>}</div>
       </section>
 
@@ -109,7 +109,7 @@ function TalkList() {
           </button>
         ))}</div>
       ) : (
-        <div className="nudge"><p>{q || cat !== 'all' ? 'No conversations here yet.' : 'No conversations yet. Start the first one!'}</p></div>
+        <div className="nudge"><p>{q || cat !== 'all' ? 'No notes here yet.' : 'No notes yet. Write the first one!'}</p></div>
       )}
 
       <section className="section">
@@ -135,17 +135,17 @@ function ThreadSheet({ initial, edit, onClose, onSaved }: { initial: { title: st
   const [err, setErr] = useState('');
   const [speak, setSpeak] = useState(false);
   async function save() {
-    if (title.trim().length < 3) { setErr('Give the conversation a title.'); return; }
+    if (title.trim().length < 3) { setErr('Give the note a title.'); return; }
     if (!body.trim()) { setErr('Write a few words to start it off.'); return; }
     setBusy(true); setErr('');
     try {
       if (edit) { await api.updateThread(edit.id, { title: title.trim(), body: body.trim(), category }); await reload(); toast('Saved.'); onSaved?.(); onClose(); }
-      else if (amMinor) { await api.childSubmit('thread', { title: title.trim(), body: body.trim(), category }); await reload(); toast('Sent to your parent to check. It appears in Talk once they say OK.'); onClose(); }
-      else { const id = await api.createThread({ title, body, category }); await reload(); toast('Conversation started. Everyone in the family can join in.'); onClose(); go('talk/' + id); }
+      else if (amMinor) { await api.childSubmit('thread', { title: title.trim(), body: body.trim(), category }); await reload(); toast('Sent to your parent to check. It appears in Family notes once they say OK.'); onClose(); }
+      else { const id = await api.createThread({ title, body, category }); await reload(); toast('Note shared. Everyone in the family can reply.'); onClose(); go('talk/' + id); }
     } catch (e) { setErr(friendly(e)); setBusy(false); }
   }
   return (
-    <Sheet title={edit ? 'Edit conversation' : 'Start a conversation'} sub={edit ? undefined : 'Everyone invited to the family website can read and reply.'} onClose={onClose}
+    <Sheet title={edit ? 'Edit note' : 'Write a note'} sub={edit ? undefined : 'Everyone invited to the family website can read and reply.'} onClose={onClose}
       footer={<>
         <span className={`status${err ? ' err' : ''}`}>{busy ? 'Saving…' : err}</span>
         <button className="btn" onClick={onClose}>Cancel</button>
@@ -189,7 +189,7 @@ export function AskSheet({ toPerson, onClose }: { toPerson?: string; onClose: ()
     } catch (e) { setErr(friendly(e)); setBusy(false); }
   }
   return (
-    <Sheet title="Ask someone a question." sub="It starts a conversation in Memories that everyone in the family can read. They can answer by speaking. Elders first in the list."
+    <Sheet title="Ask someone a question." sub="It starts a note in Memories that everyone in the family can read. They can answer by speaking. Elders first in the list."
       onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy || !to || q.trim().length < 3} onClick={send}>{busy ? 'Sending…' : 'Ask'}</button></>}>
       {!toPerson ? (
         <div className="ne-pick">
@@ -272,11 +272,11 @@ function ThreadView({ id }: { id: string }) {
     setTimeout(() => { revealIn(el, { block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2600); }, 120);
   }, [data]);
 
-  if (!data) return <div className="wrap talk"><p className="emptyhint" style={{ padding: '60px 0' }}>Opening the conversation…</p></div>;
+  if (!data) return <div className="wrap talk"><p className="emptyhint" style={{ padding: '60px 0' }}>Opening the note…</p></div>;
   const t = data.thread;
   if (!t) return (
-    <div className="wrap talk"><div className="nudge" style={{ marginTop: 40 }}><p>This conversation isn’t here any more. It may have been removed.</p>
-      <button className="pill small" onClick={() => go('talk')}>Back to Talk</button></div></div>
+    <div className="wrap talk"><div className="nudge" style={{ marginTop: 40 }}><p>This note isn’t here any more. It may have been removed.</p>
+      <button className="pill small" onClick={() => go('talk')}>Back to Family notes</button></div></div>
   );
   const canEditThread = t.author === me || isAdmin;
   const byId = new Map(data.posts.map((p) => [p.id, p]));
@@ -320,8 +320,8 @@ function ThreadView({ id }: { id: string }) {
             {isAdmin && <button className="tlink small nochev" disabled={busy} onClick={() => act(() => api.updateThread(id, { pinned: !t.pinned }), t.pinned ? 'Unpinned.' : 'Pinned to the top.', true)}>{t.pinned ? 'Unpin' : 'Pin'}</button>}
             {isAdmin && <button className="tlink small nochev" disabled={busy} onClick={() => act(() => api.updateThread(id, { locked: !t.locked }), t.locked ? 'Open for replies again.' : 'Closed for replies.', true)}>{t.locked ? 'Reopen' : 'Close replies'}</button>}
             {confirm === 'thread'
-              ? <><span className="status err">Delete this conversation and all replies?</span>
-                  <button className="tlink small nochev danger" disabled={busy} onClick={() => act(async () => { await api.deleteThread(id); go('talk'); }, 'Conversation deleted.', true)}>Delete</button>
+              ? <><span className="status err">Delete this note and all replies?</span>
+                  <button className="tlink small nochev danger" disabled={busy} onClick={() => act(async () => { await api.deleteThread(id); go('talk'); }, 'Note deleted.', true)}>Delete</button>
                   <button className="tlink small nochev" onClick={() => setConfirm(null)}>Keep</button></>
               : <button className="tlink small nochev danger" onClick={() => setConfirm('thread')}>Delete</button>}
           </div>
@@ -363,7 +363,7 @@ function ThreadView({ id }: { id: string }) {
         );
       })}</div>
 
-      {t.locked ? <p className="emptyhint closednote">This conversation is closed for replies.</p> : (
+      {t.locked ? <p className="emptyhint closednote">This note is closed for replies.</p> : (
         <div className="composer" ref={composer}>
           {replyTo && <div className="replyingto">Replying to <b>{name(replyTo.author_person, true)}</b>: {plain(replyTo.body).slice(0, 60)} <button className="x" aria-label="Cancel reply" onClick={() => setReplyTo(null)}>✕</button></div>}
           {t.category === 'memories' && !amMinor && (PAID ? <button className="pill small" style={{ marginBottom: 8 }} onClick={() => setSpeak(true)}>🎤 Answer by speaking</button> : <LockedNote what="Speaking instead of typing" className="pill small" label="🎤 Answer by speaking" />)}
@@ -373,7 +373,7 @@ function ThreadView({ id }: { id: string }) {
       )}
 
       {editThread && <ThreadSheet initial={{ title: t.title, category: t.category, body: t.body }} edit={t} onClose={() => setEditThread(false)} onSaved={load} />}
-      {speak && <VoiceAnswer title="Answer by speaking." sub={`“${t.title}” Talk for up to 5 minutes, in any language. The words appear in your reply to check before you send. Your voice isn’t kept.`} onText={(x) => setReply((r) => (r.trim() ? r.trim() + '\n\n' : '') + x)} onClose={() => setSpeak(false)} />}
+      {speak && <VoiceAnswer title="Answer by speaking." sub={`“${t.title}” Speak for up to 5 minutes, in any language. The words appear in your reply to check before you send. Your voice isn’t kept.`} onText={(x) => setReply((r) => (r.trim() ? r.trim() + '\n\n' : '') + x)} onClose={() => setSpeak(false)} />}
     </div>
   );
 }

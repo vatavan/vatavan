@@ -15,7 +15,7 @@ export function PlanGate({ what, compact = false }: { what: string; compact?: bo
       <h3 style={{ margin: 0 }}><span aria-hidden="true">🔒 </span>{what} come{what.endsWith('s') ? '' : 's'} with the Family plan.</h3>
       <p className="muted" style={{ margin: '6px 0 0' }}>
         {isAdmin
-          ? <>Family (₹999 a year) or Lifetime (₹4,999 once) unlock private notes, family events, writing help, speaking instead of typing, tree downloads and colour themes, with 10 GB of storage. <a href="https://vatavan.com/#billing" target="_blank" rel="noopener">Upgrade on vatavan.com</a>.</>
+          ? <>Family (₹999 a year) or Lifetime (₹4,999 once) unlock letters, family events, writing help, speaking instead of typing, tree downloads and colour themes, with 10 GB of storage. <a href="https://vatavan.com/#billing" target="_blank" rel="noopener">Upgrade on vatavan.com</a>.</>
           : <>{FAMILY}’s website is on the Free plan. Ask your family’s admin to upgrade on vatavan.com.</>}
       </p>
     </div>
