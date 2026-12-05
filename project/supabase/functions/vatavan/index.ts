@@ -180,8 +180,9 @@ async function familyOf(token: unknown, slug?: unknown) {
 }
 /** a shared family's plan and photo space, worked out again from its payments and written to the shared database */
 async function syncPlan(familyId: string) {
-  const { data: f } = await db.from('families').select('slug, shared').eq('id', familyId).maybeSingle();
+  const { data: f } = await db.from('families').select('slug, shared, demo').eq('id', familyId).maybeSingle();
   if (!f?.shared || !SHARED.url || !SHARED.key) return null;
+  if (f.demo) return { plan: 'lifetime', packs: 1, gb: 20 };   // demo sites keep every feature; set by Vatavan in SQL, never by billing
   const [{ data: subs }, { data: life }] = await Promise.all([
     db.from('subscriptions').select('plan, status, quantity').eq('family_id', familyId).eq('provider', 'razorpay'),
     db.from('payments').select('id').eq('family_id', familyId).eq('kind', 'lifetime').eq('status', 'paid').limit(1)]);
