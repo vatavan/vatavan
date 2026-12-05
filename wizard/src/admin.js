@@ -46,7 +46,8 @@ export function adminPage() {
       } }, mode === 'claim' ? h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Setup code'), code) : null,
         h('label', { class: 'field' }, h('span', { class: 'lbl' }, mode === 'claim' ? 'New password' : 'Password'), input), err,
         h('div', { class: 'row' }, h('button', { class: 'btn', type: 'submit' }, mode === 'claim' ? 'Set it and open the numbers' : 'Open the numbers'),
-          mode === 'signin' ? h('button', { class: 'link', type: 'button', onclick: () => login('claim') }, 'First time here?') : null))));
+          null),
+        mode === 'signin' ? h('p', { class: 'small muted' }, 'Forgot the password? It can only be reset from the database: remove the old one and add a one-time setup code (docs/OPERATIONS.md).') : null)));
     setTimeout(() => (mode === 'claim' ? code : input).focus(), 0);
   };
   // step two: the 6-digit code emailed to the owner; the password is kept only in this function, never stored
