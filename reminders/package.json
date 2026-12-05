@@ -8,10 +8,10 @@
     "templates": "esbuild scripts/templates.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/templates.mjs && node node_modules/.cache/templates.mjs"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261112.1",
+    "@cloudflare/workers-types": "^5.20261129.1",
     "http_ece": "1.2",
     "typescript": "^5.6.3",
-    "vitest": "^5.1.0",
-    "wrangler": "^4.161.0"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
   }
 }
