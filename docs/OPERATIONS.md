@@ -112,8 +112,9 @@ The two probe families hold one made-up person each; never put real data in them
 - [x] Supabase access token (`SUPABASE_ACCESS_TOKEN`): "vatavan-actions", made 5 Dec 2026, vatavan organisation
       only, full access there, **expires 5 Mar 2027**: make the next one (same settings) in late February, put it in
       GitHub, run the outside test, then delete the old one. The old account-wide token is deleted.
-- [ ] Cloudflare token: one token with only Workers Scripts, Workers Routes, R2, Pages and DNS for vatavan.com (no
-      "all accounts / all zones"). Rotate every 90 days.
+- [x] Cloudflare token "Vatavan builds" (`CLOUDFLARE_API_TOKEN`): one account only; Pages, R2, Workers Scripts edit,
+      Account Settings read; vatavan.com only for Zone read + DNS edit. Rolled 5 Dec 2026; roll again by early March
+      (Cloudflare → My Profile → API Tokens → … → Roll, paste into GitHub, run shared-backup + shared-setup).
 - [ ] Resend build key: full access only where needed; family sending uses send-only keys.
 - [ ] `BACKUP_PASSPHRASE`: in a password manager **and** written down somewhere safe at home.
 - [ ] Review who can see the GitHub repo secrets and the Cloudflare and Supabase accounts: only you.
