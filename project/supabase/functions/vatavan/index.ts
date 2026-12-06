@@ -16,7 +16,9 @@ const SIZES = ['small', 'medium', 'large', 'clan', 'bigger'];   // living people
 // hosted edition (docs/HOSTED.md): family addresses, the same rules as scripts/setup.mjs checkSlug()
 const SLUG = /^[a-z](?:[a-z0-9]|-(?!-)){1,28}[a-z0-9]$/;
 const RESERVED = new Set(['www', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'support', 'help', 'status', 'blog', 'docs',
-  'vatavan', 'privacy', 'legal', 'terms', 'billing', 'pay', 'login', 'signin', 'signup', 'account', 'accounts', 'ops', 'test', 'demo', 'dev', 'staging']);
+  'vatavan', 'privacy', 'legal', 'terms', 'billing', 'pay', 'login', 'signin', 'signup', 'account', 'accounts', 'ops', 'test', 'demo', 'dev', 'staging',
+  // kept for the PBVR family's move onto Vatavan (6 Dec 2026): not offered to new sign-ups
+  'pbvr', 'pbvrfamily']);
 const slugProblem = (s: string) => !SLUG.test(s) ? 'Use 3–30 small letters, numbers or hyphens, starting with a letter.' : (RESERVED.has(s) || s.endsWith('-api')) ? 'That address is kept for Vatavan itself.' : null;
 // the declaration the admin ticks (docs/legal/declaration.md); bump the version when the wording changes
 const DECLARATION_VERSION = '0.1-draft';
