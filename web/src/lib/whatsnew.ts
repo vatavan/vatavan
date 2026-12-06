@@ -10,6 +10,14 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-06',
+    title: 'The website is in English for everyone.',
+    notes: [
+      { icon: '🔤', text: 'Pages are now always in English, like the menus, so everyone finds their way the same. The Hindi and Tamil page translation has been taken away.' },
+      { icon: '🪷', text: 'Family words, festivals and woven borders still follow your traditions, and names, notes and letters always stay as people wrote them, in any language.' },
+    ],
+  },
+  {
+    date: '2026-12-06',
     title: 'An app icon for every tradition.',
     notes: [
       { icon: '🪔', text: 'The family website’s icon on your phone now follows your traditions: a gopuram for South Indian families, a rangoli, alpana, jali or vine for others, the banyan when none is chosen.' },

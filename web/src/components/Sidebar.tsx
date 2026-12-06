@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { PAID } from '../lib/site';
 import { PlanGate, Lock } from './PlanGate';
-import { hasPages, setPagesOn, usePagesOn } from '../lib/i18n/pages';
 import { MOTIF_NAME } from '../lib/motif';
 import { useStore } from '../lib/store';
 import { usePresence } from '../lib/presence';
@@ -12,7 +11,7 @@ import { COLOURS, MODES, MODE_LABEL, STYLES, STYLE_HINT, THEME_LABEL, type Mode,
 import { hasUnseen } from '../lib/whatsnew';
 import { setHeritagePrefs, useHeritage } from './Heritage';
 import { TEXTILE, borderChoices, borderName, type Border } from '../lib/heritage';
-import { setMenuLang, useMenuLang, useT } from '../lib/menulang';
+import { setMenuLang, useT } from '../lib/menulang';
 import { familyCommunity, PACK_LIST, PACKS, setCommunity, setFestivals, useCommunityId, useFestivals, usePack, type CommunityId } from '../lib/community';
 import { FestivalPicker } from './FestivalPicker';
 import { questionsFor } from '../lib/stories';
@@ -150,7 +149,6 @@ export function ThemePicker({ api }: { api: { savePrefs: (p: Partial<Prefs>) => 
         </div>
       </>}
       <TraditionsRow />
-      <PagesRow />
       <TextSizeRow />
       {h.motif && <label className="themetoggle"><input type="checkbox" checked={h.kolam} onChange={(e) => save({ kolam: e.target.checked })} /> Background art <span className="muted">({MOTIF_NAME[h.motif]})</span></label>}
     </div>
@@ -177,15 +175,6 @@ function TextSizeRow() {
       {TEXT_SIZES.map(([k, label]) => <button key={k} role="radio" aria-checked={t === k} className={`${t === k ? 'on' : ''} ts-${k}`} onClick={() => { applyTextSize(k); setT(k); }}>{label}</button>)}
     </div>
   </>);
-}
-
-/** Pages in the member's menu language (it follows Traditions), as a first draft, on this device. */
-function PagesRow() {
-  const l = useMenuLang();
-  const pages = usePagesOn();
-  const pack = usePack();
-  if (!hasPages(l)) return null;
-  return <label className="themetoggle"><input type="checkbox" checked={pages} onChange={(e) => setPagesOn(e.target.checked)} /> Pages in {pack.native} too <span className="muted">(first draft)</span></label>;
 }
 
 /** Whose traditions: family words, menus, calendar and festivals. Per device; the family's default comes from site.config.json. */

@@ -4,7 +4,7 @@ import { MENUS } from './community/menus';
 
 /**
  * The member's language (follows Theme → Traditions; an elder link can set it). Since Dec 2026 the menus are always
- * in English (owner's decision); this language only picks the page text when Pages in … too is on (lib/i18n/pages.ts).
+ * in English (owner's decision), and so are the pages (Dec 2026: the Hindi/Tamil page translation was removed).
  * The menu words in lib/community/menus.ts are kept for the review sheets.
  */
 export type MenuLang = string; // 'en' or a key of MENUS
@@ -46,7 +46,7 @@ export function applyElderLink(loc: Location = location, hist: History = history
   if (q.get('elder') !== '1') return false;
   applyTextSize('larger');
   const lang = q.get('lang') || (q.get('ta') === '1' ? 'ta' : '');   // older links said ta=1
-  if (lang) { setMenuLang(lang); try { localStorage.setItem('fam-page-lang', '1'); } catch { /* storage off */ } }
+  if (lang) setMenuLang(lang);
   try { localStorage.setItem('fam.elder', '1'); } catch { /* storage off */ }
   hist.replaceState(hist.state, '', loc.pathname + loc.hash);
   return true;
