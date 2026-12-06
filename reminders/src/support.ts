@@ -8,7 +8,7 @@
  * so and the website offers "Report an issue". ai_allow('support') checks the member and counts the question first.
  *
  * Every 10 minutes sendSupport() emails: the family's admins about new issues, Vatavan (REMINDER_EMAIL) about website
- * faults, and the asker when an admin replies.
+ * faults (SUPPORT_EMAIL, else REMINDER_EMAIL), and the asker when an admin replies.
  */
 import { button, esc, layout, p, B, box } from './brand.ts';
 import { excerpt } from './mentions.ts';

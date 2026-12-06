@@ -321,7 +321,7 @@ export async function setup(io, { seed } = {}) {
   // ---- 10. the helper service (Worker) -----------------------------------------------------------------
   const cfEnv = { CLOUDFLARE_API_TOKEN: env.CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID: acct };
   run('npx', ['wrangler', 'deploy'], { cwd: 'reminders', env: cfEnv });
-  const secrets = { SUPABASE_SERVICE_KEY: secretKey, REMINDER_EMAIL: env.REMINDER_EMAIL };
+  const secrets = { SUPABASE_SERVICE_KEY: secretKey, REMINDER_EMAIL: env.REMINDER_EMAIL, ...(env.SUPPORT_EMAIL ? { SUPPORT_EMAIL: env.SUPPORT_EMAIL } : {}) };
   if (env.PREVIEW_KEY) secrets.PREVIEW_KEY = env.PREVIEW_KEY;
   else if (!existing.has('PREVIEW_KEY')) { secrets.PREVIEW_KEY = mask(password()); todo.push('A PREVIEW_KEY (for the health page) was made up and not shown. To use the health page, set your own: Worker → Settings → Variables and Secrets.'); }
   if (resendKey) secrets.RESEND_API_KEY = resendKey;

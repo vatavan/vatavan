@@ -41,6 +41,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       REMINDER_EMAIL: ${{ secrets.REMINDER_EMAIL }}
+      SUPPORT_EMAIL: support@vatavan.com
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -88,6 +89,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       REMINDER_EMAIL: ${{ secrets.REMINDER_EMAIL }}
+      SUPPORT_EMAIL: support@vatavan.com
       VATAVAN_DOMAIN: vatavan.com
     steps:
       - uses: actions/checkout@v7
