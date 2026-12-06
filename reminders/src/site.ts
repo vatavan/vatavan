@@ -18,6 +18,8 @@ export interface FamilySite {
   apiUrl: string;
   otherSiteUrls: string[];
   emailFrom: string;
+  /** where replies go (shared families with their own inbox); empty = no Reply-To */
+  replyTo?: string;
   privacyEmail: string;
   community: string;
   admin: { name: string; shortName: string; phone: string; whatsapp?: string };
@@ -48,6 +50,7 @@ export const S = {
   get API_HOST(): string { return new URL(c().apiUrl).host; },
   get SITE_URLS(): string[] { const s = c(); return [s.siteUrl, `https://www.${new URL(s.siteUrl).host}`, ...s.otherSiteUrls]; },
   get EMAIL_FROM(): string { return c().emailFrom; },
+  get REPLY_TO(): string | undefined { return c().replyTo || undefined; },
   get PRIVACY_EMAIL(): string { return c().privacyEmail; },
   get COMMUNITY(): string { return c().community; },
   get ADMIN() {

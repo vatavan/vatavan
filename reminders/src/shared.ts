@@ -9,7 +9,7 @@ import type { FamilySite } from './site';
 export interface FamilyRow {
   id: string; slug: string; name: string | null; status: string; plan: string; community: string | null; old_slugs: string[] | null;
   /** 0073, set only by Vatavan: the family's own address (served alongside <slug>.<base>), sender, admin and public files */
-  domain?: string | null; email_from?: string | null; admin_name?: string | null; admin_short?: string | null; admin_phone?: string | null;
+  domain?: string | null; email_from?: string | null; admin_name?: string | null; admin_short?: string | null; admin_phone?: string | null; reply_to?: string | null;
   site_files?: string[] | null;
 }
 /** the public files a family may have its own copy of (0073 families_site_files_ok) */
@@ -74,6 +74,7 @@ export function siteFor(row: FamilyRow, env: SharedEnv): FamilySite {
   return {
     id: row.id, slug: row.slug, familyName: name, siteUrl, apiUrl: `${siteUrl}/api`, otherSiteUrls,
     emailFrom: row.email_from || env.SHARED_EMAIL_FROM || `family@mail.${base}`, privacyEmail: env.SHARED_PRIVACY_EMAIL || `privacy@${base}`,
+    ...(row.reply_to ? { replyTo: row.reply_to } : {}),
     community: row.community || env.SHARED_COMMUNITY || 'english',
     admin: { name: adminName, shortName: row.admin_short || adminName, phone: row.admin_phone || '' },
   };
