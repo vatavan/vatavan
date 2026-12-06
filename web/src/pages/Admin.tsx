@@ -108,9 +108,14 @@ export function Admin({ initialTab }: { initialTab?: string }) {
           {(() => {
             // Has the person actually signed in? Joined only means the invitation linked an account; the sign-in time says if they use it.
             const byPerson = new Map(members.filter((m) => m.person_id).map((m) => [m.person_id as string, m]));
+            // An invitation with no person (the first admin's) has nothing to match on but its joining moment:
+            // accepting it creates the member row in the same step, so the two times are equal. The login may have
+            // been linked to a person later ("Which one is you?").
+            const loginFor = (i: typeof invites[number]) => !i.accepted_at ? undefined
+              : members.find((m) => !!m.created_at && Date.parse(m.created_at) === Date.parse(i.accepted_at as string));
             const seenKey = new Set<string>();
             const rows = invites.filter((i) => { const k = `${i.person_id}|${i.email.toLowerCase()}`; if (seenKey.has(k)) return false; seenKey.add(k); return true; })
-              .map((i) => { const m = i.person_id ? byPerson.get(i.person_id) : undefined; return { i, last: (i.accepted_at && m?.last_sign_in_at) || null }; });
+              .map((i) => { const m = i.person_id ? byPerson.get(i.person_id) : loginFor(i); return { i, who: i.person_id || m?.person_id || null, last: (i.accepted_at && m?.last_sign_in_at) || null }; });
             const STALE = 30 * 86400000;
             const notIn = rows.filter((r) => !r.last).sort((a, b) => Number(!!a.i.accepted_at) - Number(!!b.i.accepted_at) || b.i.created_at.localeCompare(a.i.created_at));
             const signedIn = rows.filter((r) => r.last).sort((a, b) => (a.last as string).localeCompare(b.last as string));
@@ -119,9 +124,9 @@ export function Admin({ initialTab }: { initialTab?: string }) {
               <button className="ilbtn wa" onClick={() => setShare({ email: r.i.email, person: r.i.person_id, code: r.i.accepted_at ? null : r.i.code })} title={`Send ${name(r.i.person_id)} their link on WhatsApp`}>{WA}<span>WhatsApp</span></button>
               <ResendButton email={r.i.email} className="ilbtn" label="Email again" />
             </>;
-            const row = (r: { i: typeof invites[number]; last: string | null }, status: React.ReactNode, extra?: React.ReactNode) => (
+            const row = (r: { i: typeof invites[number]; who: string | null; last: string | null }, status: React.ReactNode, extra?: React.ReactNode) => (
               <li key={r.i.id}>
-                <div className="il-who"><b>{r.i.person_id ? name(r.i.person_id) : 'Admin login (no person)'}</b><small><span className="il-mail">{r.i.email}</span> · {status}</small></div>
+                <div className="il-who"><b>{r.who ? name(r.who) : 'Admin login (no person)'}</b><small><span className="il-mail">{r.i.email}</span> · {status}</small></div>
                 <div className="il-acts">{extra}</div>
               </li>
             );

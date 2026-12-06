@@ -15,9 +15,13 @@ select t.ok(not exists (
   select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef
     and pg_get_userbyid(p.proowner) <> 'family_owner'
     and p.proname not in ('current_family', 'accept_invitation', 'on_auth_user_created', 'note_first_signin', 'auth_user_guard',
-      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run', 'families_for_worker', 'families_with_work', 'create_family', 'close_family', 'closed_photo_folders', 'closed_photo_folder_done', 'family_set_plan', 'admin_family_counts', 'family_set_tradition', 'support_tidy')
+      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run', 'families_for_worker', 'families_with_work', 'create_family', 'close_family', 'closed_photo_folders', 'closed_photo_folder_done', 'family_set_plan', 'admin_family_counts', 'family_set_tradition', 'support_tidy', 'login_signed_in')
 ), 'every security-definer function runs behind the wall (apart from the listed cross-family ones)');
 select t.ok(not (select rolbypassrls from pg_roles where rolname = 'family_owner'), 'the function owner does not bypass the wall');
+select t.ok(not exists (
+  select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+    and pg_get_userbyid(p.proowner) = 'family_owner' and p.prosrc ~* 'auth\.(users|mfa_factors)'
+), 'family functions read logins only through private.family_logins / family_mfa_factors (auth tables have row-level security, 0074)');
 
 -- ---------------------------------------------------------------- the second family
 insert into families (id, slug, name, plan) values ('f2000000-0000-0000-0000-000000000002', 'second', 'Second', 'family');
@@ -101,11 +105,19 @@ select t.eq((select count(*) from profile_log('A') where new_value = 'Second-cit
 reset role;
 
 -- ---------------------------------------------------------------- server jobs only pair a family's data with that family
+reset role;
+update auth.users set last_sign_in_at = now() where email = 'bhanu@x.in';   -- welcomes wait for the first sign-in (0074)
 set role service_role;
 select set_config('request.headers', :'h1', false);
 select t.eq((select count(*) from welcome_due() w where w.email = 'bhanu@x.in'), 0, 'family one''s welcome emails never include family two''s people');
 select set_config('request.headers', :'h2', false);
 select t.ok((select count(*) from welcome_due() w where w.email = 'bhanu@x.in') = 1, 'family two''s welcome email is queued in family two');
+reset role;
+set role family_owner;
+select t.eq((select count(*) from private.family_logins l where exists (select 1 from members m where m.user_id = l.id and m.family_id = :'f1')
+              and not exists (select 1 from members m where m.user_id = l.id and m.family_id = :'f2')), 0, 'family two''s code sees no login that belongs only to family one');
+select set_config('request.headers', '{}', false);
+select t.eq((select count(*) from private.family_logins), 0, 'with no family named, family code sees no logins');
 reset role;
 select set_config('request.headers', '{}', false);
 select set_config('request.jwt.claim.sub', '', false);

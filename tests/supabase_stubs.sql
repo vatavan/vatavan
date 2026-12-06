@@ -24,3 +24,8 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated;
 grant select, insert, update, delete on storage.objects to authenticated;
 grant usage on schema public to anon, authenticated;
+
+-- Supabase turns row-level security on for its auth tables (no policies): only roles that bypass RLS read them.
+-- Kept on here so functions owned by family_owner (nobypassrls) fail in tests the way they do live (0074).
+alter table auth.users enable row level security;
+alter table auth.mfa_factors enable row level security;
