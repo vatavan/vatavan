@@ -20,6 +20,9 @@
 -- What doesn't: dev_docs (DevCenter, dropped), phone-notification subscriptions (made with the old site's key: members
 -- turn notifications on again), unsent email/notification queues, presence, writing-help counts.
 -- Members who never chose whether to show as online keep the old site's default (shown).
+-- New logins go through auth.users' own triggers (owned by Supabase's auth role, so they can't be switched off): the
+-- password column is cleared as always, and an invitation waiting for that email in another family is accepted, as a
+-- first sign-in would.
 
 create schema if not exists mover;
 revoke all on schema mover from public, anon, authenticated, service_role;
@@ -53,7 +56,12 @@ begin
     'insert into %I.%I (%s%s) select %s%s from dblink(%L, %L) as s(j jsonb) cross join lateral jsonb_populate_record(null::%I.%I, s.j) r',
     sch, tbl,
     (select string_agg(quote_ident(c), ', ') from unnest(cols) c), case when has_fam then ', family_id' else '' end,
-    (select string_agg('r.' || quote_ident(c), ', ') from unnest(cols) c), case when has_fam then ', $1' else '' end,
+    (select string_agg(case
+        -- a login the platform already had (same email): point the reference at it as the row goes in (foreign keys are on)
+        when c <> 'id' and to_regclass('pg_temp.m_users') is not null and exists (select 1 from pg_attribute a
+               where a.attrelid = format('%I.%I', sch, tbl)::regclass and a.attname = c and a.atttypid = 'uuid'::regtype)
+          then format('coalesce((select m.dst from m_users m where m.id = r.%1$I and m.existing), r.%1$I)', c)
+        else 'r.' || quote_ident(c) end, ', ') from unnest(cols) c), case when has_fam then ', $1' else '' end,
     'mover_src', format('select to_jsonb(t) from %I.%I t %s %s', sch, tbl, src_where, src_order),
     sch, tbl) using fid;
   get diagnostics n = row_count;
@@ -77,16 +85,22 @@ declare
   remapped int;
   -- in the order their links need; each copied for every row the family's database has
   tables text[] := array['persons', 'parent_links', 'profile_fields', 'members', 'managers', 'consents', 'invitations',
-    'join_requests', 'member_prefs', 'threads', 'thread_posts', 'reactions', 'photos', 'photo_tags', 'announcements',
-    'dm_conversations', 'dm_messages', 'events', 'event_rsvps', 'child_drafts', 'deletion_requests', 'support_tickets',
+    'join_requests', 'member_prefs', 'threads', 'thread_posts', 'reactions', 'events', 'event_rsvps', 'photos', 'photo_tags',
+    'announcements', 'dm_conversations', 'dm_messages', 'child_drafts', 'deletion_requests', 'support_tickets',
     'weekly_emails'];
+  quiet text[] := tables || array['family_info', 'partnerships', 'welcome_emails', 'audit_log', 'photo_files'];
 begin
   select decrypted_secret into conn from vault.decrypted_secrets where name = p_secret;
   if conn is null then raise exception 'There is no Vault secret called %.', p_secret; end if;
   if exists (select 1 from public.families where slug = p_slug or p_slug = any (old_slugs)) then raise exception 'The address % is taken.', p_slug; end if;
 
-  -- triggers stay quiet for this transaction only: no stamps rewritten, no audit rows doubled, no notifications sent
-  perform set_config('session_replication_role', 'replica', true);
+  -- the family tables' own triggers stay off for this transaction only (no stamps rewritten, no audit rows doubled, no
+  -- notifications sent, no checks meant for members). Supabase's postgres role can't set session_replication_role, so
+  -- they're switched off table by table; foreign keys stay on, which is why the tables are copied in link order.
+  -- These tables are locked for every family until the transaction ends (seconds).
+  foreach t in array quiet loop
+    execute format('alter table public.%I disable trigger user', t);
+  end loop;
   perform dblink_connect('mover_src', conn);
   perform dblink_exec('mover_src', 'set default_transaction_read_only = on');   -- never writes to the family's database
 
@@ -113,15 +127,29 @@ begin
     cross join lateral jsonb_populate_record(null::public.policy_versions, s.j) r
     where not exists (select 1 from public.policy_versions v where v.version = r.version);
 
-  -- the family's own settings row, with its traditions
+  foreach t in array tables loop
+    if t = 'dm_conversations' then
+      -- a conversation keeps its two people in order (user_a < user_b); pointing one at a login the platform already
+      -- had can swap them, so put them back in order and swap their read marks with them
+      insert into public.dm_conversations (id, user_a, user_b, a_read_at, b_read_at, created_at, last_message_at, family_id)
+        select r.id, least(x.a, x.b), greatest(x.a, x.b),
+               case when x.a < x.b then r.a_read_at else r.b_read_at end, case when x.a < x.b then r.b_read_at else r.a_read_at end,
+               r.created_at, r.last_message_at, fid
+          from dblink('mover_src', 'select to_jsonb(t) from public.dm_conversations t') as s(j jsonb)
+          cross join lateral jsonb_populate_record(null::public.dm_conversations, s.j) r
+          cross join lateral (select coalesce((select m.dst from m_users m where m.id = r.user_a and m.existing), r.user_a) as a,
+                                     coalesce((select m.dst from m_users m where m.id = r.user_b and m.existing), r.user_b) as b) x;
+      get diagnostics n = row_count;
+    else
+      n := mover.copy(fid, 'public', t);
+    end if;
+    rep := rep || jsonb_build_object(t, n);
+  end loop;
+
+  -- the family's own settings row (it names the founder, so after the people), with its traditions
   n := mover.copy(fid, 'public', 'family_info');
   update public.family_info set community = 'tamil_iyer' where family_id = fid and community is distinct from 'tamil_iyer'
     and p_slug like 'pbvr%';
-
-  foreach t in array tables loop
-    n := mover.copy(fid, 'public', t);
-    rep := rep || jsonb_build_object(t, n);
-  end loop;
 
   -- couples: numbered here, so new numbers; the change log follows them
   create temp table m_pairs on commit drop as
@@ -193,6 +221,9 @@ begin
     'family_id', case when p_dry then null else fid end);
 
   perform dblink_disconnect('mover_src');
+  foreach t in array quiet loop
+    execute format('alter table public.%I enable trigger user', t);
+  end loop;
   if p_dry then
     raise exception 'REHEARSAL (nothing kept): %', rep::text;   -- undoes everything above
   end if;

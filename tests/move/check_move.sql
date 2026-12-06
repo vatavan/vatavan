@@ -2,8 +2,9 @@
 create or replace function pg_temp.ok(c boolean, what text) returns void language plpgsql as $$
 begin if c then raise notice 'ok  %', what; else raise exception 'FAIL: %', what; end if; end $$;
 
--- Bala already has a login on the shared platform (another family), with a different id
-insert into auth.users(id, email) values ('99999999-0000-0000-0000-00000000000b', 'bala@x.in');
+-- Bala already has a login on the shared platform (another family), with a different id, one that sorts before Asha's,
+-- so their conversation's two people swap places
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000000001', 'bala@x.in');
 
 -- 1 · rehearsal: does everything, reports counts, keeps nothing
 do $$
@@ -31,13 +32,13 @@ select pg_temp.ok((select count(*) from public.profile_fields where family_id = 
 select pg_temp.ok((select count(*) from public.consents where family_id = :'fid' and withdrawn_at is null) = 2, 'consents moved as they were');
 select pg_temp.ok((select count(*) from public.members where family_id = :'fid') = 3, 'every member moved');
 select pg_temp.ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000a' and email = 'asha@x.in'), 'a new login keeps its id');
-select pg_temp.ok(exists (select 1 from public.members where family_id = :'fid' and user_id = '99999999-0000-0000-0000-00000000000b' and person_id = 'B'),
+select pg_temp.ok(exists (select 1 from public.members where family_id = :'fid' and user_id = '00000000-0000-0000-0000-000000000001' and person_id = 'B'),
   'someone who already had a login here keeps it, and their membership points at it');
 select pg_temp.ok(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000b'), 'no second login is made for them');
-select pg_temp.ok((select author = '99999999-0000-0000-0000-00000000000b' from public.thread_posts where family_id = :'fid'), 'their notes point at that login too');
-select pg_temp.ok((select sender = '99999999-0000-0000-0000-00000000000b' from public.dm_messages where family_id = :'fid'), 'and their letters');
-select pg_temp.ok((select user_b = '99999999-0000-0000-0000-00000000000b' from public.dm_conversations where family_id = :'fid'), 'and their conversations');
-select pg_temp.ok((select owner = '99999999-0000-0000-0000-00000000000b' and bytes = 1234 from public.photo_files where family_id = :'fid' and path = 'album/p1.jpg'), 'photo files keep who uploaded them');
+select pg_temp.ok((select author = '00000000-0000-0000-0000-000000000001' from public.thread_posts where family_id = :'fid'), 'their notes point at that login too');
+select pg_temp.ok((select sender = '00000000-0000-0000-0000-000000000001' from public.dm_messages where family_id = :'fid'), 'and their letters');
+select pg_temp.ok((select user_a = '00000000-0000-0000-0000-000000000001' and user_b = '00000000-0000-0000-0000-00000000000a' from public.dm_conversations where family_id = :'fid'), 'and their conversations, with the two people kept in order');
+select pg_temp.ok((select owner = '00000000-0000-0000-0000-000000000001' and bytes = 1234 from public.photo_files where family_id = :'fid' and path = 'album/p1.jpg'), 'photo files keep who uploaded them');
 select pg_temp.ok((select count(*) from public.photo_files where family_id = :'fid') = 1 and (:'rep'::jsonb ->> 'photo_files_left_out')::int = 1, 'a file in an unexpected folder is counted, not moved');
 select pg_temp.ok((select count(*) from auth.identities where user_id = '00000000-0000-0000-0000-00000000000a') = 1, 'sign-in identities move with new logins');
 select pg_temp.ok((select count(*) from auth.mfa_factors where user_id = '00000000-0000-0000-0000-0000000000ff') = 1, 'an admin''s verified 2-step factor moves; unfinished ones don''t');
@@ -45,7 +46,7 @@ select pg_temp.ok((select count(*) from public.threads where family_id = :'fid')
 select pg_temp.ok((select count(*) from public.welcome_emails where family_id = :'fid') = 1, 'only welcome emails already sent move, so none goes twice');
 select pg_temp.ok(not exists (select 1 from public.dev_docs), 'the DevCenter handbook does not move');
 select pg_temp.ok((select show_online from public.member_prefs where family_id = :'fid' and user_id = '00000000-0000-0000-0000-00000000000a'), 'members who never chose keep showing as online, as before');
-select pg_temp.ok(not (select show_online from public.member_prefs where family_id = :'fid' and user_id = '99999999-0000-0000-0000-00000000000b'), 'a member who chose not to stays hidden');
+select pg_temp.ok(not (select show_online from public.member_prefs where family_id = :'fid' and user_id = '00000000-0000-0000-0000-000000000001'), 'a member who chose not to stays hidden');
 select pg_temp.ok((select about = 'Our made-up story' from public.family_info where family_id = :'fid'), 'the family page moved');
 select pg_temp.ok((select count(*) from public.audit_log where family_id = :'fid') = 2, 'the change log moved');
 select pg_temp.ok((select record_key::bigint from public.audit_log where family_id = :'fid' and table_name = 'partnerships') in (select id from public.partnerships where family_id = :'fid'),
@@ -67,6 +68,9 @@ exception when others then
   if sqlerrm not like '%is taken%' then raise; end if;
   raise notice 'ok  the same address can''t be moved into twice';
 end $$;
+select pg_temp.ok(not exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid
+   where c.relnamespace = 'public'::regnamespace and not t.tgisinternal and t.tgenabled = 'D'), 'every family table has its triggers back on after the move');
+select pg_temp.ok(pg_get_functiondef('mover.run'::regproc) !~ 'session_replication_role''', 'the mover needs no superuser setting (Supabase''s postgres role is not a superuser)');
 select 'ALL MOVE TESTS PASSED' as result \gset
 \o
 \echo :result
