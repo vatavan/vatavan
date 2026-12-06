@@ -14,11 +14,11 @@ const num = (s: string) => Number(s.replace(/[^\d]/g, ''));
 
 const SERVICES: OvsService[] = [
   { title: 'Your family tree', art: 'tree', time: 'Free', text: 'Every generation, and the families you married into. Relatives find themselves in a tap and see how they are related to anyone.', tags: ['Every generation', 'Married-in families', '“You” highlighted', 'Print or save'] },
-  { title: 'Your traditions', art: 'traditions', time: 'Free', text: 'Family words in your language: Chacha, Athai, Mama, Pishi. Gotra or kuldevi where your family keeps them, and a woven border from your own dress.', tags: ['Family words', 'Pages in Hindi and Tamil', 'Woven borders', 'Every relative chooses'] },
+  { title: 'Your traditions', art: 'traditions', time: 'Free', text: 'Family words in your language: Chacha, Athai, Mama, Pishi. Gotra or kuldevi where your family keeps them, and a woven border from your own dress.', tags: ['Family words', 'Festivals', 'Woven borders', 'Every relative chooses'] },
   { title: 'Birthdays and festivals', art: 'calendar', time: 'Free', text: 'Birthdays, anniversaries and remembrance days, with the festivals your family keeps. A gentle reminder by email.', tags: ['Calendar', 'Reminders', 'Remembrance days', 'Festivals'] },
   { title: 'Family archive', art: 'photos', time: 'Free: 2 GB', text: 'Old photographs and the family’s history, kept safely in one private place. Nobody is named in a photograph without their consent.', tags: ['Photographs', 'Family history', 'Remembrance', 'Consent first'] },
   { title: 'Private by design', art: 'privacy', time: 'Always', text: 'Only invited family can sign in. Each person decides who sees each detail. Children are protected, and each family’s records are walled off from every other family’s.', tags: ['Invited family only', 'Per-detail privacy', 'Children protected', 'No ads, no tracking'] },
-  { title: 'Easy for elders', art: 'elders', time: 'Free', text: 'Large text, pages in Hindi or Tamil and a QR code to join. On the Family plan, AI turns what they say, in any language, into neat written words, and polishes what they type.', tags: ['Large text', 'Their language', 'AI voice to text', 'AI writing help'] },
+  { title: 'Easy for elders', art: 'elders', time: 'Free', text: 'Large text, simple pages and a QR code to join. On the Family plan, AI turns what they say, in any language, into neat written words, and polishes what they type.', tags: ['Large text', 'QR code to join', 'AI voice to text', 'AI writing help'] },
 ];
 
 const STEPS: OvsStep[] = [

@@ -115,7 +115,7 @@ export function RichText({ text, className, extended = false, photo }: { text: s
     para.push(line);
   }
   flush();
-  // translate="no": people's own words are never swapped by the page translator (lib/i18n/pages.ts)
+  // translate="no": browsers' own translate feature leaves people's words as they wrote them
   return <div className={`rich ${className || ''}`} translate="no">{blocks}</div>;
 }
 
