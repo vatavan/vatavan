@@ -74,7 +74,7 @@ sends the header; jobs never query raw tables across families.
 ## Live (5 Dec 2026)
 
 - **Shared Supabase project:** `vatavan-families` (ref `vxnzwoymzieyroduonnn`, Mumbai), migrations 0001–0064 applied.
-- **Shared Worker:** `vatavan-families` (vatavan-families.always4vicky.workers.dev), deployed by **Set up the shared platform**.
+- **Shared Worker:** `vatavan-families` (vatavan-families.vatavan.workers.dev), deployed by **Set up the shared platform**.
 - **Cloudflare routes** (zone vatavan.com → Workers Routes; the build token can't change routes, so these are set by hand):
   - `*.vatavan.com/*` goes to `vatavan-families`.
   - "No Worker" exclusion for www (vatavan.com's own site).
