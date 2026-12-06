@@ -37,7 +37,11 @@ const VALUES: Record<string, string> = {
 // one build for every family (shared Worker, docs/SHARED-DB.md): the Worker fills these per family when it serves them
 const SHARED = process.env.VATAVAN_SHARED === '1';
 if (SHARED) for (const k of Object.keys(VALUES)) if (k !== '%CONFIG_DATE%') VALUES[k] = k;
-const fill = (t: string) => Object.entries(VALUES).reduce((s, [k, v]) => s.split(k).join(v), t);
+/** privacy.html and terms.html say different things for a family's own copy and for Vatavan's shared platform:
+ *  <!--own-->…<!--/own--> stays only in a one-family build, <!--shared-->…<!--/shared--> only in the shared build. */
+export const edition = (t: string, shared = SHARED) =>
+  t.replace(shared ? /<!--own-->[\s\S]*?<!--\/own-->/g : /<!--shared-->[\s\S]*?<!--\/shared-->/g, '').replace(/<!--\/?(own|shared)-->/g, '');
+const fill = (t: string) => Object.entries(VALUES).reduce((s, [k, v]) => s.split(k).join(v), edition(t));
 const TEMPLATED = ['privacy.html', 'terms.html', 'manifest.webmanifest', '_headers', '.well-known/security.txt'];
 
 // The app icon (lib/appicon.ts, drawn by npm run icon-art into public/icons/<style>/): a one-family site copies its style

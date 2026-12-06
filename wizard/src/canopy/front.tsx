@@ -13,11 +13,11 @@ type Opts = { start: () => void; choose: (size: string) => void; member: boolean
 const num = (s: string) => Number(s.replace(/[^\d]/g, ''));
 
 const SERVICES: OvsService[] = [
-  { title: 'Your family tree', art: 'tree', time: 'Free', text: 'Every generation, and the families you married into. Relatives find themselves in a tap and see how they are related to anyone.', tags: ['Every generation', 'Married-in families', '“You” highlighted', 'Print or save'] },
+  { title: 'Your family tree', art: 'tree', time: 'Free', text: 'Every generation, and the families you married into. Relatives find themselves in a tap and see how they are related to anyone.', tags: ['Every generation', 'Married-in families', '“You” highlighted', 'How we’re related'] },
   { title: 'Your traditions', art: 'traditions', time: 'Free', text: 'Family words in your language: Chacha, Athai, Mama, Pishi. Gotra or kuldevi where your family keeps them, and a woven border from your own dress.', tags: ['Family words', 'Festivals', 'Woven borders', 'Every relative chooses'] },
   { title: 'Birthdays and festivals', art: 'calendar', time: 'Free', text: 'Birthdays, anniversaries and remembrance days, with the festivals your family keeps. A gentle reminder by email.', tags: ['Calendar', 'Reminders', 'Remembrance days', 'Festivals'] },
   { title: 'Family archive', art: 'photos', time: 'Free: 2 GB', text: 'Old photographs and the family’s history, kept safely in one private place. Nobody is named in a photograph without their consent.', tags: ['Photographs', 'Family history', 'Remembrance', 'Consent first'] },
-  { title: 'Private by design', art: 'privacy', time: 'Always', text: 'Only invited family can sign in. Each person decides who sees each detail. Children are protected, and each family’s records are walled off from every other family’s.', tags: ['Invited family only', 'Per-detail privacy', 'Children protected', 'No ads, no tracking'] },
+  { title: 'Private by design', art: 'privacy', time: 'Always', text: 'Only family you invite, or approve when they ask, can get in. Each person decides who sees each detail. Children are protected, and each family’s records are walled off from every other family’s.', tags: ['Invited family only', 'Per-detail privacy', 'Children protected', 'No ads, no tracking'] },
   { title: 'Easy for elders', art: 'elders', time: 'Free', text: 'Large text, simple pages and a QR code to join. On the Family plan, AI turns what they say, in any language, into neat written words, and polishes what they type.', tags: ['Large text', 'QR code to join', 'AI voice to text', 'AI writing help'] },
 ];
 
@@ -86,7 +86,7 @@ function SeeInside() {
         </div>
         <figure className="ovs-inside-video" data-rv>
           <FilmVideo />
-          <figcaption>A 90-second film: the family tree, how two people are related, 28 traditions and their languages, festivals for every faith, privacy, notes and memories, events, elders and printing.</figcaption>
+          <figcaption>A 90-second film: the family tree, how two people are related, 28 traditions and their family words, festivals for every faith, privacy, notes and memories, events, elders and printing.</figcaption>
         </figure>
         <div className="ovs-inside-grid">
           {INSIDE.map(([id, title, text]) => (
@@ -111,7 +111,7 @@ function Traditions({ list, borders }: { list: Opts['traditions']; borders: Opts
             <Kicker n="04" text="For every Indian family" />
             <span id="ovs-trad-h"><Split text="Your family’s words, festivals and colours." className="ovs-h2" /></span>
           </div>
-          <p className="ovs-lede" data-rv>{shown.length} traditions to choose from, and every relative can pick their own. Each comes with its family words, festivals and a woven border from its own dress.</p>
+          <p className="ovs-lede" data-rv>{shown.length} traditions to choose from, and every relative can pick their own. Each comes with its family words and festivals, and almost every one with a woven border from its own dress. Newer traditions are first drafts until a native speaker has checked them.</p>
         </div>
         <ul className="ovs-trad-chips" data-rv>
           {shown.map(([id, name, native]) => <li key={id}>{name}{native ? <span lang="">{native}</span> : null}</li>)}
@@ -142,7 +142,7 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
       onBook={(from) => { const m = /^plan:(.+)$/.exec(from); const z = m && ORDER.find((k) => PLANS[k as keyof typeof PLANS].name === m[1]); if (z && member) choose(z); else { if (z) { try { localStorage.setItem('vatavan.plan_choice', z); } catch { /* private mode */ } } start(); } }}
       status="Free to start · nothing to install"
       links={[{ label: 'See inside', href: '#inside' }, { label: 'What you get', href: '#services' }, { label: 'How it works', href: '#process' }, { label: 'Pricing', href: '#pricing' }, { label: 'Questions', href: '#faq' }]}
-      hero={{ lead: 'One banyan for', words: ['every generation.', 'every tradition.', 'every language.', 'every cousin.'], tail: '', cue: 'Scroll to rise above the banyan', logo: '/brand/logo.webp', promiseTitle: <>Your family’s own <em>private</em> website.</>, promise: 'The family tree, stories and festivals, in your traditions and languages. Free to start, ready in a minute.',
+      hero={{ lead: 'One banyan for', words: ['every generation.', 'every tradition.', 'every festival.', 'every cousin.'], tail: '', cue: 'Scroll to rise above the banyan', logo: '/brand/logo.webp', promiseTitle: <>Your family’s own <em>private</em> website.</>, promise: 'The family tree, stories and festivals, in your traditions and your family’s own words. Free to start, ready in a minute.',
         meaning: <><b>Vatavan</b> = <span lang="hi">वट</span> (<i>vaṭa</i>), banyan + <span lang="hi">वन</span> (<i>van</i>), forest</> }}
       logos={[]}
       manifesto={{ kicker: 'Why Vatavan', text: 'Vatavan is वट (vaṭa), the banyan, and वन (van), a forest: a forest of banyans. Every family is a banyan: roots in one village, branches across cities and countries. Vatavan gives yours one private place for the tree, the stories and the festivals, in the words your elders use, seen only by your family.' }}

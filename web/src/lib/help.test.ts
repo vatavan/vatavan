@@ -28,3 +28,13 @@ describe('help', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('help on the Free plan', () => {
+  it('says which answers need the Family plan, and only on Free', async () => {
+    const { helpFor, PAID_HELP, PLAN_NOTE, HELP } = await import('./help');
+    for (const id of PAID_HELP) expect(HELP.some((h) => h.id === id), id).toBe(true);
+    const free = helpFor('admin', undefined, false), paid = helpFor('admin', undefined, true);
+    for (const h of free) expect(h.a.endsWith(PLAN_NOTE), h.id).toBe(PAID_HELP.has(h.id));
+    for (const h of paid) expect(h.a.includes(PLAN_NOTE), h.id).toBe(false);
+  });
+});
