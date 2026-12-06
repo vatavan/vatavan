@@ -37,6 +37,31 @@ describe('shared Worker', () => {
     expect(Object.keys(c).sort()).toEqual(['apiUrl', 'appName', 'community', 'emailFrom', 'familyName', 'formerSiteUrls', 'otherSiteUrls', 'plan', 'privacyEmail', 'siteUrl', 'status']);
     expect(c.formerSiteUrls).toEqual(['https://sharmas.vatavan.com']);
   });
+  it('serves a family with its own domain there and at its Vatavan address (0073)', () => {
+    const own: FamilyRow = { ...rows[1], id: '33333333-3333-3333-3333-333333333333', slug: 'raman', name: 'Raman', domain: 'ramanfamily.in',
+      admin_name: 'Asha Raman', admin_short: 'Asha', admin_phone: '+91 98450 00000', email_from: 'family@ramanfamily.in', site_files: ['login/a.jpg', 'og-image.jpg'] };
+    const all = [...rows, own];
+    expect(familyForHost(all, 'ramanfamily.in', 'vatavan.com').row?.id).toBe(own.id);
+    expect(familyForHost(all, 'www.ramanfamily.in', 'vatavan.com').row?.id).toBe(own.id);
+    expect(familyForHost(all, 'api.ramanfamily.in', 'vatavan.com')).toEqual({ row: own, apiHost: true });
+    expect(familyForHost(all, 'raman.vatavan.com', 'vatavan.com').row?.id).toBe(own.id);
+    expect(familyForHost(all, 'evil.ramanfamily.in', 'vatavan.com')).toEqual({});
+    expect(familyForHost(all, 'ramanfamily.in.evil.example', 'vatavan.com')).toEqual({});
+    const s = siteFor(own, env);
+    expect([s.siteUrl, s.apiUrl, s.otherSiteUrls, s.emailFrom]).toEqual(['https://ramanfamily.in', 'https://ramanfamily.in/api', ['https://raman.vatavan.com'], 'family@ramanfamily.in']);
+    expect(s.admin).toEqual({ name: 'Asha Raman', shortName: 'Asha', phone: '+91 98450 00000' });
+    withFamily(s, () => { expect(S.SITE_URLS).toContain('https://raman.vatavan.com'); expect(S.PLATFORM_URL).toBe('https://raman.vatavan.com'); expect(S.SLUG).toBe('raman'); });
+    const c = publicConfig(own, env) as ReturnType<typeof publicConfig> & { admin?: unknown; files?: string[] };
+    expect(c.admin).toEqual({ name: 'Asha Raman', shortName: 'Asha', phone: '+91 98450 00000', whatsapp: '+91 98450 00000' });
+    expect(c.files).toEqual(['login/a.jpg', 'og-image.jpg']);
+    const html = fillPage('<meta property="og:image" content="%SITE_URL%/icons/icon-512.png"></head>%DOMAIN% %ADMIN_NAME%', own, env, true);
+    expect(html).toContain('content="https://ramanfamily.in/og-image.jpg"');
+    expect(html).toContain('ramanfamily.in Asha Raman');
+    // a family without these settings looks exactly as before
+    const plain = siteFor(rows[0], env);
+    expect([plain.siteUrl, plain.otherSiteUrls, plain.admin.name, plain.emailFrom]).toEqual(['https://sharma.vatavan.com', [], 'Family Admin', 'family@mail.vatavan.com']);
+    expect(fillPage('<meta property="og:image" content="%SITE_URL%/icons/icon-512.png"></head>', rows[0], env, true)).toContain('/icons/icon-512.png');
+  });
   it('spreads families over the hour', () => {
     const s = slotOf(rows[0].id);
     expect(s).toBeGreaterThanOrEqual(0); expect(s).toBeLessThan(60);

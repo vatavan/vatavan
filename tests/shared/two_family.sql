@@ -255,9 +255,24 @@ set role authenticated;
 select t.as_user('00000000-0000-0000-0000-0000000000f2');
 select t.refused($$select * from families_for_worker()$$, 'members cannot list families');
 select t.refused($$select * from family_admin_emails()$$, 'or read admin emails');
+select t.refused($$select domain, admin_phone from families$$, 'or read the family''s own site settings');
+select t.refused(format($$update families set domain = 'evil.example' where id = %L$$, :'f2'), 'or change them');
 reset role;
 select t.as_user('');
 select set_config('request.headers', '{}', false);
+
+-- ---------------------------------------------------------------- a family's own site settings (0073)
+update families set domain = 'secondfamily.in', admin_name = 'Asha Raman', admin_short = 'Asha', admin_phone = '+91 98450 00000',
+                    email_from = 'family@secondfamily.in', site_files = array['login/a.jpg', 'og-image.jpg'] where id = :'f2';
+set role service_role;
+select t.ok((select domain = 'secondfamily.in' and admin_short = 'Asha' and site_files = array['login/a.jpg', 'og-image.jpg'] from families_for_worker() where id = :'f2'),
+  'the Worker gets the family''s own address, admin and files');
+reset role;
+select t.refused(format($$update families set domain = 'secondfamily.in' where id = %L$$, :'f1'), 'two families can''t share an address');
+select t.refused(format($$update families set domain = 'x.vatavan.com' where id = %L$$, :'f1'), 'a family''s own address can''t be one of Vatavan''s');
+select t.refused(format($$update families set site_files = array['index.html'] where id = %L$$, :'f1'), 'only the backdrop and link image can be replaced');
+select t.refused(format($$update families set admin_phone = 'call me' where id = %L$$, :'f1'), 'the admin phone is a phone number');
+update families set domain = null, admin_name = null, admin_short = null, admin_phone = null, email_from = null, site_files = '{}' where id = :'f2';
 
 -- ---------------------------------------------------------------- photo files (R2) follow the same rules as Storage did
 set role authenticated;

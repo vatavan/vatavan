@@ -36,6 +36,22 @@ describe('sign-in emails for every family', () => {
     expect(sent[0].to).toEqual(['asha@x.in']);
     expect(sent[0].html).toContain('https://sharma.vatavan.com/#/auth?token_hash=abc123&amp;type=email'.replace('&amp;', '&'));
   });
+  it('a family on its own domain gets links to that domain, from its own sender (0073)', async () => {
+    const own = [{ ...fams[0], domain: 'sharmafamily.in', email_from: 'family@sharmafamily.in', admin_name: 'Asha Sharma' }];
+    const sent: { from: string; html: string }[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo, init?: RequestInit) => {
+      const req = new Request(input as string, init);
+      if (req.url.includes('api.resend.com')) { sent.push(await req.json() as never); return new Response('{"id":"x"}'); }
+      return new Response(JSON.stringify(own), { headers: { 'content-type': 'application/json' } });
+    });
+    for (const redirect of ['https://sharmafamily.in/', 'https://sharma.vatavan.com/']) {
+      const body = JSON.stringify({ user: { email: 'asha@x.in' }, email_data: { token_hash: 'abc', redirect_to: redirect, email_action_type: 'magiclink' } });
+      expect((await sendEmailHook(new Request('https://w/hooks/send-email', { method: 'POST', body, headers: await sign(body) }), env as never)).status).toBe(200);
+    }
+    expect(sent[0].from).toBe('Sharma <family@sharmafamily.in>');
+    expect(sent[0].html).toContain('https://sharmafamily.in/#/auth?token_hash=abc');
+    expect(sent[1].html).toContain('https://sharma.vatavan.com/#/auth?token_hash=abc');   // asked from its Vatavan address: back there
+  });
   it('refuses unsigned calls and unknown sites', async () => {
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify(fams), { headers: { 'content-type': 'application/json' } }));
     const body = JSON.stringify({ user: { email: 'a@x.in' }, email_data: { token_hash: 't', redirect_to: 'https://evil.example/' } });

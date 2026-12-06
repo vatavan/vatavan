@@ -24,7 +24,7 @@
  */
 import { exportRun } from './export';
 import { probeSignal, noteProbe } from './probe';
-import { families, familyForHost, fillPage, isShared, siteFor, slotOf, type FamilyRow, type SharedEnv } from './shared';
+import { families, FAMILY_FILES, familyForHost, fillPage, isShared, siteFor, slotOf, type FamilyRow, type SharedEnv } from './shared';
 import { withFamily } from './site';
 import { sendEmailHook, type HookEnv } from './hook';
 import { photos, type R2Like } from './photos';
@@ -542,18 +542,25 @@ async function sharedFetch(req: Request, env0: Env, ctx?: ExecutionContext): Pro
   // Supabase's send-email hook (sign-in emails as each family): signed, on any of our addresses
   if (u.pathname === '/hooks/send-email' && req.method === 'POST') return sendEmailHook(req, env);
   const base = env.BASE_DOMAIN || 'vatavan.com';
-  const { row, moved } = familyForHost(await families(env), u.hostname, base);
+  const { row, moved, apiHost } = familyForHost(await families(env), u.hostname, base);
   // an address the family used to have: same path (the #… part stays with the browser), so sign-in links still work
   if (moved) return Response.redirect(`https://${moved.slug}.${base}${u.pathname}${u.search}`, 301);
   if (!row) return page(404, 'No family website here.', 'Check the address in your invitation, or ask the relative who sent it.');
   if (row.status === 'closing') return page(410, 'This family’s website has closed.', 'Its records were emailed to the family’s admin.');
   return withFamily(siteFor(row, env), async () => {
-    if (u.pathname === '/api' || u.pathname.startsWith('/api/')) {
+    // api.<own domain>: the address the family's own Worker answered at before it joined; every path there is the API
+    if (apiHost || u.pathname === '/api' || u.pathname.startsWith('/api/')) {
       const inner = new URL(req.url);
-      inner.pathname = u.pathname.slice(4) || '/';
+      inner.pathname = apiHost ? u.pathname : u.pathname.slice(4) || '/';
       // this family's own key for Vatavan's plan and closing calls, the same one a family's own helper was given
       const famEnv = env.STANDING_ROOT ? { ...env, STANDING_KEY: await standingKeyFor(env.STANDING_ROOT, row.slug) } : env;
       return apiHandle(new Request(inner.toString(), req), famEnv, ctx, row);
+    }
+    // the family's own copy of a public file (0073 site_files: pre-blurred sign-in backdrop, link-preview image), kept in its folder
+    const own = u.pathname.slice(1);
+    if ((FAMILY_FILES as readonly string[]).includes(own) && (row.site_files || []).includes(own) && env.PHOTOS) {
+      const f = await env.PHOTOS.get(`${row.id}/site/${own}`);
+      if (f) return new Response(f.body, { headers: { ...SECURITY_HEADERS, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
     }
     if (!env.ASSETS) return page(503, 'Back in a moment.', 'The website is being updated.');
     // the app icon: South Indian traditions keep the gopuram, every other family gets the banyan (as web/vite.config.ts does per build)
