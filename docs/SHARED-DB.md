@@ -1,4 +1,4 @@
-# One shared database for every family (in progress, branch `shared-db`)
+# One shared database for every family (live since Dec 2026: project `vatavan-families`)
 
 Plan, costs and pricing: project doc "vatavan-shared-database-plan". This file is the engineering spec.
 
