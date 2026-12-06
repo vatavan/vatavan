@@ -11,6 +11,8 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -yq postgresql
       - name: Privacy rules
         run: tests/run_rls_tests.sh
+      - name: Moving a family onto the shared platform
+        run: tests/move/run_move_test.sh
       - name: Spreadsheet and Family Echo importers
         run: npm ci && npm test
       - name: Website tests and build
