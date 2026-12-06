@@ -14,7 +14,7 @@ Every Vatavan account and every automated email uses a vatavan.com role address.
 | hello@vatavan.com | Public contact | Website contact page, Resend account |
 | support@vatavan.com | Website problems families report | Support helper "site" tickets (`SUPPORT_EMAIL` on the shared and hosted Workers) |
 | alerts@vatavan.com | Machines asking for help | Health checks, stuck queues, probe alarm (`REMINDER_EMAIL` on the shared Worker and the `REMINDER_EMAIL` GitHub secret for hosted builds), failed workflow runs |
-| dev@vatavan.com | Code and sign-in apps | GitHub notifications and Dependabot, Google Cloud / Microsoft / Yahoo sign-in app registrations, Search Console, Bing Webmaster |
+| dev@vatavan.com | Code and sign-in apps | GitHub notifications and Dependabot; Google's developer notices for the sign-in app. Google-side logins use the Google account **dev.vatavan@gmail.com** (Gmail can't sign in as a forwarding address): sole owner of Google Cloud project `vatavan` (Google sign-in client for api.vatavan.com, published, since 6 Dec 2026), verified owner of Search Console `vatavan.com`, owner in Bing Webmaster. Microsoft and Yahoo sign-in apps still to move to dev accounts. |
 | privacy@vatavan.com | Privacy requests | Privacy notice, deletion requests |
 | security@vatavan.com | Vulnerability reports | security.txt, SECURITY.md |
 | legal@vatavan.com | Company, lawyer, accountant | Company registration, contracts, tax |
