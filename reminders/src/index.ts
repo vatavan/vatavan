@@ -24,6 +24,7 @@
  */
 import { exportRun } from './export';
 import { probeSignal, noteProbe } from './probe';
+import { importPhotos } from './import';
 import { families, FAMILY_FILES, familyForHost, fillPage, isShared, siteFor, slotOf, type FamilyRow, type SharedEnv } from './shared';
 import { withFamily } from './site';
 import { sendEmailHook, type HookEnv } from './hook';
@@ -58,6 +59,8 @@ export interface Env extends LimitEnv, SharedEnv, HookEnv {
   ASSETS?: { fetch(req: Request): Promise<Response> };
   /** shared Worker: photo files (Cloudflare R2), <family_id>/<path> */
   PHOTOS?: R2Like;
+  /** shared Worker, only while a family is being moved in (import.ts): its id, its old project's address and server key */
+  IMPORT_FAMILY?: string; IMPORT_FROM_URL?: string; IMPORT_FROM_KEY?: string; IMPORT_FROM_BUCKET?: string;
   /** hosted sites: Vatavan's address (shared sign-in, plan standing) */
   AUTH_BROKER?: string;
   /** hosted sites: this site's own key for asking Vatavan how its plan stands (made by the build, a Worker secret) */
@@ -393,6 +396,8 @@ export async function sharedSchedule(t: Date, env0: Env): Promise<string[]> {
     const row = byId.get(w.family_id); if (!row) continue;
     log.push(...await as(row, () => sendPushes(env).catch((e) => [`push failed (${row.slug}): ${e}`])));
   }
+  // a family being moved onto the platform: copy its photo files from its old storage (import.ts; off unless its secrets are set)
+  if (env.IMPORT_FAMILY) log.push(...await importPhotos(env).catch((e) => [`photo import failed: ${e}`]));
   if (m % 10 === 0) {
     for (const w of work.filter((x) => x.emails > 0)) {
       const row = byId.get(w.family_id); if (!row) continue;
