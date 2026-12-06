@@ -438,6 +438,8 @@ export async function sharedSchedule(t: Date, env0: Env): Promise<string[]> {
         await loadBorders(env);
         const r = await run(env, todayIST(), { send: true }).catch((e) => ({ log: [`digest failed: ${e}`] }));
         log.push(...r.log.map((x) => `${row.slug}: ${x}`));
+        // the morning digest's last good run, for the health check (a failure also lands in the 'emails' job)
+        if (!r.log.some((x) => /failed/i.test(x))) await rpcAs(env, 'ops_record', { job: 'digest', ok: true, detail: `${row.slug} ok` }).catch(() => {});
         log.push(`${row.slug}: ${await sendWeekly(env, todayIST()).catch((e) => `weekly failed: ${e}`)}`);
       });
     }
@@ -447,10 +449,20 @@ export async function sharedSchedule(t: Date, env0: Env): Promise<string[]> {
 
 async function onSchedule(c: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     if (isShared(env)) {
-      ctx.waitUntil(sharedSchedule(new Date(c.scheduledTime), env).then(async (l) => {
+      const t = new Date(c.scheduledTime);
+      ctx.waitUntil(sharedSchedule(t, env).then(async (l) => {
         if (l.length) console.log(l.join('; '));
         const bad = l.filter((x) => /failed/i.test(x));
-        await rpcAs(env, 'ops_record', { job: 'emails', ok: !bad.length, detail: bad.join('; ').slice(0, 400) || 'ok' }).catch(() => {});
+        const record = (ok: boolean) => rpcAs(env, 'ops_record', { job: 'emails', ok, detail: bad.join('; ').slice(0, 400) || 'ok' }).catch(() => {});
+        // a failure is kept at once; a good run is written only on the 10-minute pass, after the health check has read
+        // what happened since the last one, so a failure in between still raises an alert
+        if (bad.length) await record(false);
+        if (t.getUTCMinutes() % 10 === 0) {
+          const base = env.BASE_DOMAIN || 'vatavan.com';
+          const h = await healthPass(env, t, { site: `https://${base}/`, label: `${base} (shared platform)`, photos: env.PHOTOS }).catch((e) => [`health check failed: ${e}`]);
+          if (h.length) console.log(h.join('; '));
+          if (!bad.length) await record(true);
+        }
       }).catch((e) => console.error('shared schedule', String(e))));
       return;
     }

@@ -66,4 +66,33 @@ describe('health pass', () => {
     vi.stubGlobal('fetch', f);
     expect(await healthPass(env, now)).toEqual([]);
   });
+  it('on the shared platform checks the platform site and the R2 photo store, and names the platform', async () => {
+    const sent: string[] = [];
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      urls.push(url);
+      if (url === 'https://platform.example/') return new Response('<html>front page</html>');
+      if (url.endsWith('/rpc/ops_queues')) return new Response(JSON.stringify(q({ runs: { probing: { last_run_at: now.toISOString(), last_ok_at: null, ok: false, detail: 'closed address' } } })));
+      if (url.endsWith('/auth/v1/health')) return new Response('{}');
+      if (url.endsWith('/rpc/ops_alerts_sync')) { const b = JSON.parse(String(init!.body)); return new Response(JSON.stringify({ started: b.problems, still: [], cleared: [] })); }
+      if (url.includes('resend')) { sent.push(JSON.parse(String(init!.body)).subject); return new Response('{}'); }
+      return new Response('{}');
+    }));
+    const photos = { list: vi.fn(async () => ({ objects: [] })) };
+    await healthPass(env, now, { site: 'https://platform.example/', label: 'platform.example (shared platform)', photos });
+    expect(photos.list).toHaveBeenCalled();
+    expect(urls.some((u) => u.includes('/storage/v1/bucket/photos'))).toBe(false);
+    expect(sent).toEqual(['⚠️ platform.example (shared platform): Someone probing needs attention']);
+  });
+  it('on the shared platform says so when the photo store is missing', async () => {
+    const sent: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/rpc/ops_queues')) return new Response(JSON.stringify(q()));
+      if (url.endsWith('/rpc/ops_alerts_sync')) { const b = JSON.parse(String(init!.body)); return new Response(JSON.stringify({ started: b.problems, still: [], cleared: [] })); }
+      if (url.includes('resend')) { sent.push(JSON.parse(String(init!.body)).subject); return new Response('{}'); }
+      return new Response('{}');
+    }));
+    await healthPass(env, now, { site: 'https://platform.example/', label: 'platform', photos: undefined });
+    expect(sent).toEqual(['⚠️ platform: Photo storage needs attention']);
+  });
 });

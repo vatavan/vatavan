@@ -846,22 +846,21 @@ select t.as_user('00000000-0000-0000-0001-000000000021');
 select t.refused($$insert into join_requests(full_name) values ('One too many')$$, 'no more than 20 new requests to join a day');
 reset role;
 
--- 0025: DevCenter handbook is for admins only (Bala is the admin by now; Zp is a member)
+-- 0025 → 0077: the DevCenter page is gone and its table is locked for everyone, admins included
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000b');   -- admin
-insert into dev_docs(id, title, body, sort) values ('operations', 'Operations', 'Secrets live in Cloudflare.', 1);
-select t.eq((select count(*) from dev_docs), 1, 'an admin can add and read DevCenter sections');
-update dev_docs set body = 'Edited' where id = 'operations';
-select t.ok((select updated_by = '00000000-0000-0000-0000-00000000000b' from dev_docs where id = 'operations'), 'DevCenter edits are stamped with who made them');
+select t.refused($$insert into dev_docs(id, title, body, sort) values ('operations', 'Operations', 'x', 1)$$, 'not even an admin can write to the old DevCenter table');
+select t.refused($$select * from dev_docs$$, 'not even an admin can read the old DevCenter table');
 select t.as_user('00000000-0000-0000-0000-0000000000ff');   -- a former admin, now a member
-select t.eq((select count(*) from dev_docs), 0, 'a member sees no DevCenter sections');
-select t.refused($$insert into dev_docs(id, title) values ('x', 'X')$$, 'a member cannot add a DevCenter section');
-update dev_docs set body = 'hacked' where id = 'operations';
-select t.as_user('00000000-0000-0000-0000-000000000099');   -- signed in, never invited
-select t.eq((select count(*) from dev_docs), 0, 'an uninvited login sees no DevCenter sections');
+select t.refused($$select * from dev_docs$$, 'a member cannot read the old DevCenter table');
+-- 0077: the consent wording is read-only for everyone signed in (it changes only by migration)
+select t.as_user('00000000-0000-0000-0000-00000000000b');   -- admin
+select t.ok((select count(*) from policy_versions) > 0, 'members and admins can read the consent wording');
+select t.refused($$insert into policy_versions(version, body) select max(version) + 1, 'changed' from policy_versions$$, 'an admin cannot add consent wording');
+select t.refused($$update policy_versions set body = 'changed'$$, 'an admin cannot change consent wording');
+select t.refused($$delete from policy_versions$$, 'an admin cannot delete consent wording');
 reset role;
-select t.ok((select body = 'Edited' from dev_docs where id = 'operations'), 'a member cannot change a DevCenter section');
-select t.ok(exists (select 1 from audit_log where table_name = 'dev_docs'), 'DevCenter changes are audited');
+select t.ok(not exists (select 1 from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 'no member or visitor holds TRUNCATE, TRIGGER or REFERENCES on any table');
 set role anon;
 select t.refused($$select * from dev_docs$$, 'signed-out visitors cannot read the DevCenter');
 reset role;
