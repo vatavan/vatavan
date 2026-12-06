@@ -10,6 +10,14 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-06',
+    title: 'An app icon for every tradition.',
+    notes: [
+      { icon: '🪔', text: 'The family website’s icon on your phone now follows your traditions: a gopuram for South Indian families, a rangoli, alpana, jali or vine for others, the banyan when none is chosen.' },
+      { icon: '🎨', text: 'Admins can pick another in Set up your family → App icon: there’s also a kolam, a diya and a lotus.', link: '#/setup' },
+    ],
+  },
+  {
+    date: '2026-12-06',
     title: 'Support, with a helper that answers.',
     notes: [
       { icon: '✨', text: 'A round button with a sparkle sits at the bottom right of every page. Tap it and ask anything about the website, in your own words: the helper answers straight away from the website’s help and the page you’re on.', link: '#/support' },

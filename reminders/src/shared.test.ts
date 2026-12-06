@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { familyForHost, fillPage, publicConfig, siteFor, slotOf, type FamilyRow } from './shared';
+import { familyForHost, fillPage, iconPath, publicConfig, siteFor, slotOf, type FamilyRow } from './shared';
 import { S, withFamily } from './site';
 import { familyHeader } from './keys';
 import { payload } from './mail';
@@ -71,6 +71,15 @@ describe('shared Worker', () => {
     expect(p.reply_to).toBe('family@iyerfamily.in');
     const q = withFamily(siteFor(rows[0], env), () => payload({}, mail, 'welcome')) as ReturnType<typeof payload> & { reply_to?: string };
     expect(q.reply_to).toBeUndefined();
+  });
+  it('serves each family its own app icon: its choice, else its traditions (0076)', () => {
+    const base: FamilyRow = { ...rows[0], community: 'tamil_iyer' };
+    expect(iconPath('/icon-192.png', base, env)).toBe('/icons/gopuram/icon-192.png');
+    expect(iconPath('/icons/favicon-32.png', { ...base, community: 'bengali' }, env)).toBe('/icons/alpana/favicon-32.png');
+    expect(iconPath('/apple-touch-icon.png', { ...base, app_icon: 'lotus' }, env)).toBe('/icons/lotus/apple-touch-icon.png');
+    expect(iconPath('/apple-touch-icon.png', { ...base, app_icon: '../x' }, env)).toBe('/icons/gopuram/apple-touch-icon.png');
+    expect(iconPath('/icon-512.png', { ...base, community: null }, { ...env, SHARED_COMMUNITY: undefined })).toBe('/icons/banyan/icon-512.png');
+    expect(iconPath('/index.html', base, env)).toBeUndefined();
   });
   it('spreads families over the hour', () => {
     const s = slotOf(rows[0].id);

@@ -82,6 +82,9 @@ const TILE: Record<Exclude<Motif, 'kolam'>, { T: number; draw: (T: number) => Re
   vine: { T: 280, draw: vine, rotate: -18 },
 };
 
+/** One tile's drawing in currentColor, and its size (used for the app icon). */
+export const motifArt = (motif: Exclude<Motif, 'kolam'>) => ({ T: TILE[motif].T, art: TILE[motif].draw(TILE[motif].T) });
+
 export function MotifTile({ motif, size }: { motif: Exclude<Motif, 'kolam'>; size?: number }) {
   const t = TILE[motif];
   return <svg viewBox={`0 0 ${t.T} ${t.T}`} width={size} height={size} aria-hidden="true">{t.draw(t.T)}</svg>;

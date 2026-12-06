@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import cfg from '../site.config.json';
+import { ICON_FILES, appIconFor } from './src/lib/appicon';
 
 // The preview data file holds family details. It must never ship in a real build.
 function dropDemoData(): Plugin {
@@ -39,13 +40,10 @@ if (SHARED) for (const k of Object.keys(VALUES)) if (k !== '%CONFIG_DATE%') VALU
 const fill = (t: string) => Object.entries(VALUES).reduce((s, [k, v]) => s.split(k).join(v), t);
 const TEMPLATED = ['privacy.html', 'terms.html', 'manifest.webmanifest', '_headers', '.well-known/security.txt'];
 
-// The app icon: South Indian traditions keep the gopuram; every other family gets the banyan (icons/banyan/,
-// drawn by npm run icon-art). Keep this list in step with lib/motif.ts (iconArt.test.tsx checks it).
-const SOUTH = ['kannada', 'malayalam', 'tamil', 'tamil_iyer', 'telugu'];
-const BANYAN: [string, string][] = [['icon-192.png', 'icon-192.png'], ['icon-512.png', 'icon-512.png'], ['icon-maskable-512.png', 'icon-maskable-512.png'],
-  ['apple-touch-icon.png', 'apple-touch-icon.png'], ['favicon-32.png', 'icons/favicon-32.png'], ['favicon-64.png', 'icons/favicon-64.png'], ['icon-192.png', 'icons/icon-192.png']];
-// shared build: the Worker picks gopuram or banyan per family (reminders/src/index.ts)
-const useBanyan = !SHARED && !SOUTH.includes((cfg as { community?: string }).community || '');
+// The app icon (lib/appicon.ts, drawn by npm run icon-art into public/icons/<style>/): a one-family site copies its style
+// over the standard icon names at build time, from site.config.json `appIcon` or else its traditions. The shared build
+// keeps every style; the Worker picks one per family (reminders/src/shared.ts iconPath).
+const ICON_STYLE = appIconFor((cfg as { community?: string }).community, (cfg as { appIcon?: string }).appIcon);
 
 /** the bundle never names the database (security review, Dec 2026): site.config.json reaches the browser without
  *  supabaseProjectUrl; the app talks only to the API address. Dev builds may still use VITE_SUPABASE_URL. */
@@ -82,9 +80,9 @@ function familySettings(): Plugin {
         const p = resolve(outDir, f);
         if (existsSync(p)) writeFileSync(p, fill(readFileSync(p, 'utf8')));
       }
-      if (useBanyan) for (const [from, to] of BANYAN) {
-        const src = resolve(__dirname, 'public/icons/banyan', from);
-        if (existsSync(src) && existsSync(resolve(outDir, to))) copyFileSync(src, resolve(outDir, to));
+      if (!SHARED) for (const [path, file] of Object.entries(ICON_FILES)) {
+        const src = resolve(__dirname, 'public/icons', ICON_STYLE, file);
+        if (existsSync(src)) copyFileSync(src, resolve(outDir, path.slice(1)));
       }
     },
   };

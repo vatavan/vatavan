@@ -142,6 +142,8 @@ export interface FamilyInfo {
   community?: string | null; menu_lang?: string | null; theme?: string | null;
   /** festival groups the family keeps (0070); null = the traditions' own */
   festivals?: string[] | null;
+  /** the app icon style (0076, lib/appicon.ts); null = the traditions' */
+  app_icon?: string | null;
   updated_at?: string;
 }
 export interface Photo { id: string; path: string; caption: string | null; taken_year: number | null; uploaded_by: string; created_at: string; event_id?: string | null }

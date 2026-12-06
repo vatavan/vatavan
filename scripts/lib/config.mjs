@@ -2,6 +2,8 @@
 
 export const COMMUNITIES = ['hindi', 'punjabi', 'bengali', 'marathi', 'gujarati', 'urdu', 'tamil', 'tamil_iyer', 'telugu', 'kannada', 'malayalam', 'odia', 'assamese', 'konkani', 'sindhi', 'kashmiri', 'parsi', 'goan_catholic', 'syrian_christian', 'nepali', 'manipuri', 'khasi', 'mizo', 'tulu', 'kodava', 'anglo_indian', 'bohra', 'khoja', 'english'];
 
+export const APP_ICONS = ['banyan', 'gopuram', 'kolam', 'rangoli', 'alpana', 'jali', 'vine', 'diya', 'lotus'];   // = web/src/lib/appicon.ts (iconArt.test.tsx checks)
+
 const url = (u) => { try { return new URL(u); } catch { return null; } };
 
 /** Returns { ok: [lines], todo: [lines], free } — todo lines containing "optional" don't block. */
@@ -12,6 +14,8 @@ export function checkConfig(cfg, { communities = COMMUNITIES } = {}) {
   const free = !!(site && site.host.endsWith('.pages.dev'));
   check(cfg.familyName && cfg.familyName !== 'Our Family', `Family name: ${cfg.familyName}`, 'familyName: write your family\'s name (e.g. "Sharma Parivar").');
   check(communities.includes(cfg.community), `Family traditions: ${cfg.community} (each member can still pick their own)`, `community: one of ${communities.join(', ')}.`);
+  // the app icon (web/src/lib/appicon.ts APP_ICONS): optional, else the traditions' own
+  if (cfg.appIcon !== undefined) check(APP_ICONS.includes(cfg.appIcon), `App icon: ${cfg.appIcon}`, `appIcon: one of ${APP_ICONS.join(', ')}, or leave it out to follow the traditions.`);
   check(cfg.appName && cfg.appName.length <= 14, `App name: ${cfg.appName}`, 'appName: a short name (up to 14 letters) for the phone\'s home screen.');
   check(site && site.protocol === 'https:' && !site.host.endsWith('.example'), `Website: ${cfg.siteUrl}`, 'siteUrl: your website address, e.g. https://sharmafamily.in');
   check(api && api.protocol === 'https:' && !api.host.endsWith('.example') && site && (api.host.endsWith(site.host) || (free && api.host.endsWith('.workers.dev'))), `API address: ${cfg.apiUrl}`, free ? 'apiUrl: your Worker\'s workers.dev address, e.g. https://family-reminders.yourname.workers.dev' : 'apiUrl: "https://api." + your domain, e.g. https://api.sharmafamily.in');

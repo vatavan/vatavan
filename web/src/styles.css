@@ -1518,6 +1518,14 @@ aside.side .navlinks{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:con
 .themepick .seg button.on{background:var(--surface);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .themelabel{margin:12px 0 6px;font-size:12px;font-weight:600;color:var(--text3)}
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
+/* Set up your family → App icon (0076) */
+.appicons{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin:6px 0 4px}
+.appicon{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:14px;border:1px solid var(--line,rgba(0,0,0,.12));background:var(--surface2,transparent);color:inherit;cursor:pointer;font:inherit;font-size:13px}
+.appicon img{border-radius:22%;display:block}
+.appicon span{display:flex;flex-direction:column;align-items:center;line-height:1.2;text-align:center}
+.appicon small{font-size:11px;opacity:.7}
+.appicon.on{box-shadow:0 0 0 2px var(--fill-btn,currentColor)}
+.appicon:focus-visible{outline:2px solid var(--fill-btn,currentColor);outline-offset:2px}
 .swatches .swatch{width:24px;height:24px}
 .swatch.on{box-shadow:0 0 0 2px var(--fill),0 0 0 4px currentColor}
 .styles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
