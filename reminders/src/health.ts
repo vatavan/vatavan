@@ -14,6 +14,9 @@ import { C, esc, layout, p, B } from './brand';
 import { S } from './site';
 import { sendEmail } from './mail';
 
+/** The shared platform (one Worker, many families): its own website and its photo store (R2) instead of one family's. */
+export interface SharedHealth { site: string; label: string; photos?: { list?(o: { prefix: string; limit?: number }): Promise<unknown> } }
+
 export interface HealthEnv {
   SUPABASE_URL: string;
   SUPABASE_SERVICE_KEY: string;
@@ -40,7 +43,7 @@ export const FIX: Record<string, string> = {
   site: 'Open Cloudflare → Workers & Pages → your Pages project → Deployments. If the latest deploy broke it, use Rollback on the one before. Also check cloudflarestatus.com.',
   database: 'Open the Supabase dashboard. If the project is paused, click Restore. Otherwise check status.supabase.com; the site comes back by itself when Supabase does.',
   auth: 'Sign-in is affected. Check status.supabase.com and Supabase → Authentication → Logs.',
-  storage: 'Photos may not load. Check Supabase → Storage (the photos bucket must exist and stay private) and status.supabase.com.',
+  storage: 'Photos may not load. Check Supabase → Storage (the photos bucket must exist and stay private) and status.supabase.com. On the shared platform the photos are in Cloudflare → R2 → vatavan-family-photos: check the Worker still has its PHOTOS binding.',
   ai: 'Only Help me write and Speak are affected. Check Cloudflare → AI → Workers AI for usage limits or errors.',
   emails: 'Emails are waiting. Check resend.com → Emails/Logs. If the key was revoked, create a new one and paste it into Cloudflare → family-reminders → Settings → Variables → RESEND_API_KEY.',
   digest: `The 7 am reminder digest didn’t go out. Open https://${S.API_HOST}/ops/health?key=… for the error, and check resend.com logs.`,
@@ -87,14 +90,19 @@ function signinCheck(key: string, name: string, fresh: { ok: boolean; detail: st
 }
 
 /** Runs every check. `withAi` adds the Workers AI test (every 6 hours, it costs a little). */
-export async function runChecks(env: HealthEnv, now: Date, withAi: boolean, withSignin = withAi): Promise<{ checks: Check[]; queues: Queues | null }> {
+export async function runChecks(env: HealthEnv, now: Date, withAi: boolean, withSignin = withAi, shared?: SharedHealth): Promise<{ checks: Check[]; queues: Queues | null }> {
   const svc = serverHeaders(env.SUPABASE_SERVICE_KEY);
   let queues: Queues | null = null;
   const [site, db, auth, storage, ai, ms, yahoo, google] = await Promise.all([
-    timed(() => expectOk(B.SITE + '/', undefined, 'id="root"')),
+    timed(() => shared ? expectOk(shared.site) : expectOk(B.SITE + '/', undefined, 'id="root"')),
     timed(async () => { queues = await rpcAs<Queues>(env, 'ops_queues'); return `ok, ${queues.members} active members`; }),
     timed(() => expectOk(`${env.SUPABASE_URL}/auth/v1/health`, { headers: svc })),
-    timed(() => expectOk(`${env.SUPABASE_URL}/storage/v1/bucket/photos`, { headers: svc })),
+    timed(async () => {
+      if (!shared) return expectOk(`${env.SUPABASE_URL}/storage/v1/bucket/photos`, { headers: svc });
+      if (!shared.photos?.list) throw new Error('photo store (R2) not bound');
+      await shared.photos.list({ prefix: '', limit: 1 });
+      return 'ok';
+    }),
     withAi && env.AI
       ? timed(async () => { const r = await env.AI!.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast' as Parameters<Ai['run']>[0], { messages: [{ role: 'user', content: 'Reply with the word ok.' }], max_tokens: 5 } as never) as { response?: string }; if (!r?.response) throw new Error('no answer'); return 'ok'; })
       : Promise.resolve(null),
@@ -144,12 +152,12 @@ export const problemsOf = (checks: Check[]): Problem[] => checks.filter((c) => !
 
 interface Sync { started: Problem[]; still: (Problem & { since: string })[]; cleared: (Problem & { since: string })[] }
 
-export function alertEmail(s: Sync): { subject: string; html: string; text: string } | null {
+export function alertEmail(s: Sync, label = B.DOMAIN): { subject: string; html: string; text: string } | null {
   const bad = [...s.started, ...s.still];
   if (!bad.length && !s.cleared.length) return null;
   const subject = bad.length
-    ? `⚠️ ${B.DOMAIN}: ${bad.length === 1 ? bad[0].summary.split(':')[0] + ' needs attention' : `${bad.length} problems`}`
-    : `✅ ${B.DOMAIN}: all working again`;
+    ? `⚠️ ${label}: ${bad.length === 1 ? bad[0].summary.split(':')[0] + ' needs attention' : `${bad.length} problems`}`
+    : `✅ ${label}: all working again`;
   const item = (x: Problem, note: string) => `<div style="border:1px solid ${C.line};border-radius:12px;padding:14px 16px;margin:0 0 12px">
 <p style="margin:0 0 6px;font-weight:600;color:${C.ink}">${esc(x.summary)}</p>
 <p style="margin:0 0 6px;color:${C.grey};font-size:14px">${esc(note)}</p>
@@ -176,10 +184,10 @@ async function send(env: HealthEnv, m: { subject: string; html: string; text: st
 }
 
 /** The 10-minute health pass: check, decide, email. */
-export async function healthPass(env: HealthEnv, now: Date): Promise<string[]> {
+export async function healthPass(env: HealthEnv, now: Date, shared?: SharedHealth): Promise<string[]> {
   const withAi = now.getUTCHours() % 6 === 0 && now.getUTCMinutes() < 10;
   const withSignin = now.getUTCMinutes() < 10;   // hourly: one tiny request to each provider
-  const { checks } = await runChecks(env, now, withAi, withSignin);
+  const { checks } = await runChecks(env, now, withAi, withSignin, shared);
   // keep the latest sign-in check results in ops_runs (machine status only), so they can be read any time
   // 0047: (re)register the pass-through's proof header with the database (only its hash)
   await rpcAs(env, 'proxy_token_set', { h: await sha256Hex(await proxyToken(env.SUPABASE_SERVICE_KEY)) }).catch(() => null);
@@ -198,6 +206,6 @@ export async function healthPass(env: HealthEnv, now: Date): Promise<string[]> {
     await cache.put(k, new Response('1', { headers: { 'Cache-Control': 'max-age=21600' } }));
     sync = { started: problems, still: [], cleared: [] };
   }
-  const m = alertEmail(sync);
+  const m = alertEmail(sync, shared?.label);
   return m ? [await send(env, m)] : [];
 }
