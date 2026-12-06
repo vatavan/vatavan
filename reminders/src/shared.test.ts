@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { familyForHost, fillPage, publicConfig, siteFor, slotOf, type FamilyRow } from './shared';
 import { S, withFamily } from './site';
 import { familyHeader } from './keys';
+import { payload } from './mail';
 
 const rows: FamilyRow[] = [
   { id: '11111111-1111-1111-1111-111111111111', slug: 'sharma', name: 'Sharma', status: 'active', plan: 'family', community: 'hindi', old_slugs: ['sharmas'] },
@@ -61,6 +62,15 @@ describe('shared Worker', () => {
     const plain = siteFor(rows[0], env);
     expect([plain.siteUrl, plain.otherSiteUrls, plain.admin.name, plain.emailFrom]).toEqual(['https://sharma.vatavan.com', [], 'Family Admin', 'family@mail.vatavan.com']);
     expect(fillPage('<meta property="og:image" content="%SITE_URL%/icons/icon-512.png"></head>', rows[0], env, true)).toContain('/icons/icon-512.png');
+  });
+  it('sends replies where the family asked, on the shared sender (0075)', () => {
+    const own: FamilyRow = { ...rows[1], id: '44444444-4444-4444-4444-444444444444', slug: 'iyer', name: 'Iyer', domain: 'iyerfamily.in', reply_to: 'family@iyerfamily.in' };
+    const mail = { to: ['a@x.in'], subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' };
+    const p = withFamily(siteFor(own, env), () => payload({}, mail, 'welcome')) as ReturnType<typeof payload> & { reply_to?: string };
+    expect(p.from).toBe('Iyer <family@mail.vatavan.com>');
+    expect(p.reply_to).toBe('family@iyerfamily.in');
+    const q = withFamily(siteFor(rows[0], env), () => payload({}, mail, 'welcome')) as ReturnType<typeof payload> & { reply_to?: string };
+    expect(q.reply_to).toBeUndefined();
   });
   it('spreads families over the hour', () => {
     const s = slotOf(rows[0].id);

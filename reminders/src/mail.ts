@@ -56,6 +56,7 @@ export function payload(env: MailEnv, m: Mail, kind: Kind, ref: string = crypto.
     html,
     text,
     headers,
+    ...(S.REPLY_TO ? { reply_to: S.REPLY_TO } : {}),
     tags: [{ name: 'category', value: kind }],
   };
 }

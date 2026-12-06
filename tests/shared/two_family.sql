@@ -284,6 +284,10 @@ select t.refused(format($$update families set domain = 'secondfamily.in' where i
 select t.refused(format($$update families set domain = 'x.vatavan.com' where id = %L$$, :'f1'), 'a family''s own address can''t be one of Vatavan''s');
 select t.refused(format($$update families set site_files = array['index.html'] where id = %L$$, :'f1'), 'only the backdrop and link image can be replaced');
 select t.refused(format($$update families set admin_phone = 'call me' where id = %L$$, :'f1'), 'the admin phone is a phone number');
+select t.refused(format($$update families set reply_to = 'not an address' where id = %L$$, :'f1'), 'replies go to a real email address (0075)');
+update families set reply_to = 'family@secondfamily.in' where id = :'f2';
+select t.ok((select reply_to = 'family@secondfamily.in' from families_for_worker() where id = :'f2'), 'the Worker gets where replies go');
+update families set reply_to = null where id = :'f2';
 update families set domain = null, admin_name = null, admin_short = null, admin_phone = null, email_from = null, site_files = '{}' where id = :'f2';
 
 -- ---------------------------------------------------------------- photo files (R2) follow the same rules as Storage did
