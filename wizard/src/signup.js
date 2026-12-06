@@ -82,7 +82,7 @@ export function signupPage(go, onSigned, notice = '') {
   );
 }
 
-const UPDATED = '4 December 2026';
+const UPDATED = '6 December 2026';
 const CONTACT = 'privacy@vatavan.com';
 const doc = (title, ...cards) => h('section', { class: 'legal' }, h('h1', {}, title), h('p', { class: 'muted' }, `Last updated ${UPDATED}.`), ...cards);
 const card = (title, ...kids) => h('div', { class: 'card' }, h('h2', {}, title), ...kids);
@@ -101,7 +101,7 @@ export function privacyPage(go) {
     card('What we keep when you sign up, and why.',
       h('ul', {},
         item('Your name and email.', 'To set up your family’s website, make you its first admin, and write to you about it.'),
-        item('Your family’s name, traditions, city, country and roughly how many living people are in your tree, if you give them.', 'To name the site, set up its language, festivals and family words, and suggest the right plan.'),
+        item('Your family’s name, traditions, city, country and roughly how many living people are in your tree, if you give them.', 'To name the site, set up its festivals and family words, and suggest the right plan.'),
         item('The web address you choose, and the promises you ticked, with the date.', 'To build the site at that address, and as a record of what you agreed to.'),
         item('How far you got (for example “chose an address”).', 'To help people who get stuck.'),
         item('How many people opened each page each day.', 'A count only, with nothing that identifies you.'),
@@ -109,15 +109,15 @@ export function privacyPage(go) {
       h('p', {}, 'Your browser also remembers your sign-up so you don’t have to sign up again. We set no other cookies and use no advertising or tracking tools, so there is nothing to accept or decline.')),
 
     card('Your family’s website.', ul(
-      'Each family has its own private website. Its records are walled off from every other family’s, and nobody outside the family can find or join it.',
-      'Only relatives your family invites can sign in. When each relative joins, they agree for themselves to what the site keeps, and decide who sees each of their details: the whole family, close family or only them.',
+      'Each family has its own private website. Its records are walled off from every other family’s. Nobody outside the family can see it, and nobody joins without the family’s approval.',
+      'Only relatives your family invites, or approves when they ask to join, can get in. When each relative joins, they agree for themselves to what the site keeps, and decide who sees each of their details: the whole family, close family or only them.',
       'A living relative’s details are shown to others only while their agreement stands. They can take it back at any time under My privacy on the site, and their details are hidden at once.',
       'The family’s records (names, relationships, dates, places, photographs and notes on the family history) are stored only to run that family’s website: never sold, never used for advertising, never used to train AI.',
       'Our team looks at a family’s data only when the family’s admin asks us for help, or to keep the site safe and working. Every change on a family site is recorded, so the family can see who changed what.')),
 
     card('Children.', ul(
-      'Anyone under 18 joins only with a parent’s agreement, and a parent checks anything a child adds before others see it.',
-      'We never keep a child’s phone number, email or postal address.',
+      'A child’s details are shown to the family only after a parent agrees, and a parent checks anything a child adds before others see it.',
+      'We never keep a child’s phone number or postal address. A child with their own login signs in with an email address, used only for signing in and never shown to anyone.',
       'Children are never tracked, shown as online, profiled or shown advertising.')),
 
     card('Paying for your plan.', ul(
@@ -129,7 +129,7 @@ export function privacyPage(go) {
     card('How long we keep it.', ul(
       'Sign-ups that never became a family website: deleted automatically two years after your last visit, or straight away if you delete them below.',
       'A family’s website: for as long as the family keeps it, on any plan, Free included.',
-      'When a paid plan ends, the website goes back to Free; nothing is deleted. When the admin deletes the website, we email them the family’s records (the family tree file, a printable tree and every photograph) and delete the website, the family’s data and its backups. We keep no copy.',
+      'When a paid plan ends, the website goes back to Free; nothing is deleted. When the admin deletes the website, we email them the family’s records (the family tree file, a printable tree and every photograph) and delete the website and the family’s data. Our encrypted backups that still hold it are deleted within 30 days; after that we keep no copy.',
       'A family site clears some things sooner on its own, such as decided requests to join after 90 days; its own privacy page lists them.',
       'Payment records: as long as tax law requires, usually eight years.')),
 
@@ -167,7 +167,7 @@ export function termsPage(go) {
   const mailto = (a) => h('a', { href: 'mailto:' + a }, a);
   return doc('Terms of service.',
     h('p', { class: 'lead' }, 'These terms are an agreement between Vatavan, India, and the person who subscribes for their family (“you”, the family’s admin).'),
-    card('The service.', h('p', {}, 'Vatavan is software as a service. We build, host and maintain a private website for your family at an address like sharma.vatavan.com: a family tree, profiles, a family calendar with reminders, and storage for your family’s photographs, stories and notes. Only the relatives you invite can sign in. We provide the software and hosting; we don’t create or review your family’s content.')),
+    card('The service.', h('p', {}, 'Vatavan is software as a service. We build, host and maintain a private website for your family at an address like sharma.vatavan.com: a family tree, profiles, a family calendar with reminders, and storage for your family’s photographs, stories and notes. Only the relatives you invite, or approve when they ask, can get in. We provide the software and hosting; we don’t create or review your family’s content.')),
     card('Your subscription.', ul(
       h('span', {}, 'There are three plans: Free, Family (yearly) and Lifetime (paid once). Free has the essentials; Family and Lifetime add features and storage, as listed on our pricing page. Current prices are on our ', h('a', { href: '/pricing.html' }, 'pricing page'), '.'),
       'Every website starts on Free. Nothing is charged unless you choose to pay.',
@@ -184,9 +184,9 @@ export function termsPage(go) {
       'You keep your sign-in safe, turn on 2-step sign-in as an admin, and don’t share admin access.',
       'You don’t upload anything unlawful, hateful, sexual or that belongs to someone else without permission, and you don’t use the website to harass anyone.',
       'You don’t try to break into, overload, copy or reverse-engineer the service, or reach data that isn’t yours.')),
-    card('Your family’s content.', h('p', {}, 'Everything your family adds belongs to your family and to the people who added it. You allow us only to store it and show it to the people your family allows, so we can run your website. You can download your family tree at any time.')),
+    card('Your family’s content.', h('p', {}, 'Everything your family adds belongs to your family and to the people who added it. You allow us only to store it and show it to the people your family allows, so we can run your website. On Family and Lifetime you can download your family tree at any time, and on every plan the admin is emailed the family’s records if the website is deleted.')),
     card('Our part.', h('p', {}, 'We keep the website running, backed up, secure and up to date, and help by email. We aim for it to be available all the time but can’t promise it will never be down. We may suspend a website that breaks these terms or puts others at risk; we’ll tell the admin why, except where the law stops us.')),
-    card('Leaving.', h('p', {}, 'You can delete your family’s website at any time yourself, from Privacy on vatavan.com (Delete your family’s website), or by writing to us. Whenever a website closes, we first email the admin the family’s records (the family tree file, a printable tree and every photograph), then delete the website, its database and its backups. We keep no copy. Payments already made aren’t refunded.')),
+    card('Leaving.', h('p', {}, 'You can delete your family’s website at any time yourself, from Privacy on vatavan.com (Delete your family’s website), or by writing to us. Whenever a website closes, we first email the admin the family’s records (the family tree file, a printable tree and every photograph), then delete the website and its data; our encrypted backups that still hold it are deleted within 30 days, after which we keep no copy. Payments already made aren’t refunded.')),
     card('Liability.', h('p', {}, 'To the extent the law allows, our total liability is limited to the fees you paid us in the 12 months before the claim, and we aren’t liable for indirect losses or for anything one family member does with what another shares. Nothing here limits rights you have under Indian consumer law.')),
     card('Law and disputes.', h('p', {}, 'These terms are governed by the laws of India. Let’s talk first: write to ', mailto('hello@vatavan.com'), '. If we can’t settle it, the courts of India decide.')),
     card('Changes.', h('p', {}, 'If we change these terms in a way that matters, we’ll email the admin at least 30 days before.')),
@@ -224,6 +224,6 @@ function familyCard(fam, closing) {
     go.disabled = false;
   } }, 'Email me a code');
   return card('Delete your family’s website.',
-    h('p', {}, `This deletes ${fam.slug}.vatavan.com for everyone in your family. First we email you the family’s records (the family tree file, a printable tree and every photograph, as attachments); then the website, its database and everything in it are deleted, and we keep no copy. This can’t be undone. Renewal stops, and payments already made aren’t refunded.`),
+    h('p', {}, `This deletes ${fam.slug}.vatavan.com for everyone in your family. First we email you the family’s records (the family tree file, a printable tree and every photograph, as attachments); then the website and everything in it are deleted; our encrypted backups that still hold it are gone within 30 days, after which we keep no copy. This can’t be undone. Renewal stops, and payments already made aren’t refunded.`),
     h('div', { class: 'row' }, addr, code, go), say);
 }

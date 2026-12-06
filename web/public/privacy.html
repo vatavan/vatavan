@@ -38,32 +38,36 @@
     <li>Details each person chooses to add, such as a photo, where they live, what they do, or family traditions. Each detail has its own setting: the whole family, close family, or only the person themselves.</li>
     <li>A record of each person’s agreement to show their details to the family, which they can withdraw at any time. Withdrawing hides their details straight away.</li>
     <li>Notes members write on the site (seen by all members), photographs they add, and letters between two members, which only those two can read. Admins cannot read letters.</li>
-    <li>Whether you are online, unless you turn that off in My privacy.</li>
+    <li>Whether you are online, only if you turn that on in My privacy (it is off until you do).</li>
     <li>Family events and who said they are coming, seen by the people invited.</li>
   </ul>
-  <p>Phone numbers, email addresses and home addresses are never stored for anyone under 18, and parents decide what is shown for their children.</p>
+  <p>No phone number, email address or home address is ever added as a detail for anyone under 18. A child who has their own login signs in with an email address, which is used only for signing in and is never shown to anyone. Parents decide what is shown for their children.</p>
 
   <h2>Writing help</h2>
   <p>If you tap <b>Help me write</b> or the microphone (including <b>Answer by speaking</b>), your words or your recording are sent to Cloudflare’s AI service to be rewritten or turned into English text. The AI service keeps nothing: the result comes back to your own text box; the website never keeps recordings, only the words you choose to send, and nothing is sent to anyone until you press send. Nothing is sent to the AI unless you tap one of these buttons.</p>
+  <p>The round sparkle button at the bottom right answers questions about the website. What you type there is sent to the same AI service with the website’s own help pages, never with anyone’s details, and is not kept.</p>
 
   <h2>Children under 18</h2>
-  <p>Children can have their own login once a family steward or admin confirms who they are. Following India’s Digital Personal Data Protection Act, a parent gives consent for a child’s details, and nothing a child adds (details, conversations, replies, photos) is shown to the family until a parent approves it; if the parent declines, it is deleted. We don’t keep phone numbers, emails or addresses for anyone under 18, we don’t record when a child is online, and writing help (AI) isn’t offered to children. There is no advertising or tracking of anyone on this site.</p>
+  <p>Children can have their own login once a family steward or admin confirms who they are. Following India’s Digital Personal Data Protection Act, a parent gives consent for a child’s details, and nothing a child adds (details, conversations, replies, photos) is shown to the family until a parent approves it; if the parent declines, it is deleted. No phone number, email or address is added as a detail for anyone under 18 (a child’s sign-in email is never shown), we don’t record when a child is online, and writing help (AI) isn’t offered to children. There is no advertising or tracking of anyone on this site.</p>
 
   <h2>Printing the tree and family-tree files</h2>
-  <p>Members can print the tree or download it as a family-tree (GEDCOM) file. Both are made on their own phone or computer from what they can already see on the site; nothing is sent anywhere. Living relatives appear by name only unless the member chooses to add the dates, places and details they can see. Phone numbers, emails, addresses, horoscopes and photos are never included. Anyone who turned off “Include me in family books and backups” appears only as “Private”. We ask members not to publish these files or upload them to public family-tree sites without asking the living people in them.</p>
+  <p><!--shared-->On the Family and Lifetime plans, members<!--/shared--><!--own-->Members<!--/own--> can print the tree or download it as a family-tree (GEDCOM) file. Both are made on their own phone or computer from what they can already see on the site; nothing is sent anywhere. Living relatives appear by name only unless the member chooses to add the dates, places and details they can see. Phone numbers, emails, addresses, horoscopes and photos are never included. Anyone who turned off “Include me in family books and backups” appears only as “Private”. We ask members not to publish these files or upload them to public family-tree sites without asking the living people in them.</p>
 
   <h2>Phone notifications</h2>
   <p>Notifications are off until you turn them on, device by device, in “My privacy”. We then keep that device’s push address, which only the site’s own reminders service can read. A notification says who, never what: “Kavya sent you a message” or “New details on Kavya’s profile”, never the message or the details themselves. You choose which kinds you get. Close family hear about new profile details only when those details are shared with the family and the person has agreed to share. Apple, Google or Mozilla deliver it, depending on your phone or browser, and they only ever see it encrypted. The address is deleted when you turn notifications off, sign out on that device, or sign out everywhere.</p>
 
   <h2>Where it is kept, and who helps run the site</h2>
-  <p>The data is stored with Supabase in Mumbai, India, and protected by rules in the database itself, so a mistake in the website cannot reveal a private detail. Photos are kept in private storage, and location data is removed from them before upload. Every change is logged.</p>
+  <p>The data is stored with Supabase in Mumbai, India<!--shared--> (photos with Cloudflare)<!--/shared-->, and protected by rules in the database itself, so a mistake in the website cannot reveal a private detail. Photos are kept in private storage, and location data is removed from them before upload. Every change is logged.</p>
   <ul>
-    <li><b>Supabase</b> (Mumbai, India): the database, sign-in accounts and photos.</li>
-    <li><b>Cloudflare</b>: hosts the website, passes requests to the database, and runs writing help.</li>
+<!--own-->    <li><b>Supabase</b> (Mumbai, India): the database, sign-in accounts and photos.</li><!--/own-->
+<!--shared-->    <li><b>Vatavan</b> runs the website for the family, on the services below.</li>
+    <li><b>Supabase</b> (Mumbai, India): the database and sign-in accounts.</li><!--/shared-->
+<!--own-->    <li><b>Cloudflare</b>: hosts the website, passes requests to the database, and runs writing help.</li><!--/own-->
+<!--shared-->    <li><b>Cloudflare</b>: hosts the website, passes requests to the database, keeps the photos in private storage, runs writing help and keeps the nightly backup, encrypted by Vatavan.</li><!--/shared-->
     <li><b>Resend</b>: sends the site’s emails (sign-in links, welcome emails, reminders, the Sunday “This week in the family” email and family notices; you can turn the last two off in My privacy).</li>
     <li><b>Google, Microsoft, Yahoo</b>: only if you choose to sign in with them.</li>
     <li><b>Apple, Google, Mozilla</b>: deliver phone notifications, encrypted, only if you turn them on.</li>
-    <li><b>GitHub</b>: keeps the nightly backup, encrypted so that only the family admin can open it.</li>
+<!--own-->    <li><b>GitHub</b>: keeps the nightly backup, encrypted so that only the family admin can open it.</li><!--/own-->
   </ul>
   <p>The site has no advertising and no tracking or analytics, and nothing is sold or shared with anyone else.</p>
 

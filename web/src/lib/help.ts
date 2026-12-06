@@ -4,7 +4,7 @@
  * Answers use the family-story formatting (**bold**). Keep them true to what the site does.
  */
 import type { Role } from './types';
-import { ADMIN as SITE_ADMIN, APP_NAME, DOMAIN, EMAIL_FROM, FAMILY } from './site';
+import { ADMIN as SITE_ADMIN, APP_NAME, DOMAIN, EMAIL_FROM, FAMILY, PAID } from './site';
 
 export type HelpSection =
   | 'start' | 'family' | 'profile' | 'corrections' | 'privacy' | 'tree' | 'related' | 'calendar'
@@ -34,7 +34,7 @@ export const HELP: HelpItem[] = [
   { id: 'support-who', section: 'support', q: 'Who sees what I ask or report?', a: 'Nobody sees what you ask the helper: it isn’t saved. When you report an issue, your family’s admins see it, with the page you were on and what you asked the helper. If you say something on the website isn’t working, the Vatavan team who run the website see it too. Other relatives never do.' },
   { id: 'support-child', section: 'support', q: 'I’m under 18. Can I use the helper?', a: 'Yes. It shows you the answer from the website’s help (without AI), and you can report an issue to your family’s admins like anyone else.' },
   // getting started
-  { id: 'what', section: 'start', q: 'What is this website?', a: `A private home online for the ${FAMILY} family: the family tree, a calendar with family days and the festivals you keep, photos and conversations. Only invited family can sign in, and nothing on it is public.` },
+  { id: 'what', section: 'start', q: 'What is this website?', a: `A private home online for the ${FAMILY} family: the family tree, a calendar with family days and the festivals you keep, photos and conversations. Only family who are invited, or approved after asking, can get in, and nothing on it is public.` },
   { id: 'first', section: 'start', q: 'I’ve just joined. What should I do first?', a: 'Open your profile (tap your picture at the top right and choose **My profile**, or your card on the Home page) and choose **Set up your profile**. Agree to the short privacy note, then add a photo, your city and anything else you’d like to share. Each detail has its own privacy setting.' },
   { id: 'find', section: 'start', q: 'How do I find someone?', a: 'Use **Find a person** at the top, or the search on the Family tree page. You can search by name or city. Tap a name to open their profile.' },
   { id: 'bell', section: 'start', q: 'What does the bell show?', a: 'What’s new since you last looked: who joined, new details you can see, photos you’re tagged in, new conversations and replies in conversations you’re part of.' },
@@ -168,10 +168,16 @@ export const HELP: HelpItem[] = [
   { id: 'ad-story', section: 'admin', q: 'How do I edit the family story, photo or roots?', a: 'On the Home page, use the edit buttons on **Our story**, the family photo and **Our roots**.', roles: ADMIN },
 ];
 
+/** Answers about features that come with the Family plan on Vatavan's shared platform (lib/plans.ts PAID_FEATURES). */
+export const PAID_HELP = new Set(['chat-start', 'colour', 'tree-print', 'talk-writehelp', 'talk-speak', 'memories-answer', 'memories-elder', 'events-plan']);
+export const PLAN_NOTE = ' This comes with the Family plan: on the Free plan, ask your family’s admin.';
+/** A family on the Free plan is told which answers need the Family plan, so help never promises what the site won't do. */
+export const withPlanNote = (h: HelpItem, paid = PAID): HelpItem => (!paid && PAID_HELP.has(h.id) ? { ...h, a: h.a + PLAN_NOTE } : h);
+
 /** Topics visible to this role (members don't see steward/admin help). */
-export function helpFor(role: Role | null | undefined, section?: HelpSection): HelpItem[] {
+export function helpFor(role: Role | null | undefined, section?: HelpSection, paid = PAID): HelpItem[] {
   const r = role || 'member';
-  return HELP.filter((h) => (!h.roles || h.roles.includes(r)) && (!section || h.section === section));
+  return HELP.filter((h) => (!h.roles || h.roles.includes(r)) && (!section || h.section === section)).map((h) => withPlanNote(h, paid));
 }
 
 /** Simple search across questions and answers. */
