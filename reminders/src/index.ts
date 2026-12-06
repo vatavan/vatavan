@@ -73,6 +73,8 @@ export interface Env extends LimitEnv, SharedEnv, HookEnv {
   /** free setup: the admin's Gmail and an app password (smtp.ts), used when there's no Resend key */
   GMAIL_USER?: string; GMAIL_APP_PASSWORD?: string;
   REMINDER_EMAIL?: string;
+  /** where website faults reported through Support go (support@ on Vatavan's sites); falls back to REMINDER_EMAIL */
+  SUPPORT_EMAIL?: string;
   EMAIL_FROM?: string;
   MS_CLIENT_ID?: string;
   MS_CLIENT_SECRET?: string;
@@ -178,13 +180,14 @@ export async function sendSupport(env: Env): Promise<string[]> {
   const due = await rpc<SupportRow[]>(env, 'support_due');
   if (!due.length) return [];
   const log: string[] = [];
-  const ops = (env.REMINDER_EMAIL || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const ops = (env.SUPPORT_EMAIL || env.REMINDER_EMAIL || '').split(',').map((x) => x.trim()).filter(Boolean);
   for (const who of ['admins', 'vatavan', 'asker'] as const) {
     const rows = due.filter((r) => r.who === who);
     if (!rows.length) continue;
     const ms = who === 'admins' ? rows.filter((r) => r.email).map((r) => ({ ...adminEmail(r), to: [r.email!] }))
       : who === 'asker' ? rows.filter((r) => r.email).map((r) => ({ ...askerEmail(r), to: [r.email!] }))
       : ops.length ? rows.map((r) => ({ ...vatavanEmail(r), to: ops })) : [];
+    if (who === 'vatavan' && !ops.length) { log.push('support: no SUPPORT_EMAIL or REMINDER_EMAIL, website problems wait'); continue; }
     if (ms.length) {
       const r = await sendBatch(env, ms, 'support');
       if (!r.ok) { console.error('support emails failed', r.status, r.body); log.push(`support (${who}) failed: ${r.status}`); continue; }

@@ -2,6 +2,25 @@
 
 Day to day it runs itself. This page is for the admin.
 
+
+## Vatavan's addresses (one per job, Dec 2026)
+
+Every Vatavan account and every automated email uses a vatavan.com role address. All of them forward to the owner's Gmail through Cloudflare Email Routing (vatavan.com → Email Routing → Routing rules), so adding a person later means changing one destination, not every account. No account should be registered with a personal address.
+
+| Address | Its job | Used by |
+|---|---|---|
+| admin@vatavan.com | Owns the infrastructure | Cloudflare (account + Registrar), Supabase, GitHub org owner, #admin sign-in codes (function secret `ADMIN_EMAIL`) |
+| billing@vatavan.com | Money in and out | Razorpay account, invoices from Cloudflare, Supabase, Resend and any paid plan |
+| hello@vatavan.com | Public contact | Website contact page, Resend account |
+| support@vatavan.com | Website problems families report | Support helper "site" tickets (`SUPPORT_EMAIL` on the shared and hosted Workers) |
+| alerts@vatavan.com | Machines asking for help | Health checks, stuck queues, probe alarm (`REMINDER_EMAIL` on the shared Worker and the `REMINDER_EMAIL` GitHub secret for hosted builds), failed workflow runs |
+| dev@vatavan.com | Code and sign-in apps | GitHub notifications and Dependabot, Google Cloud / Microsoft / Yahoo sign-in app registrations, Search Console, Bing Webmaster |
+| privacy@vatavan.com | Privacy requests | Privacy notice, deletion requests |
+| security@vatavan.com | Vulnerability reports | security.txt, SECURITY.md |
+| legal@vatavan.com | Company, lawyer, accountant | Company registration, contracts, tax |
+
+Sending addresses (`family@mail.vatavan.com`) only send; replies are not expected.
+
 ## Health alerts
 The Worker checks the website, database, sign-in, photos and email every 10 minutes and emails `REMINDER_EMAIL`
 when something needs attention, with the fix for each problem. Full status: `https://api.<your domain>/ops/health?key=<PREVIEW_KEY>`.
