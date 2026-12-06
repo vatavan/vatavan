@@ -9,7 +9,9 @@ import file from '../../../site.config.json';
  * page as <script id="family-config" type="application/json">. Only names and addresses: never people.
  */
 type Injected = Partial<{ familyName: string; appName: string; siteUrl: string; apiUrl: string; otherSiteUrls: string[]; formerSiteUrls: string[];
-  emailFrom: string; privacyEmail: string; community: string; plan: string; status: string }>;
+  emailFrom: string; privacyEmail: string; community: string; plan: string; status: string;
+  /** only when Vatavan set the family's own admin (0073); otherwise shared sites say "the Family Admin" */
+  admin: { name: string; shortName: string; phone: string; whatsapp: string } }>;
 function injected(): Injected {
   try {
     const doc = (globalThis as { document?: { getElementById(id: string): { textContent: string | null } | null } }).document;
@@ -24,7 +26,7 @@ export const SHARED: boolean = !!inj.siteUrl;
 export const PAID: boolean = !SHARED || inj.plan === 'family' || inj.plan === 'lifetime';
 /** this family's plan on the shared platform; null on a family's own copy (every feature, no plan) */
 export const PLAN: 'free' | 'family' | 'lifetime' | null = !SHARED ? null : inj.plan === 'family' || inj.plan === 'lifetime' ? inj.plan : 'free';
-const cfg = { ...file, ...inj, admin: SHARED ? { name: 'the Family Admin', shortName: 'Family Admin', phone: '', whatsapp: '' } : file.admin };
+const cfg = { ...file, ...inj, admin: SHARED ? inj.admin ?? { name: 'the Family Admin', shortName: 'Family Admin', phone: '', whatsapp: '' } : file.admin };
 
 const strip = (u: string) => u.replace(/\/+$/, '');
 

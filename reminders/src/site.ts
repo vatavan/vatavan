@@ -37,6 +37,10 @@ const c = (): FamilySite => store.getStore() ?? FILE;
 
 export const S = {
   get ID(): string | undefined { return c().id; },
+  /** the family's address name on the shared platform (absent for a one-family site) */
+  get SLUG(): string | undefined { return c().slug; },
+  /** a shared family with its own domain also answers at <slug>.<base>: that address (else undefined) */
+  get PLATFORM_URL(): string | undefined { const x = c(); return x.id && x.otherSiteUrls.length ? x.otherSiteUrls[0] : undefined; },
   get FAMILY(): string { return c().familyName; },
   get SITE_URL(): string { return c().siteUrl; },
   get DOMAIN(): string { return new URL(c().siteUrl).host; },

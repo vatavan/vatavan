@@ -6,7 +6,7 @@
  */
 import { confirmSignup, confirmSubject, magicLink, magicSubject } from './auth-templates';
 import { sendEmail, type MailEnv } from './mail';
-import { families, familyForHost, siteFor, type SharedEnv } from './shared';
+import { families, familyForHost, mainSite, siteFor, type SharedEnv } from './shared';
 import { withFamily } from './site';
 
 export interface HookEnv extends SharedEnv, MailEnv { SEND_EMAIL_HOOK_SECRET?: string }
@@ -43,7 +43,8 @@ export async function sendEmailHook(req: Request, env: HookEnv): Promise<Respons
   const { row } = familyForHost(await families(env), host, base);
   if (!row || row.status === 'closing') return json({ error: { http_code: 400, message: 'Unknown family website' } }, 400);
   return withFamily(siteFor(row, env), async () => {
-    const site = `https://${row.slug}.${base}`;
+    // the family's main address (its own domain when it has one), unless the person asked from its other address
+    const site = host === `${row.slug}.${base}` ? `https://${host}` : mainSite(row, base);
     const link = `${site}/#/auth?token_hash=${encodeURIComponent(d.token_hash!)}&type=email`;
     const first = d.email_action_type === 'signup' || d.email_action_type === 'invite';
     const m = first ? { subject: confirmSubject(), html: confirmSignup(link) } : { subject: magicSubject(), html: magicLink(link) };

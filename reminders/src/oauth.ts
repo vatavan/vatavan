@@ -182,8 +182,16 @@ async function viaBroker(req: Request, env: OAuthEnv, prov: string, step: string
   if (step === 'start') {
     const ret = u.searchParams.get('return') || '';
     const site = sites().find((s) => ret === s || ret.startsWith(s + '/')) || sites()[0];
-    // our own address is <slug>-api.<domain>; the shared sign-in sends the person back here
-    const slug = new URL(api()).hostname.split('.')[0].replace(/-api$/, '');
+    // a family on its own domain: the shared sign-in can only come back to <slug>.<base>, so start there (the state
+    // cookie must live where the callback lands); the person still ends up signed in on the address they came from
+    const home = shared ? S.PLATFORM_URL : undefined;
+    if (home && u.host !== new URL(home).host) {
+      const to = new URL(`${home}/api/oauth/${prov}/start`);
+      to.searchParams.set('return', site);
+      return new Response(null, { status: 302, headers: { Location: to.toString(), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+    }
+    // our own address is <slug>-api.<domain> (or <slug>.<domain> on the shared Worker); the shared sign-in sends the person back here
+    const slug = S.SLUG || new URL(api()).hostname.split('.')[0].replace(/-api$/, '');
     const state = rand();
     const sealed = await seal(env, { state, site, exp: Date.now() + 10 * 60_000 });
     const to = new URL(`${env.AUTH_BROKER}/oauth/${prov === 'azure' ? 'microsoft' : prov}/start`);
@@ -199,7 +207,8 @@ async function viaBroker(req: Request, env: OAuthEnv, prov: string, step: string
   if (!st || st.exp < Date.now()) return fail('provider_expired');
   const v = await checkNote(u.searchParams.get('a') || '', { publicKeyX: env.BROKER_PUBLIC_KEY || '', issuer: env.AUTH_BROKER || '', sites: sites(), state: st.state });
   if ('error' in v) { console.error('broker note refused', v.error); return fail('provider_failed'); }
-  return signInFor(env, v.email, v.site, fail, clear);
+  // back to the address the person started from (checked above against this family's own addresses), e.g. its own domain
+  return signInFor(env, v.email, st.site && sites().includes(st.site) ? st.site : v.site, fail, clear);
 }
 
 export async function oauth(req: Request, env: OAuthEnv): Promise<Response> {
