@@ -466,6 +466,10 @@ delete from welcome_emails where user_id = '00000000-0000-0000-0000-00000000000a
 update members set status = 'active' where user_id = '00000000-0000-0000-0000-00000000000a';
 select t.eq((select count(*) from welcome_emails where user_id = '00000000-0000-0000-0000-00000000000a'), 0, 'other changes to a member do not queue another welcome');
 set role service_role;
+select t.eq((select count(*) from welcome_due() where user_id = '00000000-0000-0000-0000-000000000066'), 0, 'no welcome before they have signed in (0074)');
+reset role;
+update auth.users set last_sign_in_at = now() where id = '00000000-0000-0000-0000-000000000066';   -- Wendy signs in
+set role service_role;
 select t.ok((select email = 'w@x.in' and given_name = 'Wendy' and invited_by_name is not null and admins is not null and people > 0 from welcome_due() where user_id = '00000000-0000-0000-0000-000000000066'), 'the server key sees who is due a welcome');
 select welcome_sent('00000000-0000-0000-0000-000000000066');
 select t.eq((select count(*) from welcome_due() where user_id = '00000000-0000-0000-0000-000000000066'), 0, 'a sent welcome is not sent again');
