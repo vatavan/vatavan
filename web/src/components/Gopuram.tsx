@@ -79,6 +79,20 @@ function Tower({ tiers }: { tiers: Tier[] }) {
   );
 }
 
+/** The tower alone, with its colours (used for the app icon). viewBox "-10 0 420 516". */
+export function GopuramArt({ tiers = 5 }: { tiers?: number }) {
+  return (
+    <g>
+      <defs>
+        <linearGradient id="gpStone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#E9CFA0" /><stop offset=".45" stopColor="#D2AE78" /><stop offset=".8" stopColor="#A9824F" /><stop offset="1" stopColor="#8A6638" /></linearGradient>
+        <linearGradient id="gpCorn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#F3DDB2" /><stop offset=".5" stopColor="#DDBB84" /><stop offset="1" stopColor="#97713F" /></linearGradient>
+        <linearGradient id="gpGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFF0A8" /><stop offset=".45" stopColor="#E5B53C" /><stop offset="1" stopColor="#9A6E12" /></linearGradient>
+      </defs>
+      <Tower tiers={tiersOf(tiers)} />
+    </g>
+  );
+}
+
 export function Gopuram({ counts, mine, compact = false, describe }: {
   /** people per generation, founders first */ counts: number[];
   /** the viewer's generation (1-based), if known */ mine?: number;

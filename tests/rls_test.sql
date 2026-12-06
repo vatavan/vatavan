@@ -230,8 +230,10 @@ select t.as_user('00000000-0000-0000-0000-00000000000d');   -- Dev, member
 select t.eq((select count(*) from family_info), 1, 'members can read the family page');
 select t.refused($$update family_info set about = 'x'$$, 'members cannot edit the family story');
 select t.refused($$insert into family_info(id) values (true)$$, 'nobody adds a second family page');
+select t.refused($$update family_info set app_icon = 'lotus'$$, 'members cannot change the app icon (0076)');
 select t.as_user('00000000-0000-0000-0000-00000000000b');   -- Bala, admin
-update family_info set about = 'Our story', gothram = 'G1';
+update family_info set about = 'Our story', gothram = 'G1', app_icon = 'lotus';
+select t.refused($$update family_info set app_icon = '../evil'$$, 'the app icon is one of the drawn styles (0076)');
 select t.eq((select count(*) from family_info where about = 'Our story' and updated_by = '00000000-0000-0000-0000-00000000000b'), 1, 'an admin edits the family story');
 select t.as_user('00000000-0000-0000-0000-000000000099');
 select t.eq((select count(*) from family_info), 0, 'an uninvited login cannot read the family page');

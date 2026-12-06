@@ -9,6 +9,7 @@ import { MENUS } from '../lib/community/menus';
 import { COLOURS, STYLES, THEME_LABEL, type Theme } from '../lib/types';
 import { familyTheme } from '../lib/theme';
 import { HelpTip } from '../components/Help';
+import { APP_ICON_LINE, APP_ICON_NAME, appIconFor, iconsFor, traditionIcon, type AppIcon } from '../lib/appicon';
 
 const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
 
@@ -160,13 +161,15 @@ function Look() {
   const packFest = (c: CommunityId) => PACKS[c].festivals as FestivalGroup[];
   const [fest, setFest] = useState<FestivalGroup[]>((info?.festivals?.length ? info.festivals : packFest(community)) as FestivalGroup[]);
   const [festTouched, setFestTouched] = useState(!!info?.festivals?.length);
+  // the app icon follows the traditions until the admin picks one (0076)
+  const [icon, setIcon] = useState<AppIcon>(appIconFor(community, info?.app_icon));
   const [busy, setBusy] = useState(false);
   const pack = PACKS[community];
   const hasMenus = pack.lang !== 'en' && pack.lang in MENUS;
   const save = async () => {
     setBusy(true);
     try {
-      await api.saveFamilyInfo({ community, theme, menu_lang: hasMenus && menus ? pack.lang : null, festivals: festTouched && fest.length ? fest : null });
+      await api.saveFamilyInfo({ community, theme, menu_lang: hasMenus && menus ? pack.lang : null, festivals: festTouched && fest.length ? fest : null, app_icon: icon === traditionIcon(community) ? null : icon });
       await reload();
       toast('Saved. Everyone who hasn’t chosen their own sees this.');
     } catch (e) { toast(friendly(e)); } finally { setBusy(false); }
@@ -176,7 +179,7 @@ function Look() {
       <h3>Traditions, language and look.</h3>
       <p className="note">The family’s defaults. Married-in relatives and anyone else can still pick their own under Theme in the menu.</p>
       <label className="field"><span>Traditions</span>
-        <select className="input" value={community} onChange={(e) => { const c = e.target.value as CommunityId; setCommunity(c); if (!festTouched) setFest(packFest(c)); }}>
+        <select className="input" value={community} onChange={(e) => { const c = e.target.value as CommunityId; setCommunity(c); if (!festTouched) setFest(packFest(c)); if (icon === traditionIcon(community)) setIcon(traditionIcon(c)); }}>
           {PACK_LIST.map((p) => <option key={p.id} value={p.id}>{p.id === 'english' || p.native === p.name ? p.name : `${p.name} · ${p.native}`}{p.draft ? ' (first draft)' : ''}</option>)}
         </select>
         <small>Family words ({pack.labels.gothram.toLowerCase() !== 'gothram' ? pack.labels.gothram : 'gothram'}, aunts and uncles…), the calendar and festivals follow this.</small>
@@ -194,6 +197,17 @@ function Look() {
         {STYLES.map((t) => <button key={t} role="radio" aria-checked={theme === t} className={`stylecard st-${t}${theme === t ? ' on' : ''}`} onClick={() => setTheme(t)}>
           <i aria-hidden="true" /><span>{THEME_LABEL[t]}</span></button>)}
       </div>
+      <p className="themelabel">App icon</p>
+      <p className="note small">What everyone’s phone shows when they add the family website to the home screen. The first ones suit your traditions; pick any.</p>
+      <div className="appicons" role="radiogroup" aria-label="App icon">
+        {iconsFor(community).map((s) => (
+          <button key={s} role="radio" aria-checked={icon === s} className={`appicon${icon === s ? ' on' : ''}`} onClick={() => setIcon(s)} title={APP_ICON_LINE[s]}>
+            <img src={`/icons/${s}/icon-192.png`} alt="" width="56" height="56" loading="lazy" />
+            <span>{APP_ICON_NAME[s]}{s === traditionIcon(community) ? <small>Your traditions’</small> : null}</span>
+          </button>
+        ))}
+      </div>
+      <p className="note small">{APP_ICON_LINE[icon]}. Phones that already have the app show the new icon once it’s added to the home screen again.</p>
       <div className="ctas left"><button className="pill" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save for the family'}</button></div>
     </section>
   );

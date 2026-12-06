@@ -5,11 +5,14 @@
  */
 import { serverHeaders } from './keys';
 import type { FamilySite } from './site';
+import { ICON_FILES, appIconFor } from '../../web/src/lib/appicon';
 
 export interface FamilyRow {
   id: string; slug: string; name: string | null; status: string; plan: string; community: string | null; old_slugs: string[] | null;
   /** 0073, set only by Vatavan: the family's own address (served alongside <slug>.<base>), sender, admin and public files */
   domain?: string | null; email_from?: string | null; admin_name?: string | null; admin_short?: string | null; admin_phone?: string | null; reply_to?: string | null;
+  /** the family's app icon style (0076), else its traditions' */
+  app_icon?: string | null;
   site_files?: string[] | null;
 }
 /** the public files a family may have its own copy of (0073 families_site_files_ok) */
@@ -58,6 +61,12 @@ export function familyForHost(rows: FamilyRow[], host: string, base: string): { 
   if (row) return { row };
   const moved = rows.find((r) => (r.old_slugs || []).includes(slug));
   return moved ? { moved } : {};
+}
+
+/** The family's app icon file for one of the standard icon addresses, or undefined for any other path. */
+export function iconPath(pathname: string, row: FamilyRow, env: SharedEnv): string | undefined {
+  const file = ICON_FILES[pathname];
+  return file ? `/icons/${appIconFor(row.community || env.SHARED_COMMUNITY, row.app_icon)}/${file}` : undefined;
 }
 
 /** The family's main address: its own domain when it has one, else <slug>.<base>. */

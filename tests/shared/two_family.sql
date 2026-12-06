@@ -287,6 +287,7 @@ select t.refused(format($$update families set admin_phone = 'call me' where id =
 select t.refused(format($$update families set reply_to = 'not an address' where id = %L$$, :'f1'), 'replies go to a real email address (0075)');
 update families set reply_to = 'family@secondfamily.in' where id = :'f2';
 select t.ok((select reply_to = 'family@secondfamily.in' from families_for_worker() where id = :'f2'), 'the Worker gets where replies go');
+select t.ok((select count(*) = 0 from families_for_worker() where app_icon is not null and app_icon not in ('banyan','gopuram','kolam','rangoli','alpana','jali','vine','diya','lotus')), 'the Worker gets each family''s app icon (0076)');
 update families set reply_to = null where id = :'f2';
 update families set domain = null, admin_name = null, admin_short = null, admin_phone = null, email_from = null, site_files = '{}' where id = :'f2';
 

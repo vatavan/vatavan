@@ -25,6 +25,7 @@
 import { exportRun } from './export';
 import { probeSignal, noteProbe } from './probe';
 import { importPhotos } from './import';
+import { iconPath } from './shared';
 import { families, FAMILY_FILES, familyForHost, fillPage, isShared, siteFor, slotOf, type FamilyRow, type SharedEnv } from './shared';
 import { withFamily } from './site';
 import { sendEmailHook, type HookEnv } from './hook';
@@ -529,9 +530,6 @@ const SECURITY_HEADERS: Record<string, string> = {
   // the API is on the site's own address (/api), so 'self' covers it
   'Content-Security-Policy': "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; media-src 'self' blob:; img-src 'self' data: blob: https://*.googleusercontent.com https://i.ytimg.com; connect-src 'self' https://accounts.google.com/gsi/; font-src 'self'; frame-src https://accounts.google.com/gsi/ https://www.youtube-nocookie.com; frame-ancestors 'none'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests",
 };
-const SOUTH = ['kannada', 'malayalam', 'tamil', 'tamil_iyer', 'telugu'];   // keep in step with web/vite.config.ts and lib/motif.ts
-const BANYAN_ICONS: Record<string, string> = Object.fromEntries(['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'].map((f) => [`/${f}`, `/icons/banyan/${f}`])
-  .concat([['/icons/favicon-32.png', '/icons/banyan/favicon-32.png'], ['/icons/favicon-64.png', '/icons/banyan/favicon-64.png'], ['/icons/icon-192.png', '/icons/banyan/icon-192.png']]));
 const FILLED = /\.(html|webmanifest|txt)$/;
 const page = (status: number, title: string, text: string) => new Response(
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:system-ui,sans-serif;max-width:520px;margin:15vh auto;padding:0 20px;color:#15130e;background:#fbf6ec"><h1 style="font-weight:400">${title}</h1><p>${text}</p><p><a href="https://vatavan.com" style="color:#b2401c">vatavan.com</a></p></body></html>`,
@@ -568,9 +566,9 @@ async function sharedFetch(req: Request, env0: Env, ctx?: ExecutionContext): Pro
       if (f) return new Response(f.body, { headers: { ...SECURITY_HEADERS, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
     }
     if (!env.ASSETS) return page(503, 'Back in a moment.', 'The website is being updated.');
-    // the app icon: South Indian traditions keep the gopuram, every other family gets the banyan (as web/vite.config.ts does per build)
-    const banyan = !SOUTH.includes(row.community || env.SHARED_COMMUNITY || '') ? BANYAN_ICONS[u.pathname] : undefined;
-    let res = await env.ASSETS.fetch(banyan ? new Request(new URL(banyan, u).toString(), req) : req);
+    // the app icon: the family's own style (Set up your family → App icon, 0076), else its traditions' (lib/appicon.ts)
+    const icon = iconPath(u.pathname, row, env);
+    let res = await env.ASSETS.fetch(icon ? new Request(new URL(icon, u).toString(), req) : req);
     const type = res.headers.get('content-type') || '';
     const path = u.pathname === '/' || !/\.[a-z0-9]+$/i.test(u.pathname) ? '/index.html' : u.pathname;
     const out = new Headers(res.headers);
