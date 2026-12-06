@@ -5,7 +5,7 @@
 
 export const FUNCTION_URL = 'https://vxnzwoymzieyroduonnn.supabase.co/functions/v1/vatavan';
 export const HELPER_URL = 'https://api.vatavan.com';
-const OLD_HELPER = 'https://vatavan-api.always4vicky.workers.dev';   // the same Worker's workers.dev address, kept as a fallback
+const OLD_HELPER = 'https://vatavan-api.vatavan.workers.dev';   // the same Worker's workers.dev address, kept as a fallback
 export const API = (import.meta.env?.VITE_VATAVAN_API || HELPER_URL).replace(/\/$/, '');
 const ADDRESSES = [...new Set([API, OLD_HELPER])];
 
