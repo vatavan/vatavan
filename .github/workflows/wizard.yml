@@ -4,7 +4,7 @@ name: setup wizard
 on:
   push:
     branches: [main]
-    paths: ['wizard/**', 'scripts/lib/**', 'templates/**', 'supabase/setup.sql', 'reminders/wrangler.toml', '.github/workflows/wizard.yml']
+    paths: ['wizard/**', 'docs/review/**', 'web/src/lib/community/packs.ts', 'scripts/lib/**', 'templates/**', 'supabase/setup.sql', 'reminders/wrangler.toml', '.github/workflows/wizard.yml']
   workflow_dispatch:
 permissions:
   contents: read
