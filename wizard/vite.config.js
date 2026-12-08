@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PLANS, ORDER, FREE_FEATURES, PAID_FEATURES } from './src/plans.js';
 import { FAQ_ITEMS } from './src/faq.js';
+import { mkdirSync } from 'node:fs';
+import { guides, render, sitemap } from './src/seo/guides.mjs';
 
 // The template, the sample family and the one-paste database setup are served from the wizard itself,
 // so the page never needs to fetch anything from another site (its CSP forbids it).
@@ -33,13 +35,13 @@ export default defineConfig({
       const price = (id) => `${PLANS[id].name} ${PLANS[id].price}${PLANS[id].per ? ' ' + PLANS[id].per : ''}`;
       // Plain HTML of each page inside #app, for search engines, link previews and anyone without JavaScript.
       // The app replaces it as soon as it starts (main.js); it only shows if the app hasn't started after a second.
-      const nav = '<p><a href="/">Home</a> · <a href="/pricing.html">Pricing</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/refunds.html">Refunds</a></p>';
+      const nav = '<p><a href="/">Home</a> · <a href="/guides">Guides</a> · <a href="/pricing">Pricing</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a></p>';
       const plansHtml = ORDER.map((id) => `<h3>${esc(price(id))}</h3><p>${esc(PLANS[id].blurb)}</p>`).join('')
         + `<h3>Free includes</h3><ul>${FREE_FEATURES.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`
         + `<h3>Family and Lifetime add</h3><ul>${PAID_FEATURES.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`;
       const faqHtml = `<h2>Questions</h2>${FAQ_ITEMS.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`;
       const STATIC = {
-        '/': `<h1>One banyan for every generation.</h1><p>Vatavan builds and hosts a private website for your family: your family tree across generations, each person’s records, a family calendar of birthdays, anniversaries and the festivals you keep, reminders by email, and a private place for photographs and stories. Only the relatives you invite, or approve when they ask, can get in.</p><p>For every Indian family: 28 traditions with their own family words and festivals, from Hindi and Tamil to Khasi and Goan Catholic. Ready in a minute, nothing to install.</p><p><a href="/#signup">Set up your family, free</a></p><h2>See inside</h2><p>A made-up family’s website: the family tree, how two people are related, the calendar and each relative’s page.</p><p><img src="/brand/inside/tree.webp" alt="The family tree of a made-up family" width="800" height="500"></p><h2>Pricing</h2>${plansHtml}${faqHtml}`,
+        '/': `<h1>One banyan for every generation.</h1><p>Vatavan builds and hosts a private website for your family: your family tree across generations, each person’s records, a family calendar of birthdays, anniversaries and the festivals you keep, reminders by email, and a private place for photographs and stories. Only the relatives you invite, or approve when they ask, can get in.</p><p>For every Indian family: 28 traditions with their own family words and festivals, from Hindi and Tamil to Khasi and Goan Catholic. Ready in a minute, nothing to install.</p><p><a href="/#signup">Set up your family, free</a></p><p>Guides: <a href="/family-tree-maker">family tree maker for Indian families</a> · <a href="/private-family-website">private family website</a> · <a href="/family-tree-template">free family tree template (Excel)</a> · <a href="/relationship-names/">relationship names in Indian languages</a> · <a href="/festival-calendar">festival calendar</a>.</p><h2>See inside</h2><p>A made-up family’s website: the family tree, how two people are related, the calendar and each relative’s page.</p><p><img src="/brand/inside/tree.webp" alt="The family tree of a made-up family" width="800" height="500"></p><h2>Pricing</h2>${plansHtml}${faqHtml}`,
         '/pricing.html': `<h1>Pricing.</h1><p>Every plan is for as many relatives as you have. Payments aren’t refundable once made.</p>${plansHtml}`,
         '/about.html': '<h1>About Vatavan.</h1><p>Vatavan is subscription software (software as a service) that builds and hosts a private website for one family: its family tree, records, calendar and reminders, at an address like sharma.vatavan.com. Families sign up, add their family from a spreadsheet and invite their relatives. Vatavan is run from India; each family owns what it puts on its website.</p>',
         '/contact.html': '<h1>Contact us.</h1><p>Questions, help and billing: <a href="mailto:hello@vatavan.com">hello@vatavan.com</a>. Privacy requests: <a href="mailto:privacy@vatavan.com">privacy@vatavan.com</a>. Security: <a href="mailto:security@vatavan.com">security@vatavan.com</a>. We usually reply within one working day.</p>',
@@ -70,14 +72,21 @@ export default defineConfig({
         .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(desc)}`)
         .replace(/(<meta property="og:title" content=")[^"]*/, `$1${title}`)
         .replace(/(<meta name="twitter:title" content=")[^"]*/, `$1${title}`)
-        .replace(/(<meta property="og:url" content=")[^"]*/, `$1https://vatavan.com${path}`)
-        .replace(/(<link rel="canonical" href=")[^"]*/, `$1https://vatavan.com${path}`));
+        .replace(/(<meta property="og:url" content=")[^"]*/, `$1https://vatavan.com${path.replace(/\.html$/, '')}`)
+        .replace(/(<link rel="canonical" href=")[^"]*/, `$1https://vatavan.com${path.replace(/\.html$/, '')}`));
       page('privacy.html', 'Privacy · Vatavan', 'What Vatavan keeps about you and your family, why, for how long, and what you can ask us to do.', '/privacy.html');
       page('about.html', 'About · Vatavan', 'Vatavan is subscription software that builds and hosts a private website for one family: family tree, records, calendar and reminders.', '/about.html');
       page('contact.html', 'Contact · Vatavan', 'How to reach Vatavan: help, billing, privacy and security.', '/contact.html');
       page('pricing.html', 'Pricing · Vatavan', `Vatavan plans: ${ORDER.map(price).join(', ')}. For as many relatives as you have.`, '/pricing.html');
       page('refunds.html', 'Cancellation and refunds · Vatavan', 'How to cancel a Vatavan plan. Payments are non-refundable; your web address is permanent.', '/refunds.html');
       page('terms.html', 'Terms · Vatavan', 'The terms for Vatavan, subscription software that builds and hosts a private website for your family.', '/terms.html');
+      // the guides: plain pages for people searching for what Vatavan does, and the sitemap listing everything
+      const all = guides();
+      for (const g of all) {
+        mkdirSync(`${out}/${g.file}`.replace(/\/[^/]+$/, ''), { recursive: true });
+        writeFileSync(`${out}/${g.file}`, render(g));
+      }
+      writeFileSync(`${out}/sitemap.xml`, sitemap(all));
       writeFileSync(`${out}/404.html`, html.replace(/<title>[^<]*<\/title>/, '<title>Page not found · Vatavan</title>')
         .replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n  <meta name="viewport"'));
     },

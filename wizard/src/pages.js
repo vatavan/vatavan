@@ -66,7 +66,7 @@ export function pricingPage(go) {
       'Sometimes we hand out vouchers that take 25% off Family or Lifetime.',
       'Payments already made are non-refundable (see our cancellation and refund policy).',
       'Your web address can’t be changed once chosen; a different address is a new website.')),
-    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go('signup') }, 'Start free'), h('a', { class: 'btn ghost', href: '/refunds.html' }, 'Cancellation and refunds')));
+    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go('signup') }, 'Start free'), h('a', { class: 'btn ghost', href: '/refunds' }, 'Cancellation and refunds')));
 }
 
 export function refundsPage(go) {

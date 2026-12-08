@@ -148,7 +148,7 @@ export function billingPage(go, mode = 'plan') {
       h('div', { class: 'card soft' }, h('h3', {}, 'What Family and Lifetime add.'), h('ul', {}, PAID_FEATURES.map((f) => h('li', {}, f)))),
       st.plan === 'free' ? h('p', { class: 'small muted' }, 'Have a voucher? You’ll enter it at checkout.') : null,
       spaceCard(st), receiptsCard(),
-      h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Payments are non-refundable once made (', h('a', { href: '/refunds.html' }, 'cancellation and refunds'), ').'),
+      h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Payments are non-refundable once made (', h('a', { href: '/refunds' }, 'cancellation and refunds'), ').'),
       who.email ? h('p', { class: 'small muted' }, `Receipts go to ${who.email}.`) : null].filter(Boolean));
   };
   load();
@@ -216,7 +216,7 @@ export function checkoutPage(go) {
         h('div', { class: 'voucher' }, vIn, vBtn), offEl,
         h('div', { class: 'co-row co-total' }, h('span', {}, id === 'family' ? 'Total today' : 'Total'), totalEl),
         renewEl,
-        h('label', { class: 'tick co-agree' }, tick, h('span', {}, id === 'family' ? 'I understand this renews every year and payments are non-refundable once made (' : 'I understand payments are non-refundable once made (', h('a', { href: '/refunds.html', target: '_blank' }, 'cancellation and refunds'), ').')),
+        h('label', { class: 'tick co-agree' }, tick, h('span', {}, id === 'family' ? 'I understand this renews every year and payments are non-refundable once made (' : 'I understand payments are non-refundable once made (', h('a', { href: '/refunds', target: '_blank' }, 'cancellation and refunds'), ').')),
         payBtn, msg,
         h('p', { class: 'small muted' }, 'UPI, card or net banking, through Razorpay. Your payment details go only to Razorpay. No GST or other tax is added.')),
       h('button', { class: 'link', onclick: () => go('billing') }, '← Back to Your plan'));

@@ -1,6 +1,7 @@
 // Setup wizard. Runs entirely in the browser: the page's CSP refuses connections to any other site,
 // the family sheet is read in memory and never stored, and only the settings and ticks are kept
 // (in this browser's localStorage) so a refresh doesn't lose them.
+import { GUIDE_LINKS } from './seo/links.js';
 import { profileMenu } from './profile.js';
 import { billingPage, checkoutPage } from './billing.js';
 import { rowsToRecords } from '../../scripts/lib/sheet.mjs';
@@ -138,8 +139,8 @@ function render() {
     home ? null : h('header', { class: 'bar' },
       h('a', { href: '/', class: 'brandlink', 'aria-label': 'Vatavan home' }, logo(false, 'bar-logo')),
       h('nav', { class: 'barnav', 'aria-label': 'Site' },
-        h('a', { href: '/pricing.html' }, 'Pricing'),
-        h('a', { href: '/about.html' }, 'About'),
+        h('a', { href: '/pricing' }, 'Pricing'),
+        h('a', { href: '/about' }, 'About'),
         ['', 'privacy', 'terms', 'notfound', 'about', 'contact', 'pricing', 'refunds'].includes(page) ? h('button', { class: 'btn small', onclick: () => go(signedUp() ? nextPage() : 'signup') }, signedUp() ? 'Continue' : 'Set up your family') : null,
         signedUp() ? profileMenu(go) : null)),
     wizard ? h('div', { class: 'wizhead' },
@@ -155,10 +156,11 @@ function render() {
         h('p', { class: 'cfoot-blurb' }, 'Vatavan builds and hosts a private website for every Indian family. Your family’s details are seen only by your family.'),
         h('div', { class: 'cfoot-cols' },
           h('div', {}, h('p', {}, 'Vatavan'), h('ul', {},
-            h('li', {}, h('a', { href: '/about.html' }, 'About')), h('li', {}, h('a', { href: '/pricing.html' }, 'Pricing')), h('li', {}, h('a', { href: '/contact.html' }, 'Contact')))),
+            h('li', {}, h('a', { href: '/about' }, 'About')), h('li', {}, h('a', { href: '/pricing' }, 'Pricing')), h('li', {}, h('a', { href: '/contact' }, 'Contact')))),
+          h('div', {}, h('p', {}, 'Guides'), h('ul', {}, ...GUIDE_LINKS.map((l) => h('li', {}, h('a', { href: l.href }, l.label))))),
           h('div', {}, h('p', {}, 'Policies'), h('ul', {},
-            h('li', {}, h('a', { href: '/privacy.html' }, 'Privacy')), h('li', {}, h('a', { href: '/terms.html' }, 'Terms')),
-            h('li', {}, h('a', { href: '/refunds.html' }, 'Cancellation and refunds')), h('li', {}, h('a', { href: 'mailto:security@vatavan.com' }, 'Report a security problem')))),
+            h('li', {}, h('a', { href: '/privacy' }, 'Privacy')), h('li', {}, h('a', { href: '/terms' }, 'Terms')),
+            h('li', {}, h('a', { href: '/refunds' }, 'Cancellation and refunds')), h('li', {}, h('a', { href: 'mailto:security@vatavan.com' }, 'Report a security problem')))),
           h('div', {}, h('p', {}, 'India'), h('ul', {},
             h('li', {}, h('a', { href: 'mailto:hello@vatavan.com' }, 'hello@vatavan.com')),
             wizard ? h('li', {}, h('button', { class: 'link light', onclick: () => { if (confirm('Forget your settings and ticks on this computer?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Clear my settings on this computer')) : null)))),
@@ -166,7 +168,7 @@ function render() {
       h('div', { class: 'cfoot-bottom' }, h('span', {}, `© ${new Date().getFullYear()} Vatavan`), h('span', {}, 'Made under a banyan in India.'))),
   ].filter(Boolean));
   toast = ''; signinNotice = '';
-  document.title = page === '' ? 'Vatavan · A home online for your whole family' : `${PAGES.find((p) => p.id === page)?.title || OTHER[page]} · Vatavan`;
+  document.title = page === '' ? 'Vatavan · Private family tree website for Indian families' : `${PAGES.find((p) => p.id === page)?.title || OTHER[page]} · Vatavan`;
 }
 
 function notFoundPage() {
