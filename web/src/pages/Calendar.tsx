@@ -13,6 +13,8 @@ import { TAMIL_MONTHS } from '../lib/panchang';
 import { firstName, fullName, todayIST, toInputDate, fromInputDate } from '../lib/format';
 import { Avatar, Sheet, go } from '../components/common';
 import { HelpTip } from '../components/Help';
+import { PlanGate } from '../components/PlanGate';
+import { PAID } from '../lib/site';
 import { revealIn } from '../lib/scroll';
 
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -28,7 +30,8 @@ export function Calendar({ at }: { at?: string }) {
   const { snap, family, fieldsOf, activeConsent, canManage, myId } = useStore();
   const pack = usePack();
   const groups = useFestivals();
-  const style = pack.date;
+  // the date in your own calendar and each day's nakshatra and tithi: the Family plan (0081); festivals stay on Free
+  const style = PAID ? pack.date : 'none';
   // Tamil month starts are shown only with the Tamil calendar; festivals only for the groups this person keeps
   const visible = (e: CalEvent) => (e.kind === 'month' ? style === 'tamil' : shownFor(e, groups));
   const today = todayIST();
@@ -127,6 +130,7 @@ export function Calendar({ at }: { at?: string }) {
               );
             })}
           </div>
+          {!PAID && pack.date !== 'none' && <PlanGate what="Star birthdays and shraddhams" compact />}
           <p className="uphint">Dates, stars, tithis and festivals are calculated for India (Lahiri; Islamic days from the Umm al-Qura calendar). They may differ by a day from your local panchang or moon sighting; please check before an important ceremony.</p>
         </div>
 
@@ -135,10 +139,10 @@ export function Calendar({ at }: { at?: string }) {
             <p className="b-k">{DOW_LONG[selDay.date.getUTCDay()]}</p>
             <h3>{selDay.d} {LONG[selDay.m]} {selDay.y}</h3>
             <p className="caltam">{style !== 'none' ? regionalDate(selDay, style) : ''}{style === 'tamil' && selDay.lunar >= 0 ? ` · ${LUNAR[selDay.lunar]}${selDay.adhika ? ' (adhika)' : ''} masam` : ''}</p>
-            <div className="calpanch">
+            {PAID && <div className="calpanch">
               <div><small>Nakshatram</small><b>{starName(selDay.star)}</b>{selDay.stars.length > 1 && <span>then {selDay.stars.slice(1).map(starName).join(', ')}</span>}</div>
               <div><small>Tithi</small><b>{tithiText(selDay.tithi)}</b>{selDay.tithis.length > 1 && <span>then {selDay.tithis.slice(1).map(tithiText).join(', ')}</span>}</div>
-            </div>
+            </div>}
             {(() => {
               const es = [...(planned.get(selDay.key) || []), ...(fam.get(selDay.key) || []), ...selDay.events.filter(visible)];
               if (!es.length) return <p className="emptyhint">Nothing special on this day.</p>;

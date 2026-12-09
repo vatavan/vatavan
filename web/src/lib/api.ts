@@ -186,6 +186,8 @@ export class ApiError extends Error {
 export function friendly(e: unknown): string {
   const msg = (e as { message?: string })?.message || String(e);
   if (/VATAVAN_PAUSED/.test(msg)) return 'VATAVAN_PAUSED';
+  if (/"paid_events"/.test(msg)) return 'On the Free plan the family can have one upcoming event at a time. The Family plan has no limit.';
+  if (/"paid_dm_send"/.test(msg)) return 'On the Free plan you can reply when a relative writes to you. Starting letters comes with the Family plan.';
   if (/row-level security|permission denied|not allowed/i.test(msg)) return 'You don’t have permission to change this. Ask a family admin if you think you should.';
   if (/consent can only be withdrawn/i.test(msg)) return msg;
   if (/Failed to fetch|NetworkError|network/i.test(msg)) return 'Couldn’t reach the server. Check your connection and try again.';

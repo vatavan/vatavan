@@ -3,7 +3,7 @@
 import { compareTable } from './compare.js';
 import { h } from './ui.js';
 import { billing, familyStatus, me } from './api.js';
-import { PLANS, ORDER, STORAGE_PACK, SUPPORT, PAID_FEATURES, currentPlan, quotaGb } from './plans.js';
+import { PLANS, ORDER, STORAGE_PACK, SUPPORT, PAID_FEATURES, LIFETIME_FEATURES, currentPlan, quotaGb } from './plans.js';
 const day = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const inr = (paise) => '₹' + (paise / 100).toLocaleString('en-IN');
 
@@ -213,7 +213,7 @@ export function checkoutPage(go) {
       h('div', { class: 'card checkout-card' },
         h('p', { class: 'kicker' }, 'Order summary'),
         h('div', { class: 'co-row' }, h('span', {}, h('b', {}, `${p.name} plan`), h('br'), h('span', { class: 'small muted' }, `For ${r.family_name} · ${slug}.vatavan.com`)), h('span', {}, inr(full))),
-        h('ul', { class: 'small co-list' }, PAID_FEATURES.map((f) => h('li', {}, f))),
+        h('ul', { class: 'small co-list' }, (id === 'lifetime' ? [...LIFETIME_FEATURES, ...PAID_FEATURES.filter((f) => !/storage/.test(f))] : PAID_FEATURES).map((f) => h('li', {}, f))),
         h('div', { class: 'voucher' }, vIn, vBtn), offEl,
         h('div', { class: 'co-row co-total' }, h('span', {}, id === 'family' ? 'Total today' : 'Total'), totalEl),
         renewEl,

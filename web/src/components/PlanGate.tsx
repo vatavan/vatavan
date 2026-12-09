@@ -8,7 +8,10 @@ const PLANS_URL = 'https://vatavan.com/#billing';
 /** What each locked feature does, in one line, for the upgrade card. */
 const FEATURES: Record<string, { title: string; pitch: string }> = {
   letters: { title: 'Letters', pitch: 'Write privately to one relative. Only the two of you can read it.' },
-  events: { title: 'Family events', pitch: 'Plan weddings, birthdays and get‑togethers, and see who’s coming.' },
+  events: { title: 'Family events', pitch: 'Free plans one upcoming event at a time. The Family plan has no limit: weddings, birthdays and get‑togethers side by side.' },
+  starDays: { title: 'Star birthdays and shraddhams', pitch: 'The yearly star birthday and shraddham worked out from each nakshatra and tithi, on the calendar and in Coming up, with the date in your own calendar and the day’s nakshatra and tithi.' },
+  slides: { title: 'Family photo slideshow', pitch: 'Up to 12 old family photos moving gently across the Home page. Free shows one.' },
+  health: { title: 'Family health', pitch: 'See who has signed in, who is active and who still needs an invitation, so you know whom to ask next.' },
   print: { title: 'Print or save the tree', pitch: 'Print a wall chart, or download the whole tree as a file.' },
   writing: { title: 'AI writing help', pitch: 'Fix grammar, or make what you wrote clearer, shorter or warmer.' },
   voice: { title: 'AI voice to text', pitch: 'Speak in any language and get it written down in English.' },
@@ -17,8 +20,9 @@ const FEATURES: Record<string, { title: string; pitch: string }> = {
 const KEY: Record<string, keyof typeof FEATURES> = {
   'Letters to relatives': 'letters', 'New letters': 'letters', Letters: 'letters', 'Family events': 'events',
   'Tree downloads and print-ready charts': 'print', 'Writing help': 'writing', 'Speaking instead of typing': 'voice', 'Colour themes': 'themes',
+  'Star birthdays and shraddhams': 'starDays', 'Family photo slideshow': 'slides', 'Family health': 'health', 'More events': 'events',
 };
-const ALSO = ['Letters', 'Family events', 'AI writing help', 'AI voice to text', 'Print or save the tree', 'Colour themes', '10 GB for photos'];
+const ALSO = ['Letters', 'Family events', 'Star birthdays and shraddhams', 'AI writing help', 'AI voice to text', 'Print or save the tree', 'Colour themes', '10 GB for photos'];
 const feature = (what: string) => FEATURES[KEY[what] || ''] || { title: what, pitch: '' };
 
 const LockMark = ({ small = false }: { small?: boolean }) => (
@@ -28,8 +32,8 @@ const LockMark = ({ small = false }: { small?: boolean }) => (
 );
 
 /** The small lock beside anything the Family plan adds (0067), on Free sites only. */
-export const Lock = ({ title = 'Family plan' }: { title?: string }) =>
-  PAID ? null : <span className="lock" role="img" aria-label={`${title}: comes with the Family plan`} title={`${title}: comes with the Family plan (₹999 a year)`}><LockMark small /></span>;
+export const Lock = ({ title = 'Family plan', unlocked = PAID }: { title?: string; unlocked?: boolean }) =>
+  unlocked ? null : <span className="lock" role="img" aria-label={`${title}: comes with the Family plan`} title={`${title}: comes with the Family plan (₹999 a year)`}><LockMark small /></span>;
 
 /** The upgrade card: what this feature does, what else the plan adds, the price, and the way forward for whoever can act. */
 function PlanCard({ what, actions = true }: { what: string; actions?: boolean }) {
@@ -69,13 +73,13 @@ export function PlanGate({ what, compact = false }: { what: string; compact?: bo
 }
 
 /** A feature button that, on Free, shows a lock and opens the upgrade card instead. */
-export function Locked({ what, children, className, onUnlocked }: { what: string; children: ReactNode; className?: string; onUnlocked: () => void }) {
+export function Locked({ what, children, className, onUnlocked, unlocked = PAID }: { what: string; children: ReactNode; className?: string; onUnlocked: () => void; unlocked?: boolean }) {
   const [open, setOpen] = useState(false);
   const { isAdmin } = useStore();
   const close = () => setOpen(false);
   return (<>
-    <button type="button" className={`${className || ''}${PAID ? '' : ' locked'}`} onClick={() => (PAID ? onUnlocked() : setOpen(true))} aria-haspopup={PAID ? undefined : 'dialog'}>
-      {children}<Lock title={what} />
+    <button type="button" className={`${className || ''}${unlocked ? '' : ' locked'}`} onClick={() => (unlocked ? onUnlocked() : setOpen(true))} aria-haspopup={unlocked ? undefined : 'dialog'}>
+      {children}<Lock title={what} unlocked={unlocked} />
     </button>
     {open && <Sheet plain title={`${feature(what).title}: Family plan`} onClose={close}
       footer={isAdmin

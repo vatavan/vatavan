@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store';
 import type { FamilyHealth } from '../lib/api';
 import { gapsNear } from '../lib/gaps';
+import { PAID } from '../lib/site';
+import { PlanGate } from './PlanGate';
 
 /**
  * Admin → To do: is the family website working? Counts only (family_health(), 0078), plus what the tree itself says
@@ -10,7 +12,8 @@ import { gapsNear } from '../lib/gaps';
 export function FamilyHealthPanel() {
   const { api, family, myId, isAdmin, fieldsOf } = useStore();
   const [h, setH] = useState<FamilyHealth | null>(null);
-  useEffect(() => { if (isAdmin) api.familyHealth().then(setH).catch(() => setH(null)); }, [api, isAdmin]);
+  useEffect(() => { if (isAdmin && PAID) api.familyHealth().then(setH).catch(() => setH(null)); }, [api, isAdmin]);
+  if (isAdmin && !PAID) return <PlanGate what="Family health" compact />;   // the Family plan (0081)
   if (!isAdmin || !h) return null;
   const year = new Date().getFullYear();
   const adults = h.living_adults, notAsked = h.not_invited;

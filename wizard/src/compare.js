@@ -1,5 +1,5 @@
 // Every capability, plan by plan: the comparison chart on #pricing, /pricing, #billing and linked from the front page.
-// Must match what the family sites enforce (web/src/lib/site.ts PAID, migration 0067, PlanGate): tests/compare.test.mjs
+// Must match what the family sites enforce (web/src/lib/site.ts PAID and LIFETIME, migrations 0067 and 0081, PlanGate): tests/compare.test.mjs
 // keeps it in step with PAID_FEATURES and the plans' storage. true = included, false = not, a string = what you get.
 import { PLANS, STORAGE_PACK } from './plans.js';
 import { h } from './ui.js';
@@ -16,37 +16,44 @@ export const COMPARE = [
     ['Start from an Excel sheet', true, true, true],
     ['Share a branch as a picture', true, true, true],
     ['Print-ready family tree chart and GEDCOM download', false, true, true],
+    ['Print-shop file of the tree for weddings and 60th birthdays', false, false, true],
   ] },
   { group: 'Calendar and reminders', rows: [
     ['Family calendar: birthdays, anniversaries, remembrance days, festivals', true, true, true],
-    ['Star birthdays and shraddham by tithi', true, true, true],
+    ['Nakshatra and shraddha tithi kept on each relative’s page', true, true, true],
+    ['Star birthdays and shraddhams worked out each year, on the calendar and in Coming up', false, true, true],
+    ['Each day’s nakshatra and tithi, and the date in your own calendar', false, true, true],
     ['Email reminders, the Sunday family email and phone notifications', true, true, true],
     ['Festival greeting cards in your tradition’s colours', true, true, true],
   ] },
   { group: 'Stories, photos and staying in touch', rows: [
     ['Family notes, memories and Ask an elder a question', true, true, true],
     ['Photos only family sees, with tag approval', true, true, true],
-    ['Family events with replies (who’s coming)', false, true, true],
-    ['Letters: write privately to one relative', false, true, true],
+    ['Family events with replies (who’s coming)', 'One at a time', 'No limit', 'No limit'],
+    ['Letters: private notes between two relatives', 'Reply when written to', 'Write and reply', 'Write and reply'],
+    ['Family photo slideshow on the Home page', 'One photo', 'Up to 12', 'Up to 12'],
     ['AI voice to text: speak in any language, get it written in English', false, true, true],
     ['AI writing help: fix grammar, make it clearer, shorter or warmer', false, true, true],
   ] },
   { group: 'Bringing the family in', rows: [
     ['Invite by email or WhatsApp, and requests to join', true, true, true],
+    ['Is this right about you? and Help fill in the tree', true, true, true],
     ['Elders: large text and a QR code to set up their phone', true, true, true],
     ['Children under 18, with a parent’s approval', true, true, true],
     ['Woven borders and floor art of your traditions', true, true, true],
+    ['Family health for the admin: who has joined and whom to ask next', false, true, true],
     ['Colour themes', false, true, true],
   ] },
   { group: 'Storage and price', rows: [
     ['Photo storage', `${PLANS.free.gb} GB`, `${PLANS.family.gb} GB`, `${PLANS.lifetime.gb} GB`],
     ['More storage when you need it', false, pack, pack],
+    ['Your family’s own web address (like yourfamily.com)', false, false, true],
     ['Your own private website, backups and security updates', true, true, true],
     ['Help in the website and by email', true, true, true],
     ['Price', PLANS.free.price, `${PLANS.family.price} ${PLANS.family.per}`, `${PLANS.lifetime.price} ${PLANS.lifetime.per}`],
   ] },
 ];
-export const COMPARE_NOTE = 'Letters and events already written stay readable on Free. Prices are in Indian rupees; no GST or other tax is added.';
+export const COMPARE_NOTE = 'If a Family plan isn’t renewed, nothing is deleted: letters, events and photos already there stay readable on Free. Prices are in Indian rupees; no GST or other tax is added.';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const cell = (v) => (v === true ? '<span class="cmp-yes" aria-label="Included">✓</span>' : v === false ? '<span class="cmp-no" aria-label="Not included">—</span>' : esc(v));

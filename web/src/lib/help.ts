@@ -169,10 +169,17 @@ export const HELP: HelpItem[] = [
 ];
 
 /** Answers about features that come with the Family plan on Vatavan's shared platform (lib/plans.ts PAID_FEATURES). */
-export const PAID_HELP = new Set(['chat-start', 'colour', 'tree-print', 'talk-writehelp', 'talk-speak', 'memories-answer', 'memories-elder', 'events-plan']);
+export const PAID_HELP = new Set(['colour', 'tree-print', 'talk-writehelp', 'talk-speak', 'memories-answer', 'memories-elder']);
 export const PLAN_NOTE = ' This comes with the Family plan: on the Free plan, ask your family’s admin.';
 /** A family on the Free plan is told which answers need the Family plan, so help never promises what the site won't do. */
-export const withPlanNote = (h: HelpItem, paid = PAID): HelpItem => (!paid && PAID_HELP.has(h.id) ? { ...h, a: h.a + PLAN_NOTE } : h);
+/** what Free does have, for the features it gets a taste of (0081) */
+export const FREE_NOTES: Record<string, string> = {
+  'events-plan': ' On the Free plan the family can have one upcoming event at a time; the Family plan has no limit.',
+  'chat-start': ' On the Free plan you can reply whenever a relative writes to you; starting a letter comes with the Family plan.',
+  'cal-what': ' On the Free plan, star birthdays, shraddhams and each day’s nakshatra and tithi come with the Family plan.',
+};
+export const withPlanNote = (h: HelpItem, paid = PAID): HelpItem =>
+  paid ? h : FREE_NOTES[h.id] ? { ...h, a: h.a + FREE_NOTES[h.id] } : PAID_HELP.has(h.id) ? { ...h, a: h.a + PLAN_NOTE } : h;
 
 /** Topics visible to this role (members don't see steward/admin help). */
 export function helpFor(role: Role | null | undefined, section?: HelpSection, paid = PAID): HelpItem[] {

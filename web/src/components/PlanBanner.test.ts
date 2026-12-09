@@ -21,8 +21,8 @@ describe('plan banner for admins of older hosted sites', () => {
   it('speaks of a lapsed paid plan, not the trial', () => {
     expect(planMessage({ state: 'grace', size: 'medium', grace_ends_at: '2026-12-09T10:00:00+05:30' }, now)!.text).toMatch(/plan has ended or a payment/);
   });
-  it('links to the plan page; plans differ only in photo space', () => {
+  it('links to the plan page; photo space per plan', () => {
     expect(PLAN_URL).toBe('https://vatavan.com/#billing');
-    expect(PLAN_GB).toEqual({ free: 2, family: 10, lifetime: 10 });
+    expect(PLAN_GB).toEqual({ free: 2, family: 10, lifetime: 25 });
   });
 });

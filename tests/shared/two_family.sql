@@ -369,11 +369,23 @@ select t.as_user('00000000-0000-0000-0000-0000000000b2');
 select set_config('request.headers', :'h2', false);
 select t.ok(is_member() and not family_paid(), 'family two (now Free) does not');
 select t.eq((select count(*) from dm_messages where body = 'Second family secret'), 1, 'its earlier private notes stay readable');
-select t.refused($$insert into events(title, starts_at) values ('Free family event', now() + interval '3 days')$$, 'a Free family can''t plan a new event');
+select t.refused($$insert into events(title, kind, starts_at) values ('Free family event', 'function', now() + interval '3 days')$$, 'a Free family can''t plan a second upcoming event (0081)');
 select t.refused($$select ai_allow('rewrite')$$, 'nor use writing help');
 select t.refused($$select dm_open('Cc')$$, 'nor start private notes with a relative');
 select t.ok(dm_open('Zp') = :'conv2', 'an earlier conversation still opens, to read');
-select t.refused(format($$insert into dm_messages(conversation_id, body) values (%L, 'more')$$, :'conv2'), 'nor add to an earlier one');
+insert into dm_messages(conversation_id, body) values (:'conv2', 'A reply on Free');
+select t.eq((select count(*) from dm_messages where body = 'A reply on Free'), 1, 'but can reply to a letter a relative wrote (0081)');
+reset role;
+-- a conversation where only Chitra has written: on Free she can't add to it
+insert into dm_conversations(family_id, user_a, user_b) values (:'f2', '00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000c7') returning id as conv3 \gset
+insert into dm_messages(family_id, conversation_id, sender, body) values (:'f2', :'conv3', '00000000-0000-0000-0000-0000000000c7', 'Hello Bhanu');
+update events set cancelled_at = now() where family_id = :'f2' and title = 'Second family reunion';
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-0000000000c7');
+select t.refused(format($$insert into dm_messages(conversation_id, body) values (%L, 'Are you there?')$$, :'conv3'), 'nor write again where only they have written');
+insert into events(title, kind, starts_at) values ('Free family lunch', 'function', now() + interval '5 days');
+select t.eq((select count(*) from events where title = 'Free family lunch'), 1, 'with nothing else coming up, Free plans one event');
+select t.refused($$insert into events(title, kind, starts_at) values ('Another lunch', 'function', now() + interval '9 days')$$, 'but only one at a time');
 select set_config('request.headers', '{}', false);
 select t.as_user('');
 reset role;

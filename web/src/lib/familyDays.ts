@@ -1,5 +1,6 @@
 import type { Family } from './family';
 import { currentPack } from './community';
+import { PAID } from './site';   // star birthdays and shraddhams by tithi: the Family plan (0081)
 import { firstName, fullName } from './format';
 import { unpackStar, unpackTithi } from './panchang';
 import { dayKey, yearDays, type CalDay, type CalEvent } from './calendar';
@@ -41,7 +42,7 @@ export function familyDays(year: number, f: Family, fieldsOf: (id: string) => Fi
         });
       }
       const star = unpackStar(fl.janma_nakshatram?.value);
-      if (star && currentPack().starBirthday) for (const d of inTamilMonth(days, year, star.month, (x) => x.star === star.star)) {
+      if (star && currentPack().starBirthday && PAID) for (const d of inTamilMonth(days, year, star.month, (x) => x.star === star.star)) {
         put(d.key, { kind: 'tamil-birthday', title: `${name}’s star birthday`, ids: [p.id], icon: '✨', sub: 'By janma nakshatram' });
       }
     } else {
@@ -52,7 +53,7 @@ export function familyDays(year: number, f: Family, fieldsOf: (id: string) => Fi
         });
       }
       const t = unpackTithi(fl.shraddha_tithi?.value);
-      if (t) for (const d of inTamilMonth(days, year, t.month, (x) => x.afternoonTithi === t.tithi)) {
+      if (t && PAID) for (const d of inTamilMonth(days, year, t.month, (x) => x.afternoonTithi === t.tithi)) {
         put(d.key, { kind: 'shraddham', title: `${name}’s shraddham`, ids: [p.id], icon: '🪔', sub: 'By tithi' });
       }
     }

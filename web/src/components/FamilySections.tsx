@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FAMILY, STORY_HINT } from '../lib/site';
+import { FAMILY, PAID, STORY_HINT } from '../lib/site';
+import { PlanGate } from './PlanGate';
 import { RichText } from '../lib/richtext';
 import { RichEditor } from './RichEditor';
 import { useStore } from '../lib/store';
@@ -46,11 +47,12 @@ export function BannerSheet({ onClose }: { onClose: () => void }) {
   const [items, setItems] = useState<Item[]>(() => heroSlides(snap.info).map((h) => ({ path: h.path, caption: h.caption || '' })));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const MAX = PAID ? 12 : 1;   // Free: one photo; the slideshow is the Family plan (0081). Photos already added are kept.
   const set = (i: number, patch: Partial<Item>) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const move = (i: number, d: number) => setItems((xs) => { const ys = [...xs]; const [x] = ys.splice(i, 1); ys.splice(Math.max(0, Math.min(ys.length, i + d)), 0, x); return ys; });
   function add(files: FileList | null) {
     const fs = [...(files || [])].filter((f) => /^image\//.test(f.type));
-    setItems((xs) => [...xs, ...fs.map((f) => ({ file: f, url: URL.createObjectURL(f), caption: '' }))].slice(0, 12));
+    setItems((xs) => [...xs, ...fs.map((f) => ({ file: f, url: URL.createObjectURL(f), caption: '' }))].slice(0, Math.max(xs.length, MAX)));
   }
   async function save() {
     setBusy(true); setErr('');
@@ -90,7 +92,8 @@ export function BannerSheet({ onClose }: { onClose: () => void }) {
           ))}
         </ol>
       )}
-      {items.length < 12 && (
+      {!PAID && items.length >= 1 && <PlanGate what="Family photo slideshow" compact />}
+      {items.length < MAX && (
         <label className="dropzone">
           <span>{items.length ? 'Add more photos' : 'Choose photos. Wide group photos work beautifully.'}</span>
           <input type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />

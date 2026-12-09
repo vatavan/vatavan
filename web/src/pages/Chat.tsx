@@ -200,6 +200,8 @@ function Conversation({ personId, onChanged }: { personId: string; onChanged: ()
   }
 
   const lastMine = [...(msgs || [])].reverse().find((m) => m.sender === me);
+  // Free: a letter someone wrote to you can always be answered; starting one is the Family plan (0081)
+  const canWrite = PAID || site || !!msgs?.some((m) => m.sender !== me);
   return (
     <div className="convo">
       <header className="convo-head">
@@ -243,8 +245,8 @@ function Conversation({ personId, onChanged }: { personId: string; onChanged: ()
         })}
         <div ref={end} />
       </div>
-      {!err && !PAID && !site && <div className="chat-pad"><PlanGate what="New letters" compact /></div>}
-      {!err && (PAID || site) && (
+      {!err && msgs && !canWrite && <div className="chat-pad"><PlanGate what="New letters" compact /><p className="uphint">On Free you can reply whenever {first || 'they'} write{first ? 's' : ''} to you.</p></div>}
+      {!err && msgs && canWrite && (
         <form className="convo-compose" onSubmit={(e) => { e.preventDefault(); send(); }}>
           {emoji && <EmojiPicker onPick={addEmoji} onClose={() => setEmoji(false)} />}
           {help && <div className="convo-help"><HelpMeWrite text={text} onUse={(v) => { setText(v.slice(0, 4000)); grow(); box.current?.focus(); }} onClose={() => setHelp(false)} /></div>}

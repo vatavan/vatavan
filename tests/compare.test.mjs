@@ -2,20 +2,34 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COMPARE, compareHtml } from '../wizard/src/compare.js';
-import { PLANS, PAID_FEATURES } from '../wizard/src/plans.js';
+import { PLANS, PAID_FEATURES, LIFETIME_FEATURES } from '../wizard/src/plans.js';
 
 const rows = COMPARE.flatMap((g) => g.rows);
-const paidOnly = rows.filter(([, free, family, life]) => free === false && family && life).map(([f]) => f.toLowerCase());
+const find = (key) => rows.find(([f]) => f.toLowerCase().includes(key));
 
 test('every paid feature in the plan list is marked paid-only in the chart', () => {
-  for (const key of ['letters', 'events', 'writing help', 'voice to text', 'gedcom', 'colour themes']) {
+  const paidOnly = rows.filter(([, free, family, life]) => free === false && family && life).map(([f]) => f.toLowerCase());
+  for (const key of ['writing help', 'voice to text', 'gedcom', 'colour themes', 'star birthdays', 'family health']) {
     assert.ok(paidOnly.some((f) => f.includes(key)), `${key} should be Family and Lifetime only`);
     assert.ok(PAID_FEATURES.some((f) => f.toLowerCase().includes(key.split(' ')[0])), `${key} is in PAID_FEATURES`);
   }
 });
-test('Family and Lifetime have everything; Free never has more', () => {
+test('Free gets a taste of events, letters and the slideshow (0081)', () => {
+  assert.deepEqual(find('family events').slice(1), ['One at a time', 'No limit', 'No limit']);
+  assert.equal(find('letters')[1], 'Reply when written to');
+  assert.equal(find('slideshow')[1], 'One photo');
+});
+test('Lifetime alone has its own web address and the print-shop file', () => {
+  for (const key of ['own web address', 'print-shop']) {
+    const r = find(key);
+    assert.deepEqual(r.slice(1), [false, false, true], key);
+    assert.ok(LIFETIME_FEATURES.some((f) => f.toLowerCase().includes(key.split(' ')[0])), `${key} is in LIFETIME_FEATURES`);
+  }
+});
+test('higher plans never have less; Free never has more', () => {
   for (const [f, free, family, life] of rows) {
-    assert.ok(family !== false && life !== false, `${f}: paid plans include it`);
+    assert.ok(life !== false, `${f}: Lifetime includes it`);
+    if (family === true) assert.ok(life === true, f);
     if (free === true) assert.ok(family === true && life === true, f);
   }
 });

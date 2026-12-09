@@ -1,4 +1,4 @@
-import { DOMAIN, FAMILY } from '../lib/site';
+import { DOMAIN, FAMILY, LIFETIME } from '../lib/site';
 import { BlurGate } from '../components/PlanGate';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -6,7 +6,7 @@ import { useStore } from '../lib/store';
 import { SearchBox, go } from '../components/common';
 import { HelpTip } from '../components/Help';
 import { fullName } from '../lib/format';
-import { chartPeople, layoutTree, nameMm, PAPER, sheet, suggestPaper, wrapName, type Line, type PLayout } from '../lib/printtree';
+import { chartPeople, layoutTree, nameMm, PAPER, printShopSvg, SHOP_PAPER, sheet, suggestPaper, wrapName, type Line, type PLayout } from '../lib/printtree';
 import { gedcomFileName, toGedcom } from '../lib/gedcom';
 
 const yearOf = (d: string | null) => (d && d.slice(0, 4) !== '0000' ? d.slice(0, 4) : '');
@@ -19,7 +19,7 @@ export function PrintTree({ startId }: { startId?: string }) {
 }
 
 function PrintTreePage({ startId }: { startId?: string }) {
-  const { api, snap, family, myId, activeConsent, canManage, toast } = useStore();
+  const { api, snap, family, myId, activeConsent, canManage, toast, isAdmin } = useStore();
   const [leftOut, setLeftOut] = useState<Set<string> | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
   const [depth, setDepth] = useState(99);
@@ -84,6 +84,17 @@ function PrintTreePage({ startId }: { startId?: string }) {
   }
 
   const title = start === family.root ? 'The family tree' : `${startName}’s family`;
+  const [shopPaper, setShopPaper] = useState('A1');
+  function downloadShop() {   // Lifetime (0081): a vector file at the paper size, with bleed, for a print shop
+    if (!layout) return;
+    const svg = printShopSvg(layout, { family: FAMILY, title, paper: shopPaper, footer: `Made ${today()} on ${DOMAIN} · private to the family` });
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `${FAMILY.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'family'}-tree-${shopPaper}.svg`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    toast('Downloaded the print-shop file.');
+  }
   const printSheet = (
     <div className={`print-only print-${mode}`}>
       <style>{mode === 'chart' ? `@page { size: ${page.w}mm ${page.h}mm; margin: 10mm; }` : '@page { size: A4 portrait; margin: 14mm; }'}</style>
@@ -150,6 +161,21 @@ function PrintTreePage({ startId }: { startId?: string }) {
           <button className="pill" disabled={!layout} onClick={() => window.print()}>Print or save as PDF</button>
           <span className="uphint">In the print window choose your printer, or “Save as PDF”.{mode === 'chart' ? ` Set the paper to ${size}, ${page.portrait ? 'portrait' : 'landscape'}.` : ''}</span>
         </div>
+      </section>
+
+      <section className="printopts">
+        <h3>Print-shop file{!LIFETIME && <span className="plantag lifetime" style={{ marginLeft: 8 }}>Lifetime</span>}</h3>
+        <p>The chart above as one sharp file at the exact paper size, with a border, your family’s name as the heading and 3 mm bleed, ready for a print shop to print a big wall chart for a wedding, a 60th birthday or a reunion.</p>
+        {LIFETIME ? (<>
+          <div className="printrow"><span className="plabel">Paper</span>
+            <div className="seg" role="group" aria-label="Print-shop paper size">
+              {Object.keys(SHOP_PAPER).map((k) => <button key={k} aria-pressed={shopPaper === k} onClick={() => setShopPaper(k)}>{k}</button>)}
+            </div></div>
+          <div className="printactions">
+            <button className="pill" disabled={!layout} onClick={downloadShop}>Download print-shop file</button>
+            <span className="uphint">An SVG file: ask the shop to print it at {shopPaper}, at 100%. It follows the same people, generations and choices as the chart above.</span>
+          </div>
+        </>) : <p className="uphint">Comes with the Lifetime plan (₹4,999 once).{isAdmin ? <> <a href="https://vatavan.com/#billing" target="_blank" rel="noopener">See plans</a></> : ' Ask your family’s admin.'}</p>}
       </section>
 
       <section className="printopts">

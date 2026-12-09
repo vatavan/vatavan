@@ -68,7 +68,7 @@ test('the profile menu says where the plan stands, in plain words', () => {
   assert.deepEqual(planLine({ status: 'ready', demo: true }), { plan: 'Demo site', detail: 'Never expires. No plan needed.' });
   assert.equal(planLine({ status: 'ready' }).plan, 'Moving to the new Vatavan', 'an old per-family site');
   assert.deepEqual(planLine({ status: 'ready', shared: true, plans: { packs: 0 } }), { plan: 'Free', detail: '2 GB of storage.' });
-  assert.equal(planLine({ status: 'ready', shared: true, plans: { lifetime: true, packs: 2 } }).detail, '30 GB of storage.');
+  assert.equal(planLine({ status: 'ready', shared: true, plans: { lifetime: true, packs: 2 } }).detail, '45 GB of storage.');
   assert.match(planLine({ status: 'ready', shared: true, plans: { family: { status: 'active', paid_until: '2027-12-10T10:00:00+05:30' } } }).detail, /^10 GB of storage\. Renews Fri, 10 Dec/);
   assert.match(planLine({ status: 'ready', shared: true, plans: { family: { status: 'cancelling', paid_until: '2027-12-10T10:00:00+05:30' } } }).detail, /back to Free/);
 });

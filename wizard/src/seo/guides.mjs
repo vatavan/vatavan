@@ -120,7 +120,7 @@ export function guides() {
         + `<h2>What’s on it.</h2>${list(['Your <a href="/family-tree-maker">family tree</a>, with every relative’s own page.',
           'A <a href="/festival-calendar">calendar</a> of birthdays, anniversaries and festivals, with email reminders and a weekly family email.',
           'Family notes: stories, memories, questions for elders, and photographs in the notes.',
-          'Family events with replies, and private letters between two relatives (Family and Lifetime plans).',
+          'Family events with replies (one at a time on Free, no limit on Family and Lifetime), and private letters between two relatives (Family and Lifetime; anyone can reply on Free).',
           'Help for elders: larger text, and a link or QR code that sets the website up on their phone.'])}`
         + `<p>It works on any phone or computer and can be added to the home screen like an app. There is nothing to install and nothing technical to set up: Vatavan builds the website and keeps it running.</p>`
         + `<h2>What it costs.</h2><p>${plansLine()} See <a href="/pricing">pricing</a>.</p>` + cta(),

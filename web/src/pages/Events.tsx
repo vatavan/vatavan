@@ -9,18 +9,16 @@ import type { EventKind, FamilyEvent, Rsvp, RsvpAnswer } from '../lib/types';
 import { go, Sheet } from '../components/common';
 import { HelpTip } from '../components/Help';
 import { PhotoPicker } from '../components/PhotoPicker';
-import { Locked, BlurGate } from '../components/PlanGate';
+import { Locked } from '../components/PlanGate';
 import { PAID } from '../lib/site';
 
 /** Family events with RSVP (0058): weddings, functions, ceremonies, get-togethers. */
 export function Events({ openId }: { openId?: string }) {
-  return <BlurGate what="Family events"><EventsPage openId={openId} /></BlurGate>;
-}
-
-function EventsPage({ openId }: { openId?: string }) {
   const { snap, amMinor } = useStore();
-  const [planning, setPlanning] = useState(openId === 'new' && PAID);
   const all = snap.events || [];
+  // Free: one upcoming event in the family at a time (0081 free_event_slot); the Family plan has no limit
+  const canPlan = PAID || !all.some((e) => !e.cancelled_at && !isPast(e));
+  const [planning, setPlanning] = useState(openId === 'new' && canPlan);
   const open = openId && openId !== 'new' ? all.find((e) => e.id === openId) : undefined;
   const upcoming = all.filter((e) => !isPast(e)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const past = all.filter((e) => isPast(e)).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
@@ -35,7 +33,8 @@ function EventsPage({ openId }: { openId?: string }) {
       <section className="tree-hero">
         <h2 className="headline">Events.<HelpTip sections={['events']} /></h2>
         <p className="subhead">Weddings, functions, ceremonies and get-togethers. Say if you’re coming, and see who else is.</p>
-        {!amMinor && <div className="stories-acts"><Locked what="Family events" className="pill" onUnlocked={() => setPlanning(true)}>Plan an event</Locked></div>}
+        {!amMinor && <div className="stories-acts"><Locked what="More events" unlocked={canPlan} className="pill" onUnlocked={() => setPlanning(true)}>Plan an event</Locked></div>}
+        {!PAID && <p className="uphint">On Free, the family can have one upcoming event at a time. The Family plan has no limit.</p>}
       </section>
       {!upcoming.length ? <div className="gap-card"><p>Nothing planned yet. Planning a wedding, a function or a family get-together? Add it here and the family can say if they’re coming.</p></div>
         : <ul className="ev-list">{upcoming.map((e) => <EventRow key={e.id} e={e} />)}</ul>}

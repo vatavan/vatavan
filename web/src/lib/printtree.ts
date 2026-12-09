@@ -112,3 +112,47 @@ export function suggestPaper(width: number, height: number): string | null {
   for (const k of ['A4', 'A3', 'A2', 'A1']) if (nameMm(k, width, height) >= 2.2) return k;
   return null;
 }
+
+/** a print shop's bigger sheets (only for the print-shop file) */
+export const SHOP_PAPER: Record<string, { w: number; h: number; label: string }> = { ...PAPER, A0: { w: 1189, h: 841, label: 'A0' } };
+
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * The Lifetime plan's print-shop file (0081): one vector SVG at the exact paper size in millimetres with 3 mm bleed on
+ * every side, a woven-style double border, the family's name as a heading and the chart scaled to fill the sheet. Any
+ * print shop can open, scale and print it for a wedding or a 60th birthday. Same people and wording as the printed chart.
+ */
+export function printShopSvg(layout: PLayout, o: { family: string; title: string; paper: string; footer: string; accent?: string }): string {
+  const BLEED = 3;
+  const p = SHOP_PAPER[o.paper] || SHOP_PAPER.A1;
+  const portrait = layout.height > layout.width;
+  const W = (portrait ? p.h : p.w) + BLEED * 2, H = (portrait ? p.w : p.h) + BLEED * 2;
+  const accent = o.accent || '#b2401c';
+  const m = BLEED + Math.max(12, p.h * 0.03);            // inside the trim, a margin that grows with the sheet
+  const head = Math.max(18, p.h * 0.07);                  // heading band
+  const foot = Math.max(8, p.h * 0.02);
+  const area = { x: m, y: m + head, w: W - m * 2, h: H - m * 2 - head - foot };
+  const s = Math.min(area.w / layout.width, area.h / layout.height);
+  const cw = layout.width * s, ch = layout.height * s;
+  const cx = area.x + (area.w - cw) / 2, cy = area.y + (area.h - ch) / 2;
+  const big = head * 0.42, small = head * 0.2;
+  const edges = layout.edges.map((e) => `<path d="${esc(e.path)}"/>`).join('');
+  const nodes = layout.nodes.map((n) => `<g><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="7" fill="#fff" stroke="${n.depth === 1 ? accent : '#b8b8be'}" stroke-width="${n.depth === 1 ? 1.6 : 1}"/>${
+    n.lines.map((l, i) => `<text x="${n.x + n.w / 2}" y="${n.y + 21 + i * 15}" text-anchor="middle" font-size="${l.bold ? 12.5 : 11}" font-weight="${l.bold ? 600 : 400}" fill="${l.quiet ? '#6e6e73' : '#1d1d1f'}">${esc(l.text)}</text>`).join('')}</g>`).join('');
+  const f = (x: number) => +x.toFixed(2);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${f(W)}mm" height="${f(H)}mm" viewBox="0 0 ${f(W)} ${f(H)}" font-family="'Noto Sans', 'Noto Sans Tamil', 'Segoe UI', Roboto, Arial, sans-serif">
+<title>${esc(o.family)} · ${esc(o.title)} (${o.paper}, ${portrait ? 'portrait' : 'landscape'}, 3 mm bleed)</title>
+<rect width="${f(W)}" height="${f(H)}" fill="#fbf6ec"/>
+<rect x="${f(BLEED + 5)}" y="${f(BLEED + 5)}" width="${f(W - BLEED * 2 - 10)}" height="${f(H - BLEED * 2 - 10)}" fill="none" stroke="${accent}" stroke-width="${f(Math.max(1, p.h * 0.0025))}"/>
+<rect x="${f(BLEED + 7.5)}" y="${f(BLEED + 7.5)}" width="${f(W - BLEED * 2 - 15)}" height="${f(H - BLEED * 2 - 15)}" fill="none" stroke="#d99a2b" stroke-width="${f(Math.max(0.4, p.h * 0.001))}" stroke-dasharray="${f(p.h * 0.006)} ${f(p.h * 0.003)}"/>
+<text x="${f(W / 2)}" y="${f(m + big)}" text-anchor="middle" font-size="${f(big)}" font-weight="600" fill="#1d1d1f">${esc(o.family)}</text>
+<text x="${f(W / 2)}" y="${f(m + big + small * 1.9)}" text-anchor="middle" font-size="${f(small)}" fill="${accent}" letter-spacing="${f(small * 0.08)}">${esc(o.title.toUpperCase())}</text>
+<svg x="${f(cx)}" y="${f(cy)}" width="${f(cw)}" height="${f(ch)}" viewBox="0 0 ${layout.width} ${layout.height}" preserveAspectRatio="xMidYMid meet">
+<g fill="none" stroke="#b8b8be" stroke-width="1.2">${edges}</g>${nodes}
+</svg>
+<text x="${f(W / 2)}" y="${f(H - m + foot * 0.2)}" text-anchor="middle" font-size="${f(foot * 0.45)}" fill="#6e6e73">${esc(o.footer)}</text>
+</svg>
+`;
+}

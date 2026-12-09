@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store';
 import { FAMILY, PLAN } from '../lib/site';
-import { FREE_FEATURES, PAID_FEATURES, PLAN_GB, PLAN_NAME, PLAN_PRICE, STORAGE_PACK, isPlan, type Plan } from '../lib/plans';
+import { FREE_FEATURES, LIFETIME_FEATURES, PAID_FEATURES, PLAN_GB, PLAN_NAME, PLAN_PRICE, STORAGE_PACK, isPlan, type Plan } from '../lib/plans';
 
 const BILLING = 'https://vatavan.com/#billing';
 const gb = (bytes: number) => (bytes / 1073741824);
@@ -49,6 +49,11 @@ export function AdminPlan() {
           <h4>Family and Lifetime {paid ? <span className="plantag family">Yours</span> : <span className="plantag free">Locked</span>}</h4>
           <ul className={paid ? 'ticks' : 'locks'}>{PAID_FEATURES.map((f) => <li key={f}>{f}</li>)}</ul>
           {!paid && <p className="muted small" style={{ marginTop: 12 }}>Family is ₹999 a year, or Lifetime ₹4,999 once. If a Family plan isn’t renewed, the site goes back to Free: nothing is deleted.</p>}
+        </div>
+        <div className={`card${plan === 'lifetime' ? '' : ' dim'}`}>
+          <h4>Lifetime only {plan === 'lifetime' ? <span className="plantag lifetime">Yours</span> : <span className="plantag free">Locked</span>}</h4>
+          <ul className={plan === 'lifetime' ? 'ticks' : 'locks'}>{LIFETIME_FEATURES.slice(1).map((f) => <li key={f}>{f}</li>)}</ul>
+          {plan === 'lifetime' && <p className="muted small" style={{ marginTop: 12 }}>For your own web address, write to hello@vatavan.com with the address you’d like; we set it up with you.</p>}
         </div>
       </div>
 

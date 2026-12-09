@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildFamily } from './family';
-import { chartPeople, layoutTree, sheet, suggestPaper, wrapName } from './printtree';
+import { chartPeople, layoutTree, printShopSvg, sheet, suggestPaper, wrapName } from './printtree';
 import type { Person } from './types';
 
 const p = (id: string, o: Partial<Person> = {}): Person => ({
@@ -50,5 +50,21 @@ describe('printable tree layout', () => {
     expect(suggestPaper(1100, 9000)).toBeNull();
     expect(sheet('A3', 1000, 3000)).toEqual({ w: 297, h: 420, portrait: true });
     expect(sheet('A3', 3000, 1000)).toEqual({ w: 420, h: 297, portrait: false });
+  });
+});
+
+describe('print-shop file (Lifetime)', () => {
+  const lay = layoutTree(fam, 'G', 9, label);
+  const svg = printShopSvg(lay, { family: 'The <Made-up> Family', title: 'The family tree', paper: 'A1', footer: 'Private to the family' });
+  it('is the paper size in millimetres plus 3 mm bleed, with every person', () => {
+    const portrait = lay.height > lay.width;
+    expect(svg).toContain(`width="${portrait ? 600 : 847}mm"`);
+    expect(svg).toContain(`height="${portrait ? 847 : 600}mm"`);
+    for (const id of ['G', 'A11', 'X1']) expect(svg).toContain(`>${id}</text>`);
+  });
+  it('escapes names and goes up to A0', () => {
+    expect(svg).toContain('The &lt;Made-up&gt; Family');
+    expect(svg).not.toContain('<Made-up>');
+    expect(printShopSvg(lay, { family: 'F', title: 't', paper: 'A0', footer: '' })).toMatch(/(1195|847)mm/);
   });
 });

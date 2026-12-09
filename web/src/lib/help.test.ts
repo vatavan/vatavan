@@ -31,10 +31,11 @@ describe('help', () => {
 
 describe('help on the Free plan', () => {
   it('says which answers need the Family plan, and only on Free', async () => {
-    const { helpFor, PAID_HELP, PLAN_NOTE, HELP } = await import('./help');
+    const { helpFor, PAID_HELP, PLAN_NOTE, FREE_NOTES, HELP } = await import('./help');
     for (const id of PAID_HELP) expect(HELP.some((h) => h.id === id), id).toBe(true);
     const free = helpFor('admin', undefined, false), paid = helpFor('admin', undefined, true);
     for (const h of free) expect(h.a.endsWith(PLAN_NOTE), h.id).toBe(PAID_HELP.has(h.id));
     for (const h of paid) expect(h.a.includes(PLAN_NOTE), h.id).toBe(false);
+    for (const [id, note] of Object.entries(FREE_NOTES)) { expect(free.find((h) => h.id === id)?.a.endsWith(note), id).toBe(true); expect(paid.find((h) => h.id === id)?.a.includes(note), id).toBe(false); }
   });
 });
