@@ -62,7 +62,7 @@ const cell = (v) => (v === true ? '<span class="cmp-yes" aria-label="Included">â
 export function compareHtml() {
   const head = `<thead><tr><th scope="col">What you get</th>${['free', 'family', 'lifetime'].map((id) => `<th scope="col">${esc(PLANS[id].name)}</th>`).join('')}</tr></thead>`;
   const body = COMPARE.map((g) => `<tbody><tr class="cmp-group"><th scope="rowgroup" colspan="4">${esc(g.group)}</th></tr>${g.rows.map(([f, ...v]) => `<tr><th scope="row">${esc(f)}</th>${v.map((x) => `<td>${cell(x)}</td>`).join('')}</tr>`).join('')}</tbody>`).join('');
-  return `<div class="cmp-wrap" id="compare"><table class="compare">${head}${body}</table></div><p class="small muted">${esc(COMPARE_NOTE)}</p>`;
+  return `<div class="cmp-wrap" id="compare"><table class="compare"><colgroup><col class="cmp-feat"><col class="cmp-plan"><col class="cmp-plan"><col class="cmp-plan"></colgroup>${head}${body}</table></div><p class="small muted">${esc(COMPARE_NOTE)}</p>`;
 }
 
 /** the chart as elements, for the app's pages */
@@ -72,6 +72,7 @@ export function compareTable() {
   return h('div', {},
     h('div', { class: 'cmp-wrap', id: 'compare' },
       h('table', { class: 'compare' },
+        h('colgroup', {}, h('col', { class: 'cmp-feat' }), ...ids.map(() => h('col', { class: 'cmp-plan' }))),
         h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'What you get'), ...ids.map((id) => h('th', { scope: 'col' }, PLANS[id].name)))),
         ...COMPARE.map((g) => h('tbody', {},
           h('tr', { class: 'cmp-group' }, h('th', { scope: 'rowgroup', colspan: '4' }, g.group)),
