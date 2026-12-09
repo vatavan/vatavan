@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PLANS, ORDER, FREE_FEATURES, PAID_FEATURES } from './src/plans.js';
 import { FAQ_ITEMS } from './src/faq.js';
+import { compareHtml } from './src/compare.js';
 import { mkdirSync } from 'node:fs';
 import { guides, render, sitemap } from './src/seo/guides.mjs';
 
@@ -42,7 +43,7 @@ export default defineConfig({
       const faqHtml = `<h2>Questions</h2>${FAQ_ITEMS.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`;
       const STATIC = {
         '/': `<h1>One banyan for every generation.</h1><p>Vatavan builds and hosts a private website for your family: your family tree across generations, each person’s records, a family calendar of birthdays, anniversaries and the festivals you keep, reminders by email, and a private place for photographs and stories. Only the relatives you invite, or approve when they ask, can get in.</p><p>For every Indian family: 28 traditions with their own family words and festivals, from Hindi and Tamil to Khasi and Goan Catholic. Ready in a minute, nothing to install.</p><p><a href="/#signup">Set up your family, free</a></p><p>Guides: <a href="/family-tree-maker">family tree maker for Indian families</a> · <a href="/private-family-website">private family website</a> · <a href="/family-tree-template">free family tree template (Excel)</a> · <a href="/relationship-names/">relationship names in Indian languages</a> · <a href="/festival-calendar">festival calendar</a>.</p><h2>See inside</h2><p>A made-up family’s website: the family tree, how two people are related, the calendar and each relative’s page.</p><p><img src="/brand/inside/tree.webp" alt="The family tree of a made-up family" width="800" height="500"></p><h2>Pricing</h2>${plansHtml}${faqHtml}`,
-        '/pricing.html': `<h1>Pricing.</h1><p>Every plan is for as many relatives as you have. Payments aren’t refundable once made.</p>${plansHtml}`,
+        '/pricing.html': `<h1>Pricing.</h1><p>Every plan is for as many relatives as you have. Payments aren’t refundable once made.</p>${plansHtml}<h2>Compare the plans</h2>${compareHtml()}`,
         '/about.html': '<h1>About Vatavan.</h1><p>Vatavan is subscription software (software as a service) that builds and hosts a private website for one family: its family tree, records, calendar and reminders, at an address like sharma.vatavan.com. Families sign up, add their family from a spreadsheet and invite their relatives. Vatavan is run from India; each family owns what it puts on its website.</p>',
         '/contact.html': '<h1>Contact us.</h1><p>Questions, help and billing: <a href="mailto:hello@vatavan.com">hello@vatavan.com</a>. Privacy requests: <a href="mailto:privacy@vatavan.com">privacy@vatavan.com</a>. Security: <a href="mailto:security@vatavan.com">security@vatavan.com</a>. We usually reply within one working day.</p>',
         '/privacy.html': '<h1>Privacy.</h1><p>What Vatavan keeps about you and your family, why, for how long, where it is stored, and what you can ask us to do. We never sell data, show ads or look at your family’s details. Write to <a href="mailto:privacy@vatavan.com">privacy@vatavan.com</a>.</p>',
