@@ -82,3 +82,17 @@ describe('bell', () => {
     expect(unreadCount(items, new Date(Date.now() + 1000).toISOString())).toBe(1);
   });
 });
+
+describe('matrilineal clans (Khasi, 0082)', () => {
+  const pp = (id: string, gender: 'm' | 'f'): Person => ({ id, given_name: id, surname: '', birth_surname: '', gender, birth_year: 1950, is_living: true, death_date: null, death_place: null, sort_key: null });
+  // Mother M (clan Lyngdoh) + father F (clan Syiem) → daughter D, son S; D marries H
+  const fam = buildFamily([pp('M', 'f'), pp('F', 'm'), pp('D', 'f'), pp('S', 'm'), pp('H', 'm')],
+    [{ child_id: 'D', parent_id: 'M', kind: 'birth' }, { child_id: 'D', parent_id: 'F', kind: 'birth' }, { child_id: 'S', parent_id: 'M', kind: 'birth' }, { child_id: 'S', parent_id: 'F', kind: 'birth' }],
+    [{ person_a: 'D', person_b: 'H', kind: 'married', is_current: true, start_date: null, place: null }]);
+  const own = (x: string) => ({ M: 'Lyngdoh', F: 'Syiem', H: 'Kharkongor' } as Record<string, string>)[x];
+  it('children carry their mother’s clan, and a married woman keeps hers', () => {
+    expect(tradition(fam, 'S', 'gothram', own, null, null, 'mother')).toEqual({ value: 'Lyngdoh', source: 'mother', via: 'M' });
+    expect(tradition(fam, 'D', 'gothram', own, null, null, 'mother')?.value).toBe('Lyngdoh');
+    expect(tradition(fam, 'D', 'gothram', own, null, null, 'father')?.source).toBe('husband');
+  });
+});

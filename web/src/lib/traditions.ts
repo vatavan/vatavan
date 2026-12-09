@@ -1,6 +1,7 @@
 import { isEngaged } from './family';
 import { currentPack } from './community';
-import { PAID } from './site';   // star birthdays and shraddhams by tithi: the Family plan (0081)
+import { PAID } from './site';
+import { birthRule, calOf, deathRules, nextFor } from './owndays';   // days by your own calendar: the Family plan (0081, 0082)
 import type { Family } from './family';
 import { daysUntil, fmtDay, nextAnniversary } from './format';
 import { NAKSHATRAMS, TAMIL_MONTHS, nextShraddham, nextTamilBirthday, tithiName, unpackStar, unpackTithi } from './panchang';
@@ -22,11 +23,9 @@ export function upcomingFor(f: Family, id: string, fields: Fields, days = 60): U
   const out: Upcoming[] = [];
   const within = (d: Date | null) => d && daysUntil(d) >= 0 && daysUntil(d) <= days;
   if (p.is_living) {
-    const star = unpackStar(fields.janma_nakshatram?.value);
-    if (star && currentPack().starBirthday && PAID) {
-      const d = nextTamilBirthday(star.month, star.star);
-      if (d && within(d)) out.push({ id, date: d, kind: 'tamil-birthday', title: 'Star birthday', sub: `${TAMIL_MONTHS[star.month]} ${NAKSHATRAMS[star.star]}` });
-    }
+    const br = PAID ? birthRule(calOf(fields, currentPack().id), fields, fields.birth_date?.value) : null;
+    const nb = br && nextFor(br.rule);
+    if (br && nb && within(nb)) out.push({ id, date: nb, kind: 'tamil-birthday', title: br.title[0].toUpperCase() + br.title.slice(1), sub: br.sub });
     const bd = fields.birth_date?.value;
     const d = bd ? nextAnniversary(bd) : null;
     if (d && within(d)) {
@@ -35,10 +34,9 @@ export function upcomingFor(f: Family, id: string, fields: Fields, days = 60): U
       out.push({ id, date: d, kind: m ? 'milestone' : 'birthday', title: m ? `Turns ${age}` : 'Birthday', sub: m ? `${m.name} year` : `Turns ${age}` });
     }
   } else {
-    const t = unpackTithi(fields.shraddha_tithi?.value);
-    if (t && PAID) {
-      const d = nextShraddham(t.month, t.tithi);
-      if (d && within(d)) out.push({ id, date: d, kind: 'shraddham', title: 'Shraddham', sub: `${TAMIL_MONTHS[t.month]} ${tithiName(t.tithi)}` });
+    for (const r of PAID ? deathRules(calOf(fields, currentPack().id), fields, p.death_date) : []) {
+      const d = nextFor(r.rule);
+      if (d && within(d)) out.push({ id, date: d, kind: 'shraddham', title: r.title[0].toUpperCase() + r.title.slice(1), sub: r.sub });
     }
     // the day they passed away, when the full date is known
     const dd = p.death_date && /^\d{4}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(p.death_date) ? nextAnniversary(p.death_date) : null;
@@ -74,7 +72,7 @@ export function byMonth(items: Upcoming[]): { key: string; label: string; birthd
  * so a daughter who married out never shows her father's gothram, and a wife who married in shows her husband's.
  */
 export type TraditionKey = 'gothram' | 'sutram' | 'vedam' | 'kuladeivam';
-export type TraditionSource = 'own' | 'family' | 'father' | 'husband';
+export type TraditionSource = 'own' | 'family' | 'father' | 'husband' | 'mother';
 export interface TraditionValue { value: string | null; source: TraditionSource; via?: string }
 
 export function husbandOf(f: Family, id: string): string | null {
@@ -85,11 +83,28 @@ export function husbandOf(f: Family, id: string): string | null {
 export function fatherOf(f: Family, id: string): string | null {
   return (f.parents.get(id) || []).find((q) => f.byId.get(q)?.gender === 'm') || null;
 }
+export function motherOf(f: Family, id: string): string | null {
+  return (f.parents.get(id) || []).find((q) => f.byId.get(q)?.gender === 'f') || null;
+}
 
 /** What this person carries for one tradition, and where it comes from. null: nothing to say. */
 export function tradition(f: Family, id: string, key: TraditionKey, own: (id: string) => string | undefined,
-  rootId: string | null | undefined, familyValue: string | null | undefined): TraditionValue | null {
+  rootId: string | null | undefined, familyValue: string | null | undefined, line: 'father' | 'mother' = currentPack().lineage || 'father'): TraditionValue | null {
   const seen = new Set<string>();
+  if (line === 'mother') {   // matrilineal (Khasi, 0082): the clan comes from the mother, and nobody changes it at marriage
+    const up = (x: string): TraditionValue | null => {
+      if (seen.has(x) || seen.size > 60) return null;
+      seen.add(x);
+      const mine = own(x);
+      if (mine) return { value: mine, source: 'own' };
+      if (x === rootId) return familyValue ? { value: familyValue, source: 'family' } : null;
+      const mother = motherOf(f, x);
+      if (!mother) return null;
+      const v = up(mother);
+      return v?.value ? { value: v.value, source: 'mother', via: mother } : null;
+    };
+    return up(id);
+  }
   const walk = (x: string): TraditionValue | null => {
     if (seen.has(x) || seen.size > 60) return null;
     seen.add(x);
@@ -113,6 +128,7 @@ export const TRADITION_NOTE: Record<Exclude<TraditionSource, 'own'>, string> = {
   family: 'The family’s, as recorded',
   father: 'Carried from father',
   husband: 'From her husband’s family',
+  mother: 'Carried from mother',
 };
 
 /** @deprecated kept for older callers: the line each person belongs to, relative to the founder. */

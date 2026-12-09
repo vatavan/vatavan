@@ -9,7 +9,7 @@ const PLANS_URL = 'https://vatavan.com/#billing';
 const FEATURES: Record<string, { title: string; pitch: string }> = {
   letters: { title: 'Letters', pitch: 'Write privately to one relative. Only the two of you can read it.' },
   events: { title: 'Family events', pitch: 'Free plans one upcoming event at a time. The Family plan has no limit: weddings, birthdays and get‑togethers side by side.' },
-  starDays: { title: 'Star birthdays and shraddhams', pitch: 'The yearly star birthday and shraddham worked out from each nakshatra and tithi, on the calendar and in Coming up, with the date in your own calendar and the day’s nakshatra and tithi.' },
+  starDays: { title: 'Days by your own calendar', pitch: 'Birthdays and remembrance days the way each family keeps them: by tithi with Pitru Paksha, by star, by the Islamic or Parsi date, with feast days. On the calendar and in Coming up, with each day’s date in your own calendar.' },
   slides: { title: 'Family photo slideshow', pitch: 'Up to 12 old family photos moving gently across the Home page. Free shows one.' },
   health: { title: 'Family health', pitch: 'See who has signed in, who is active and who still needs an invitation, so you know whom to ask next.' },
   print: { title: 'Print or save the tree', pitch: 'Print a wall chart, or download the whole tree as a file.' },
@@ -20,9 +20,9 @@ const FEATURES: Record<string, { title: string; pitch: string }> = {
 const KEY: Record<string, keyof typeof FEATURES> = {
   'Letters to relatives': 'letters', 'New letters': 'letters', Letters: 'letters', 'Family events': 'events',
   'Tree downloads and print-ready charts': 'print', 'Writing help': 'writing', 'Speaking instead of typing': 'voice', 'Colour themes': 'themes',
-  'Star birthdays and shraddhams': 'starDays', 'Family photo slideshow': 'slides', 'Family health': 'health', 'More events': 'events',
+  'Days by your own calendar': 'starDays', 'Family photo slideshow': 'slides', 'Family health': 'health', 'More events': 'events',
 };
-const ALSO = ['Letters', 'Family events', 'Star birthdays and shraddhams', 'AI writing help', 'AI voice to text', 'Print or save the tree', 'Colour themes', '10 GB for photos'];
+const ALSO = ['Letters', 'Family events', 'Days by your own calendar', 'AI writing help', 'AI voice to text', 'Print or save the tree', 'Colour themes', '10 GB for photos'];
 const feature = (what: string) => FEATURES[KEY[what] || ''] || { title: what, pitch: '' };
 
 const LockMark = ({ small = false }: { small?: boolean }) => (

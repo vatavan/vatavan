@@ -54,6 +54,8 @@ export interface Pack {
   festivals: FestivalGroup[];
   /** star (nakshatra) birthdays, as kept in Tamil Nadu and Kerala */
   starBirthday: boolean;
+  /** whose line the clan follows: the father's by default; the mother's for matrilineal traditions (Khasi) */
+  lineage?: 'father' | 'mother';
   /** South Indian art in the interface: woven borders, kolam, gopuram */
   art: 'south' | 'plain';
   /** right-to-left script */
@@ -483,7 +485,7 @@ export const PACKS: Record<CommunityId, Pack> = {
   syrian_christian: { id: 'syrian_christian', name: 'Syrian Christian (Kerala)', native: 'നസ്രാണി', lang: 'ml', hello: 'Namaskaram', term: dravidian(SYRIAN, (s) => (s === 'm' ? 'Machunan|മച്ചുനൻ' : s === 'f' ? 'Machuni|മച്ചുനി' : undefined), ['Marumakan|മരുമകൻ', 'Marumakal|മരുമകൾ']), menus: MENUS.ml, labels: G('Family house (Tharavad)', 'Parish'), date: 'malayalam', festivals: ['national', 'christian', 'kerala_christian', 'kerala'], starBirthday: false, art: 'plain', draft: true },
   nepali: { id: 'nepali', name: 'Nepali', native: 'नेपाली', lang: 'hi', hello: 'Namaste', term: (r) => fromTable(NEPALI, r), menus: MENUS.hi, menusFrom: 'Hindi', labels: G('Gotra', 'Kuldevta'), date: 'purnimanta', festivals: ['national', 'hindu', 'north', 'buddhist'], starBirthday: false, art: 'plain', draft: true },
   manipuri: { id: 'manipuri', name: 'Manipuri (Meitei)', native: 'Meiteilon', lang: 'en', hello: 'Khurumjari', term: (r) => fromTable(MANIPURI, r), menus: {}, labels: G('Yek salai / Sagei', 'Apokpa (ancestral deity)'), date: 'none', festivals: ['national', 'hindu'], starBirthday: false, art: 'plain', draft: true },
-  khasi: { id: 'khasi', name: 'Khasi', native: 'Ka Ktien Khasi', lang: 'en', hello: 'Khublei', term: (r) => fromTable(KHASI, r), menus: {}, labels: G('Kur (clan)', 'Iing (family house)'), date: 'none', festivals: ['national', 'christian'], starBirthday: false, art: 'plain', draft: true },
+  khasi: { id: 'khasi', name: 'Khasi', native: 'Ka Ktien Khasi', lang: 'en', hello: 'Khublei', term: (r) => fromTable(KHASI, r), menus: {}, labels: G('Kur (clan)', 'Iing (family house)'), date: 'none', festivals: ['national', 'christian'], starBirthday: false, art: 'plain', draft: true, lineage: 'mother' },
   mizo: { id: 'mizo', name: 'Mizo', native: 'Mizo ṭawng', lang: 'en', hello: 'Chibai', term: (r) => fromTable(MIZO, r), menus: {}, labels: G('Hnam (clan)', 'Church'), date: 'none', festivals: ['national', 'christian'], starBirthday: false, art: 'plain', draft: true },
   tulu: { id: 'tulu', name: 'Tulu', native: 'ತುಳು', lang: 'kn', hello: 'Namaskara', term: (r) => fromTable(TULU, r), menus: MENUS.kn, menusFrom: 'Kannada', labels: G('Bari (clan)', 'Daiva (family spirit)'), date: 'none', festivals: ['national', 'hindu', 'karnataka'], starBirthday: false, art: 'plain', draft: true },
   kodava: { id: 'kodava', name: 'Kodava', native: 'ಕೊಡವ', lang: 'kn', hello: 'Namaskara', term: (r) => fromTable(KODAVA, r), menus: MENUS.kn, menusFrom: 'Kannada', labels: G('Okka (family house)', 'Kaimada (ancestral shrine)'), date: 'none', festivals: ['national', 'hindu', 'karnataka'], starBirthday: false, art: 'plain', draft: true },

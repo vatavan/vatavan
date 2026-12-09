@@ -1623,4 +1623,12 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 select t.ok((select count(*) >= 0 from comeback_due()), 'the server can read who is due a come-back email');
 
+-- 0082: days by your own calendar; only known calendars and well-formed values, and never a caste field
+insert into profile_fields(person_id,field,value,visibility) values ('G','own_calendar','tithi','family'), ('G','death_tithi','Bhadrapada|Krishna Panchami','family'), ('A','feast_day','1203|St Francis Xavier','family');
+select t.eq((select count(*) from profile_fields where field in ('own_calendar','death_tithi','feast_day')), 3, 'a calendar, a tithi of passing and a feast day can be recorded');
+select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','own_calendar','brahmin','family')$$, 'only known calendars');
+select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','caste','x','private')$$, 'there is no caste field');
+select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','biradari','x','private')$$, 'nor biradari');
+select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','feast_day','St Anne','family')$$, 'a feast day needs its date');
+
 \echo ALL PRIVACY TESTS PASSED

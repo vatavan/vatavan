@@ -9,7 +9,7 @@ const find = (key) => rows.find(([f]) => f.toLowerCase().includes(key));
 
 test('every paid feature in the plan list is marked paid-only in the chart', () => {
   const paidOnly = rows.filter(([, free, family, life]) => free === false && family && life).map(([f]) => f.toLowerCase());
-  for (const key of ['writing help', 'voice to text', 'gedcom', 'colour themes', 'star birthdays', 'family health']) {
+  for (const key of ['writing help', 'voice to text', 'gedcom', 'colour themes', 'own calendar', 'family health']) {
     assert.ok(paidOnly.some((f) => f.includes(key)), `${key} should be Family and Lifetime only`);
     assert.ok(PAID_FEATURES.some((f) => f.toLowerCase().includes(key.split(' ')[0])), `${key} is in PAID_FEATURES`);
   }
