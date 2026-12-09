@@ -6,6 +6,18 @@ import { TRADITIONS } from './landing.js';
 import { PLANS, currentPlan } from './plans.js';
 
 const NAME = Object.fromEntries(TRADITIONS.map(([id, n]) => [id, n]));
+/** how far a sign-up got on today's path: sign up → confirm email → ask for a website → it's built → paid */
+function gotTo(r) {
+  const st = r.site?.status;
+  if (r.site?.demo) return 'Demo site';
+  if (r.site?.paid) return 'Website ready · paid';
+  if (st === 'ready') return 'Website ready';
+  if (st === 'deleted' || st === 'cancelled') return 'Website closed';
+  if (st === 'closing') return 'Website closing';
+  if (st === 'failed') return 'Build failed';
+  if (st) return 'Website being built';
+  return r.verified_at ? 'Confirmed email' : 'Signed up';
+}
 const STEPS = [['signed', 'Signed up'], ['sheet_checked', 'Checked their family sheet'], ['settings_saved', 'Saved their settings'],
   ['seed_made', 'Made their family file'], ['accounts_started', 'Started the accounts'], ['accounts_done', 'Finished the accounts']];
 const SIZE = { small: 'Up to 20', medium: '21 to 75', large: '76 to 125', clan: '126 to 200', bigger: 'More than 200', 'under-50': 'Under 50', '50-200': '50 to 200', '200-plus': 'More than 200' };
@@ -318,12 +330,16 @@ function dashboard(s, signOut, ctx = {}) {
       breakdown('Country', s.country, undefined, 5), breakdown('City', s.city, undefined, 6),
       breakdown('Family size', s.family_size, (k) => SIZE[k] || k, 7)),
     h('div', { class: 'card rise', style: '--i:8' }, h('h3', {}, 'Latest sign-ups'),
-      s.recent.length ? h('div', { class: 'tablewrap' }, h('table', {},
-        h('thead', {}, h('tr', {}, ['When', 'Name', 'Email', 'Family', 'Traditions', 'Place', 'Size', 'Got to'].map((t) => h('th', { scope: 'col' }, t)))),
-        h('tbody', {}, s.recent.map((r) => h('tr', {},
-          h('td', {}, fmt(r.created_at)), h('td', {}, r.name), h('td', {}, h('a', { href: `mailto:${r.email}` }, r.email)), h('td', {}, r.family_name || ''),
-          h('td', {}, NAME[r.community] || r.community || h('span', { class: 'muted' }, 'Not chosen')), h('td', {}, [r.city, r.country].filter(Boolean).join(', ')), h('td', {}, SIZE[r.family_size] || ''),
-          h('td', {}, (STEPS.filter(([k]) => r.steps.includes(k)).pop() || STEPS[0])[1])))))) : h('p', { class: 'muted' }, 'No sign-ups yet.')),
+      s.recent.length ? h('div', { class: 'tablewrap' }, h('table', { class: 'signups' },
+        h('thead', {}, h('tr', {}, ['When', 'Name and email', 'Email confirmed', 'Family website', 'Traditions', 'Got to', 'Last seen'].map((t) => h('th', { scope: 'col' }, t)))),
+        h('tbody', {}, s.recent.map((r) => { const site = r.site; const trad = site?.community || r.community; return h('tr', {},
+          h('td', {}, fmt(r.created_at)),
+          h('td', {}, h('b', {}, r.name), h('br'), h('a', { href: `mailto:${r.email}`, class: 'small' }, r.email)),
+          h('td', {}, r.verified_at ? '✓ Yes' : h('span', { class: 'muted' }, 'Not yet')),
+          h('td', {}, site ? [h('span', {}, site.name || r.family_name || ''), h('br'), h('a', { href: `https://${site.slug}.vatavan.com/`, target: '_blank', rel: 'noopener', class: 'small' }, `${site.slug}.vatavan.com`)] : h('span', { class: 'muted' }, 'Not asked for yet')),
+          h('td', {}, NAME[trad] || trad || h('span', { class: 'muted' }, 'Not chosen')),
+          h('td', {}, gotTo(r)),
+          h('td', {}, r.last_seen_at ? fmt(r.last_seen_at) : '')); }))) ) : h('p', { class: 'muted' }, 'No sign-ups yet.')),
   );
   const panel = h('div', { class: 'apanel', role: 'tabpanel' });
   const tabs = [['sites', 'Families', (hs.recent || []).filter((r) => LIVE.includes(r.status)).length], ['orders', 'Orders', (s.orders || []).length], ['people', 'Sign-ups and visits', s.signups]];
@@ -410,7 +426,8 @@ function breakdown(title, obj, label = (k) => k, i = 0) {
 }
 
 function csv(rows) {
-  const cols = ['created_at', 'name', 'email', 'family_name', 'community', 'city', 'country', 'family_size', 'last_seen_at', 'steps'];
+  const cols = ['created_at', 'name', 'email', 'verified_at', 'site', 'traditions', 'got_to', 'last_seen_at'];
+  rows = rows.map((r) => ({ ...r, site: r.site ? `${r.site.slug}.vatavan.com` : '', traditions: r.site?.community || r.community || '', got_to: gotTo(r) }));
   const cell = (v) => { const s = Array.isArray(v) ? v.join(' ') : v == null ? '' : String(v); const safe = /^[=+\-@]/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
   return '﻿' + [cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n') + '\n';
 }
