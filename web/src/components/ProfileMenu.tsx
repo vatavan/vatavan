@@ -66,9 +66,9 @@ export function ProfileMenu({ email, siteAdmin, go }: { email: string; siteAdmin
             <div className="profsec">
               <p className="profhd">{others.length ? 'Switch family' : 'Other families'}</p>
               {others.map((f) => (
-                <a key={f.slug} role="menuitem" className="proffam" href={`https://${f.slug}.${base}/`}>
+                <a key={f.slug} role="menuitem" className="proffam" href={`https://${famHost(f, base)}/`}>
                   <span className="famdot" aria-hidden="true">{((f.name || f.slug)[0] || '?').toUpperCase()}</span>
-                  <span className="famtxt"><b>{f.name || f.slug}</b><small>{f.slug}.{base}</small></span>
+                  <span className="famtxt"><b>{f.name || f.slug}</b><small>{famHost(f, base)}</small></span>
                   <PlanTag plan={f.plan} />
                 </a>
               ))}
@@ -87,3 +87,6 @@ export function ProfileMenu({ email, siteAdmin, go }: { email: string; siteAdmin
     </div>
   );
 }
+
+/** where a family lives: its own domain when it has one (0073: its members sign in there), else <slug>.<base> */
+export const famHost = (f: { slug: string; domain?: string | null }, base: string) => (f.domain ? f.domain : `${f.slug}.${base}`);

@@ -147,6 +147,7 @@ select set_config('request.headers', :'h2', false);
 select t.ok((select array_agg(slug order by slug) from my_families()) = array['family', 'second'], 'a login in two families sees both in its family switcher');
 select t.ok((select slug from my_families() where current) = 'second', 'and knows which one it is in');
 select t.ok((select bool_and(plan in ('free', 'family', 'lifetime')) from my_families()), 'and each family''s plan (0069)');
+select t.ok((select count(*) = 2 from my_families() where domain is null or domain <> ''), 'and each family''s own domain when it has one (0080)');
 select t.as_user('00000000-0000-0000-0000-0000000000f2');
 select t.ok((select array_agg(slug) from my_families()) = array['second'], 'someone in one family sees only that one');
 reset role;
