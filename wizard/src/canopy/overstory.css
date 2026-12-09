@@ -487,4 +487,6 @@
 @media (max-width:640px){.ovs-hero-promise::before{height:440px;width:170vw}}
 /* "Compare every feature" under the plan cards (front.tsx pricing.more) */
 .ovs-pricing-more { margin: 28px 0 0; text-align: center; }
-.ovs-pricing-more a { display: inline-flex; align-items: center; gap: 8px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.ovs-pricing-more a { display: inline-flex; align-items: center; gap: 8px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; max-width: 100%; }
+.ovs-pricing-more .ovs-arrow { width: 16px; height: 16px; flex: none; }
+@media (max-width: 420px) { .ovs-pricing-more a { white-space: normal; } }
