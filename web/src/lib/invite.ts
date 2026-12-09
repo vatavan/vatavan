@@ -28,11 +28,20 @@ export function joinEmail(hash: string): string | null {
 }
 export const isGmail = (email: string) => /@(gmail|googlemail)\.com$/i.test(email.trim());
 
+/**
+ * The invitation note. It asks for something small and personal ("are your details right?") rather than "join our
+ * website": relatives who ignore "sign up" usually answer a question about themselves (Dec 2026).
+ */
 export function inviteMessage(first: string, email: string, code?: string | null): string {
   const link = code ? inviteLink(code) : legacyInviteLink(email);
-  return `Hi${first ? ' ' + first : ''} 🙏 You're invited to our family website, ${FAMILY}.\n\nTap this link to join: ${link}\n\n` +
+  return `Hi${first ? ' ' + first : ''} 🙏 We're putting our family tree together on ${FAMILY}, our private family website. Could you check that your details are right? It takes a minute.\n\nOpen your invitation: ${link}\n\n` +
     `Sign in with the email you were invited with (${maskEmail(email)}). ${isGmail(email) ? 'Tap "Continue with Google", or tap ' : 'Tap '}"Email me a sign-in link" and open the email we send (check Spam or Promotions if it isn't in your inbox).\n\n` +
-    `It's private to invited family, and you choose who sees each of your details.`;
+    `Only invited family can see it, and you choose who sees each of your details.`;
+}
+
+/** A note asking relatives who aren't on the site yet to an event; only its title, date and place leave the site. */
+export function eventInviteMessage(head: string, eventUrl: string): string {
+  return `${head}\n\nWe're keeping who's coming and the photos on our family website, ${FAMILY}.\n\nAlready on it? Reply here: ${eventUrl}\nNot on it yet? Ask to join: ${siteUrl()}/#/join (sign in, add your name and your parents' names, and someone in the family lets you in).`;
 }
 
 /**
@@ -80,8 +89,8 @@ export function closeRelatives(f: Kin, me: string): string[] {
 
 /** A WhatsApp note asking someone to join by request (#/join), for relatives whose email you don't know. */
 export function joinRequestMessage(first: string): string {
-  return `Hi${first ? ' ' + first : ''} 🙏 Our family now has a private website, ${FAMILY}: the family tree, birthdays and festivals, old photos and family chats.\n\n` +
-    `Tap here to join: ${siteUrl()}/#/join\n\nSign in with Google or your email, fill in the short form (your name and your parents' names), and someone in the family will let you in. Only family can see anything on it.`;
+  return `Hi${first ? ' ' + first : ''} 🙏 We're putting our family tree together on ${FAMILY}, our private family website. Is your part of the family right? Have a look and help fill in what's missing.\n\n` +
+    `Ask to join here: ${siteUrl()}/#/join\n\nSign in with Google or your email, add your name and your parents' names, and someone in the family will let you in. Only family can see anything on it.`;
 }
 
 /** The invitation link for an elder's phone: opens with larger text (and menus in Tamil if asked), then the invitation. */

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { friendly } from '../lib/api';
 import { firstName, fullName } from '../lib/format';
-import { siteUrl } from '../lib/invite';
+import { eventInviteMessage, siteUrl } from '../lib/invite';
 import { fromIst, headcount, icsFor, isPast, KIND_ICON, KIND_LABEL, toIst, whenText } from '../lib/events';
 import { RichText } from '../lib/richtext';
 import type { EventKind, FamilyEvent, Rsvp, RsvpAnswer } from '../lib/types';
@@ -99,7 +99,10 @@ function EventPage({ e }: { e: FamilyEvent }) {
     try { await api.updatePhoto(id, { event_id: e.id }); await reload(); toast('Added to the event.'); }
     catch { toast('Only whoever shared a photo can add it to an event. Upload your own with Upload new.'); }
   }
-  const wa = `https://wa.me/?text=${encodeURIComponent(`${KIND_ICON[e.kind]} ${e.title}\n${whenText(e)}${e.place ? `\n${e.place}` : ''}\n\nDetails and RSVP on our family website: ${url}`)}`;
+  const head = `${KIND_ICON[e.kind]} ${e.title}\n${whenText(e)}${e.place ? `\n${e.place}` : ''}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(`${head}\n\nDetails and RSVP on our family website: ${url}`)}`;
+  // a family event is the best reason to bring in relatives who aren't on the site yet
+  const waJoin = `https://wa.me/?text=${encodeURIComponent(eventInviteMessage(head, url))}`;
 
   return (
     <div className="wrap events ev-page">
@@ -135,11 +138,12 @@ function EventPage({ e }: { e: FamilyEvent }) {
       <div className="stories-acts">
         <button className="pill small ghost" onClick={addToCalendar}>Add to my calendar</button>
         <a className="pill small ghost" href={wa} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+        {!e.cancelled_at && !past && <a className="pill small ghost" href={waJoin} target="_blank" rel="noopener noreferrer">Ask relatives who aren’t on the site</a>}
         {(mineEvent || isAdmin) && !e.cancelled_at && <button className="pill small ghost" onClick={() => setEdit(true)}>Edit</button>}
         {(mineEvent || isAdmin) && !e.cancelled_at && !past && <button className="tlink small nochev danger" onClick={cancel}>Cancel event</button>}
         {(mineEvent || isAdmin) && <button className="tlink small nochev danger" onClick={remove}>Delete</button>}
       </div>
-      <p className="note small">Share on WhatsApp sends only the title, date, place and link. Only invited family can open it.</p>
+      <p className="note small">Both WhatsApp buttons send only the title, date, place and links. Only family can open the event; relatives who aren’t on the site yet can ask to join, and someone in the family lets them in.</p>
 
       {(photos.length > 0 || past) && (
         <section className="section">
