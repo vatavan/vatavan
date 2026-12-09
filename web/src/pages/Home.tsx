@@ -9,6 +9,7 @@ import { BranchProgress, InviteNudge } from '../components/BringFamily';
 import { FestivalCardTile } from '../components/GreetingCard';
 import { EventsSoon, QuestionsNudge } from '../components/HomeExtras';
 import { CheckDetails } from '../components/CheckDetails';
+import { FillGaps } from '../components/FillGaps';
 import { ComingUp, InviteFamily, PrivacyLevels, Roots, Story, WhatYouCanDo } from '../components/FamilySections';
 import { Overview, SectionNav } from '../components/Overview';
 import { PhotoGrid } from './Photos';
@@ -109,6 +110,7 @@ export function Home() {
       <QuestionsNudge />
       <EventsSoon />
       <InviteNudge />
+      <FillGaps />
 
       <SectionNav />
       <p className="helpline">New here? <a href="#/help/start">Start with the quick help</a>, or tap any <span className="helpbtn inline" aria-hidden="true">?</span> for tips on that page.<HelpTip sections={['start', 'family']} label="Getting started" /></p>

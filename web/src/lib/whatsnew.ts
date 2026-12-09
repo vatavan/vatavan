@@ -16,6 +16,7 @@ export const RELEASES: Release[] = [
       { icon: '🌳', text: 'Share a branch of the tree as a picture: open anyone with children and choose Share this branch as a picture. Names only, never dates or photos.' },
       { icon: '📅', text: 'On a family event, Ask relatives who aren’t on the site sends a WhatsApp note with the event and a link to ask to join.', link: '#/events' },
       { icon: '💌', text: 'Invitations now ask relatives to check their details, which most people find easier to say yes to than “join a website”.' },
+      { icon: '🧩', text: 'Help fill in the tree: Home shows a few things the tree doesn’t know near you, like who a cousin married. Tap I know to tell the family admin, or Ask on WhatsApp to ask someone who’d know.' },
       { icon: '📲', text: 'No email address? Open a relative’s page and choose Ask on WhatsApp: they ask to join with their own Google or email, and a steward lets them in.' },
     ],
   },
