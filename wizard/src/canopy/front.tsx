@@ -157,7 +157,7 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
       work={null}
       process={{ kicker: 'How it works', title: 'From seed to canopy, without a single technical step.', steps: STEPS }}
       quotes={null}
-      pricing={{ kicker: 'Pricing', title: 'Free to start. More when your family wants it.', text: 'Every plan is for as many relatives as you have. Payments aren’t refundable once made.', plans: plans(member), quarterlyNote: '' }}
+      pricing={{ kicker: 'Pricing', title: 'Free to start. More when your family wants it.', text: 'Every plan is for as many relatives as you have. Payments aren’t refundable once made.', plans: plans(member), quarterlyNote: '', more: { label: 'Compare every feature, plan by plan', href: '/pricing' } }}
       faq={{ kicker: 'Questions', title: 'What families ask us first.', text: 'Anything else, write to hello@vatavan.com. A person answers every email.', items: FAQ }}
       cta={{ title: 'Plant your family’s banyan.', text: 'Free to start. Ready in a minute. Nothing to install.', button: cta }}
       footer={{

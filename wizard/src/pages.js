@@ -1,7 +1,8 @@
 // The business pages a payment provider's review looks for: About, Contact, Pricing, Cancellation & refunds.
 // Plain, accurate words: Vatavan is subscription software that builds and hosts a private website for one family.
 import { h } from './ui.js';
-import { PLANS, ORDER, STORAGE_PACK, SUPPORT, FREE_FEATURES, PAID_FEATURES } from './plans.js';
+import { PLANS, ORDER, STORAGE_PACK, SUPPORT } from './plans.js';
+import { compareTable } from './compare.js';
 
 export const BUSINESS = {
   name: 'Vatavan',
@@ -50,8 +51,7 @@ export function pricingPage(go) {
         h('thead', {}, h('tr', {}, h('th', {}, 'Plan'), h('th', {}, 'Storage'), h('th', {}, 'Price'))),
         h('tbody', {}, ...ORDER.map(row))),
       h('p', { class: 'small muted' }, `More storage on Family or Lifetime: ${STORAGE_PACK.price} ${STORAGE_PACK.per} for each ${STORAGE_PACK.gb} GB. Prices are in Indian rupees and are what you pay: no GST or other tax is added.`)),
-    card('On every plan, Free included.', ul(...FREE_FEATURES)),
-    card('Family and Lifetime add.', ul(...PAID_FEATURES)),
+    card('Compare the plans.', compareTable()),
     card('Always included.', ul(
       'Your family’s own private website and web address, hosted and kept up to date by us.',
       'Family tree, profiles, family calendar and email reminders.',

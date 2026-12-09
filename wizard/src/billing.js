@@ -1,5 +1,6 @@
 // #billing: Free, Family (₹999 a year), Lifetime (₹4,999 once), extra storage, and "pay what you like" support.
 // Razorpay's own Checkout collects card / UPI / bank details; Vatavan never sees them.
+import { compareTable } from './compare.js';
 import { h } from './ui.js';
 import { billing, familyStatus, me } from './api.js';
 import { PLANS, ORDER, STORAGE_PACK, SUPPORT, PAID_FEATURES, currentPlan, quotaGb } from './plans.js';
@@ -145,7 +146,7 @@ export function billingPage(go, mode = 'plan') {
       h('p', { class: 'lead' }, `${r.family_name} is on ${PLANS[st.plan].name}, with ${st.gb} GB of storage.`),
       h('p', {}, 'Free has the family tree, records, calendar, reminders and family notes. Family and Lifetime add family events, AI writing help, AI voice to text, tree downloads, themes and more storage. Everyone in the family joins free.'),
       h('div', { class: 'plans three' }, ...ORDER.map((id) => planCard(id, st)).filter(Boolean)),
-      h('div', { class: 'card soft' }, h('h3', {}, 'What Family and Lifetime add.'), h('ul', {}, PAID_FEATURES.map((f) => h('li', {}, f)))),
+      h('div', { class: 'card soft' }, h('h3', {}, 'Compare the plans.'), compareTable()),
       st.plan === 'free' ? h('p', { class: 'small muted' }, 'Have a voucher? You’ll enter it at checkout.') : null,
       spaceCard(st), receiptsCard(),
       h('p', { class: 'small muted' }, 'The price you see is what you pay: no GST or other tax is added. Pay with UPI, a card or net banking, through Razorpay. Your card, UPI and bank details go only to Razorpay. Payments are non-refundable once made (', h('a', { href: '/refunds' }, 'cancellation and refunds'), ').'),

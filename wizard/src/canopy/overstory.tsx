@@ -115,7 +115,7 @@ export interface OverstoryStudioLandingProps {
   work?: { kicker?: string; title?: string; items?: OvsCase[]; next?: string } | null
   process?: { kicker?: string; title?: string; steps?: OvsStep[] } | null
   quotes?: OvsQuote[] | null
-  pricing?: { kicker?: string; title?: string; text?: string; plans?: OvsPlan[]; quarterlyNote?: string } | null
+  pricing?: { kicker?: string; title?: string; text?: string; plans?: OvsPlan[]; quarterlyNote?: string; more?: { label: string; href: string } } | null
   faq?: { kicker?: string; title?: string; text?: string; items?: OvsFaq[] } | null
   cta?: { title?: string; text?: string; button?: string } | null
   footer?: { columns?: { title: string; links: OvsLink[] }[]; city?: string; timeZone?: string; note?: string; blurb?: string } | null
@@ -1423,6 +1423,7 @@ export default function OverstoryStudioLanding({
     text: pricing?.text || "Every engagement starts with a free 30-minute call and a written plan.",
     plans: pricing?.plans || (DEFAULT_PLANS as OvsPlan[]),
     quarterlyNote: pricing?.quarterlyNote === "" ? "" : pricing?.quarterlyNote || "Save 10%",
+    more: pricing?.more,
   }
   const fq = faq === null ? null : { kicker: faq?.kicker || "Questions", title: faq?.title || "Things founders ask us first.", text: faq?.text || "Anything else, write to us. A founder answers every email.", items: faq?.items || DEFAULT_FAQ }
   const ft = footer === null ? null : {
@@ -2342,6 +2343,7 @@ export default function OverstoryStudioLanding({
                   )
                 })}
               </div>
+              {pc.more ? <p className="ovs-pricing-more" data-rv><a href={pc.more.href}>{pc.more.label} <Arrow /></a></p> : null}
             </div>
           </section>
         ) : null}
