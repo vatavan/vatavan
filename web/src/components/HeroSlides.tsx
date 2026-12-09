@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import type { HeroPhoto } from '../lib/types';
+import { PAID } from '../lib/site';
 
 const SLIDE_MS = 9000;
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -11,7 +12,8 @@ export function heroSlides(info?: { hero_photos?: HeroPhoto[]; banner_path?: str
   return info?.banner_path ? [{ path: info.banner_path }] : [];
 }
 
-export function HeroSlides({ slides }: { slides: HeroPhoto[] }) {
+export function HeroSlides({ slides: all }: { slides: HeroPhoto[] }) {
+  const slides = PAID ? all : all.slice(0, 1);   // the slideshow is the Family plan (0081); Free shows the first photo
   const { fileUrl } = useStore();
   const [at, setAt] = useState(0);
   const [round, setRound] = useState<number[]>(() => slides.map(() => 0));

@@ -1,5 +1,6 @@
 import { isEngaged } from './family';
 import { currentPack } from './community';
+import { PAID } from './site';   // star birthdays and shraddhams by tithi: the Family plan (0081)
 import type { Family } from './family';
 import { daysUntil, fmtDay, nextAnniversary } from './format';
 import { NAKSHATRAMS, TAMIL_MONTHS, nextShraddham, nextTamilBirthday, tithiName, unpackStar, unpackTithi } from './panchang';
@@ -22,7 +23,7 @@ export function upcomingFor(f: Family, id: string, fields: Fields, days = 60): U
   const within = (d: Date | null) => d && daysUntil(d) >= 0 && daysUntil(d) <= days;
   if (p.is_living) {
     const star = unpackStar(fields.janma_nakshatram?.value);
-    if (star && currentPack().starBirthday) {
+    if (star && currentPack().starBirthday && PAID) {
       const d = nextTamilBirthday(star.month, star.star);
       if (d && within(d)) out.push({ id, date: d, kind: 'tamil-birthday', title: 'Star birthday', sub: `${TAMIL_MONTHS[star.month]} ${NAKSHATRAMS[star.star]}` });
     }
@@ -35,7 +36,7 @@ export function upcomingFor(f: Family, id: string, fields: Fields, days = 60): U
     }
   } else {
     const t = unpackTithi(fields.shraddha_tithi?.value);
-    if (t) {
+    if (t && PAID) {
       const d = nextShraddham(t.month, t.tithi);
       if (d && within(d)) out.push({ id, date: d, kind: 'shraddham', title: 'Shraddham', sub: `${TAMIL_MONTHS[t.month]} ${tithiName(t.tithi)}` });
     }

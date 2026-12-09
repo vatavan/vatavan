@@ -74,7 +74,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
         {link('#/tree', route.page === 'tree', I.tree, 'Family tree')}
         {link('#/related', route.page === 'related', I.related, 'How are we related?')}
         {link('#/calendar', route.page === 'calendar', I.calendar, 'Calendar')}
-        {link('#/events', route.page === 'events', I.events, 'Events', undefined, true)}
+        {link('#/events', route.page === 'events', I.events, 'Events')}
         {link('#/photos', route.page === 'photos', I.photos, 'Photos')}
 
         <p className="navgroup">{t('Notes and letters')}</p>

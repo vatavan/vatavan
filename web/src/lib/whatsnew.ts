@@ -10,6 +10,15 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-10',
+    title: 'Plans, a little clearer.',
+    notes: [
+      { icon: '📅', text: 'Every family can now plan an event, even on the Free plan: one upcoming event at a time. The Family plan has no limit.', link: '#/events' },
+      { icon: '✉️', text: 'On the Free plan you can now reply when a relative writes to you.', link: '#/chat' },
+      { icon: '🖨️', text: 'Lifetime families can download a print-shop file of the tree, sized for A0 to A4 with a border and your family’s name, for weddings and 60th birthdays. Lifetime also comes with 25 GB for photos.', link: '#/print' },
+    ],
+  },
+  {
+    date: '2026-12-10',
     title: 'Signing in is easier.',
     notes: [
       { icon: '🔢', text: 'The sign-in email now has a code as well as a button. If the button doesn’t work, type the code on the sign-in page.' },
