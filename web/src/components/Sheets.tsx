@@ -235,13 +235,13 @@ const checkPerson = (v: PersonInput) => {
   return '';
 };
 
-export function AddRelativeSheet({ id, onClose }: { id: string; onClose: () => void }) {
+export function AddRelativeSheet({ id, onClose, initialKind }: { id: string; onClose: () => void; initialKind?: RelativeKind }) {
   const { api, family, reload, toast } = useStore();
   const p = family.byId.get(id)!;
   const hasParents = (family.parents.get(id) || []).length > 0;
   const fullParents = (family.parents.get(id) || []).length >= 2;
   const spouses = family.spouses.get(id) || [];
-  const [kind, setKind] = useState<RelativeKind>(fullParents ? 'child' : 'parent');
+  const [kind, setKind] = useState<RelativeKind>(initialKind || (fullParents ? 'child' : 'parent'));
   const [other, setOther] = useState<string>(spouses[0] || '');
   const [v, setV] = useState<PersonInput>({ ...blank, surname: p.surname });
   const [busy, setBusy] = useState(false);
