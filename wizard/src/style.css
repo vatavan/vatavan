@@ -865,3 +865,8 @@ table.compare { width: 100%; min-width: 0; table-layout: fixed; border-collapse:
 .cmp-no { color: var(--muted, #a1907e); }
 .compare thead th { overflow-wrap: normal; }
 @media (max-width: 560px) { table.compare { font-size: 13.5px; } .compare col.cmp-feat { width: 40%; } .compare col.cmp-plan { width: 20%; } .compare th, .compare td { padding: 8px 4px; } .compare thead th { font-size: 12.5px; padding: 8px 2px; } .compare td { font-size: 12.5px; } }
+
+/* admin: latest sign-ups wraps instead of running off the card */
+table.signups { width: 100%; table-layout: auto; }
+table.signups th, table.signups td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+table.signups td:first-child, table.signups td:last-child { white-space: nowrap; }
