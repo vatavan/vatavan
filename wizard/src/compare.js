@@ -20,9 +20,9 @@ export const COMPARE = [
   ] },
   { group: 'Calendar and reminders', rows: [
     ['Family calendar: birthdays, anniversaries, remembrance days, festivals', true, true, true],
-    ['Nakshatra and shraddha tithi kept on each relative’s page', true, true, true],
-    ['Star birthdays and shraddhams worked out each year, on the calendar and in Coming up', false, true, true],
-    ['Each day’s nakshatra and tithi, and the date in your own calendar', false, true, true],
+    ['Each relative’s own calendar, nakshatra, tithi and feast day kept on their page', true, true, true],
+    ['Days by your own calendar: tithi, star, Islamic or Parsi birthdays and remembrance, Pitru Paksha, feast days', false, true, true],
+    ['Each day’s date in your own calendar, with nakshatra and tithi', false, true, true],
     ['Email reminders, the Sunday family email and phone notifications', true, true, true],
     ['Festival greeting cards in your tradition’s colours', true, true, true],
   ] },

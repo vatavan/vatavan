@@ -3,7 +3,10 @@ import { Fragment, useState } from 'react';
 import { useStore } from '../lib/store';
 import { friendly } from '../lib/api';
 import { preparePhoto } from '../lib/photos';
-import { ageFrom, firstName, fromInputDate, fullName, toInputDate } from '../lib/format';
+import { MONTHS, ageFrom, firstName, fromInputDate, fullName, toInputDate } from '../lib/format';
+import { LUNAR } from '../lib/calendar';
+import { MALAYALAM } from '../lib/community/dates';
+import { LUNAR_TITHIS, OWN_CALENDARS, amantaMonth, calName, defaultOwnCal, isOwnCal, packLunar, purnimantaMonth, unpackLunar, type OwnCal } from '../lib/owndays';
 import { NAKSHATRAMS, TAMIL_MONTHS, TITHI_OPTIONS } from '../lib/panchang';
 import {
   CONTACT_FIELDS, DEFAULT_VISIBILITY, VISIBILITY_LABEL, LIFE_EVENTS,
@@ -14,13 +17,13 @@ import { cutOffBy } from '../lib/family';
 import { Avatar, Sheet, go } from './common';
 import { InviteShare } from './InviteShare';
 
-type Kind = 'text' | 'date' | 'textarea' | 'tel' | 'email' | 'star' | 'tithi' | 'milestone' | 'marital';
+type Kind = 'text' | 'date' | 'textarea' | 'tel' | 'email' | 'star' | 'tithi' | 'milestone' | 'marital' | 'owncal' | 'ltithi' | 'mstar' | 'feast';
 /** South Indian traditions record sutram and vedam; every community names gotra and family deity its own way. */
 const south = () => currentPack().art === 'south';
 /** the family's traditions include any of these festival groups (Hindu, Sikh, Muslim, Christian…) */
 const keeps = (groups: string[]) => currentPack().festivals.some((g) => groups.includes(g));
 const labelOf = (f: { field: string; label: string }) => (f.field === 'gothram' ? currentPack().labels.gothram : f.field === 'kuladeivam' ? currentPack().labels.kuladeivam : f.label);
-interface Spec { field: FieldName; label: string; kind?: Kind; note?: string; wide?: boolean; list?: string; show?: (p: Person, age: number | null, c: { married: boolean; has: (f: FieldName) => boolean }) => boolean }
+interface Spec { field: FieldName; label: string; kind?: Kind; note?: string; wide?: boolean; list?: string; show?: (p: Person, age: number | null, c: { married: boolean; has: (f: FieldName) => boolean; cal: OwnCal }) => boolean }
 
 const SECTIONS: { title: string; hint?: string; fields: Spec[] }[] = [
   { title: 'About', fields: [
@@ -45,9 +48,14 @@ const SECTIONS: { title: string; hint?: string; fields: Spec[] }[] = [
     { field: 'kuladeivam', label: 'Kuladeivam' },
     { field: 'gurdwara', label: 'Family gurdwara', note: 'The gurdwara the family goes to, or the village gurdwara', show: (_p, _a, c) => keeps(['sikh']) || c.has('gurdwara') },
     { field: 'native_place', label: 'Native place', note: 'Village or agraharam the family comes from', wide: true },
-    { field: 'janma_nakshatram', label: 'Janma nakshatram', kind: 'star', note: 'Month and star (nakshatra) of birth. Used for the star birthday reminder.', wide: true, show: (_p, _a, c) => currentPack().starBirthday || c.has('janma_nakshatram') },
+    { field: 'own_calendar', label: 'Which calendar does the family keep their days by?', kind: 'owncal', wide: true, note: 'For the yearly birthday and remembrance by tithi, star, Islamic or Parsi date. Leave it on the family’s traditions if that’s right.' },
+    { field: 'janma_nakshatram', label: 'Janma nakshatram', kind: 'star', note: 'Month and star (nakshatra) of birth. Leave empty to work it out from the date of birth.', wide: true, show: (_p, _a, c) => c.cal === 'tamil' || c.cal === 'malayali' || c.has('janma_nakshatram') },
+    { field: 'birth_tithi', label: 'Birth tithi', kind: 'ltithi', note: 'Lunar month and tithi of birth. Leave empty to work it out from the date of birth.', wide: true, show: (p, _a, c) => (p.is_living && c.cal === 'tithi') || c.has('birth_tithi') },
+    { field: 'feast_day', label: 'Feast day', kind: 'feast', note: 'The saint’s day they celebrate as a name day.', wide: true, show: (_p, _a, c) => keeps(['christian', 'goa', 'kerala_christian']) || c.has('feast_day') },
     { field: 'horoscope', label: 'Horoscope notes', kind: 'textarea', note: 'Rasi, lagnam, jathagam details. Kept to themselves unless they choose otherwise.', wide: true },
-    { field: 'shraddha_tithi', label: 'Shraddham tithi', kind: 'tithi', note: 'Month and tithi of passing, for the yearly shraddh reminder.', wide: true, show: (p) => !p.is_living },
+    { field: 'shraddha_tithi', label: 'Shraddham tithi', kind: 'tithi', note: 'Tamil month and tithi of passing. Leave empty to work it out from the date of passing.', wide: true, show: (p, _a, c) => (!p.is_living && c.cal === 'tamil') || c.has('shraddha_tithi') },
+    { field: 'death_tithi', label: 'Tithi of passing', kind: 'ltithi', note: 'Lunar month and tithi, for the yearly shraddh and Pitru Paksha. Leave empty to work it out from the date of passing.', wide: true, show: (p, _a, c) => (!p.is_living && c.cal === 'tithi') || c.has('death_tithi') },
+    { field: 'death_star', label: 'Star of passing', kind: 'mstar', note: 'Malayalam month and nakshatram, for the yearly sraddham. Leave empty to work it out from the date of passing.', wide: true, show: (p, _a, c) => (!p.is_living && c.cal === 'malayali') || c.has('death_star') },
   ] },
   { title: 'Milestones', hint: 'Dates of ceremonies already held.', fields: [
     ...LIFE_EVENTS.map((e): Spec => ({ field: e.field, label: e.field === 'naamkaran' || e.name === e.about ? e.name : `${e.name} (${e.about})`, kind: 'milestone', show: (_p, _a, c) => keeps(e.groups) || c.has(e.field) })),
@@ -75,17 +83,55 @@ function VisSelect({ value, onChange, label }: { value: Visibility; onChange: (v
 }
 
 /** Two selects stored as "Month|Value". */
-function PairSelect({ id, value, onChange, options, label }: { id: string; value: string; onChange: (v: string) => void; options: readonly string[]; label: string }) {
+function PairSelect({ id, value, onChange, options, label, months, monthLabel = 'Tamil month' }: { id: string; value: string; onChange: (v: string) => void; options: readonly string[]; label: string; months?: readonly string[]; monthLabel?: string }) {
   const [m, v] = value.split('|');
   const set = (a: string, b: string) => onChange(a || b ? `${a}|${b}` : '');
   return (
     <div className="pair">
-      <select id={id} className="vis" value={m || ''} onChange={(e) => set(e.target.value, v || '')} aria-label={`${label}: Tamil month`}>
-        <option value="">Tamil month…</option>{TAMIL_MONTHS.map((x) => <option key={x}>{x}</option>)}
+      <select id={id} className="vis" value={m || ''} onChange={(e) => set(e.target.value, v || '')} aria-label={`${label}: ${monthLabel}`}>
+        <option value="">{monthLabel}…</option>{TAMIL_MONTHS.map((x, i) => <option key={x} value={x}>{months ? months[i] : x}</option>)}
       </select>
       <select className="vis" value={v || ''} onChange={(e) => set(m || '', e.target.value)} aria-label={label}>
         <option value="">{label.includes('tithi') ? 'Tithi…' : 'Nakshatram…'}</option>{options.map((x) => <option key={x}>{x}</option>)}
       </select>
+    </div>
+  );
+}
+
+/** Hindu lunar month + tithi. Stored amanta (the month ends on the new moon); shown the way the family names months:
+ *  purnimanta (North India) calls the dark half by the month that follows. */
+function LunarSelect({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  const purni = currentPack().date === 'purnimanta';
+  const cur = unpackLunar(value);
+  const [mo, setMo] = useState<number>(cur ? (purni ? purnimantaMonth(cur.lunar, cur.tithi) : cur.lunar) : -1);
+  const [ti, setTi] = useState<number>(cur ? cur.tithi : -1);
+  const set = (m: number, t: number) => { setMo(m); setTi(t); onChange(m >= 0 && t >= 0 ? packLunar(purni ? amantaMonth(m, t) : m, t) : m >= 0 || t >= 0 ? `${m >= 0 ? LUNAR[m] : ''}|` : ''); };
+  return (
+    <div className="pair">
+      <select id={id} className="vis" value={mo} onChange={(e) => set(+e.target.value, ti)} aria-label={`Lunar month${purni ? ' (purnimanta)' : ''}`}>
+        <option value={-1}>Lunar month…</option>{LUNAR.map((x, i) => <option key={x} value={i}>{x}</option>)}
+      </select>
+      <select className="vis" value={ti} onChange={(e) => set(mo, +e.target.value)} aria-label="Tithi">
+        <option value={-1}>Tithi…</option>{LUNAR_TITHIS.map((x, i) => <option key={x} value={i}>{x}</option>)}
+      </select>
+    </div>
+  );
+}
+
+/** a feast day: month and day, and the saint's name ("MMDD|Saint") */
+function FeastInput({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  const [md, saint = ''] = value.split('|');
+  const mm = md?.slice(0, 2) || '', dd = md?.slice(2, 4) || '';
+  const set = (m: string, d: string, s: string) => onChange(m || d || s.trim() ? `${m}${d}|${s.slice(0, 80)}` : '');
+  return (
+    <div className="pair">
+      <select id={id} className="vis" value={mm} onChange={(e) => set(e.target.value, dd, saint)} aria-label="Feast day: month">
+        <option value="">Month…</option>{MONTHS.map((x, i) => <option key={x} value={String(i + 1).padStart(2, '0')}>{x}</option>)}
+      </select>
+      <select className="vis" value={dd} onChange={(e) => set(mm, e.target.value, saint)} aria-label="Feast day: day">
+        <option value="">Day…</option>{Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((x) => <option key={x} value={x}>{+x}</option>)}
+      </select>
+      <input value={saint} maxLength={80} placeholder="Saint, e.g. St Anthony" aria-label="Saint" onChange={(e) => set(mm, dd, e.target.value)} />
     </div>
   );
 }
@@ -98,13 +144,16 @@ export function EditSheet({ id, onClose, draft }: { id: string; onClose: () => v
   const minor = isMinor(id);
   const age = ageFrom(current.birth_date?.value, p.birth_year, p.is_living) ?? (p.is_living && p.birth_year ? new Date().getFullYear() - p.birth_year : null);
   const married = (family.spouses.get(id) || []).some((sp) => snap.partners.some((x) => x.kind === 'married' && ((x.person_a === id && x.person_b === sp) || (x.person_b === id && x.person_a === sp))));
-  const ctx = { married, has: (f: FieldName) => !!current[f]?.value };
+  const toInput = (f: Spec, v: string) => (f.kind === 'date' || f.kind === 'milestone' ? toInputDate(v) : v);
+  const every = SECTIONS.flatMap((sec) => sec.fields).filter((f) => !(minor && CONTACT_FIELDS.includes(f.field)));
+  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(every.map((f) => [f.field, toInput(f, current[f.field]?.value || '')])));
+  const [vis, setVis] = useState<Record<string, Visibility>>(() => Object.fromEntries([...every.map((f) => f.field), 'photo' as FieldName].map((k) => [k, current[k]?.visibility || DEFAULT_VISIBILITY[k]])));
+  // the calendar chosen in this form decides which of its details are asked for (0082)
+  const cal: OwnCal = isOwnCal(vals.own_calendar) ? vals.own_calendar : defaultOwnCal(currentPack().id);
+  const ctx = { married, has: (f: FieldName) => !!current[f]?.value, cal };
   const sections = SECTIONS.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => !(minor && CONTACT_FIELDS.includes(f.field)) && (!f.show || f.show(p, age, ctx))) }))
     .filter((sec) => sec.fields.length);
   const fields = sections.flatMap((s) => s.fields);
-  const toInput = (f: Spec, v: string) => (f.kind === 'date' || f.kind === 'milestone' ? toInputDate(v) : v);
-  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.field, toInput(f, current[f.field]?.value || '')])));
-  const [vis, setVis] = useState<Record<string, Visibility>>(() => Object.fromEntries([...fields.map((f) => f.field), 'photo' as FieldName].map((k) => [k, current[k]?.visibility || DEFAULT_VISIBILITY[k]])));
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -120,6 +169,14 @@ export function EditSheet({ id, onClose, draft }: { id: string; onClose: () => v
         if (f.kind === 'date' || f.kind === 'milestone') {
           value = fromInputDate(raw);
           if (raw && !value) throw new Error(`Please pick a full date for ${f.label.toLowerCase()}.`);
+        }
+        if (f.kind === 'feast' && raw) {
+          const [md] = raw.split('|');
+          if (!/^(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(md || '')) throw new Error('Please choose the month and day of the feast.');
+        }
+        if (f.kind === 'ltithi' || f.kind === 'mstar') {
+          const [a, b] = raw.split('|');
+          if (raw && (!a || !b)) throw new Error(`Please choose both the month and the ${f.kind === 'mstar' ? 'nakshatram' : 'tithi'}.`);
         }
         if (f.kind === 'star' || f.kind === 'tithi') {
           const [a, b] = raw.split('|');
@@ -154,6 +211,12 @@ export function EditSheet({ id, onClose, draft }: { id: string; onClose: () => v
     if (f.kind === 'marital') return <select id={fid} className="vis" value={v} onChange={(e) => set(e.target.value)}><option value="">Not set</option>{Object.entries(MARITAL_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
     if (f.kind === 'star') return <PairSelect id={fid} value={v} onChange={set} options={NAKSHATRAMS} label="Nakshatram" />;
     if (f.kind === 'tithi') return <PairSelect id={fid} value={v} onChange={set} options={TITHI_OPTIONS} label="Shraddham tithi" />;
+    if (f.kind === 'owncal') return <select id={fid} className="vis" value={v} onChange={(e) => set(e.target.value)}>
+      <option value="">The family’s traditions ({calName(defaultOwnCal(currentPack().id))})</option>
+      {OWN_CALENDARS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>;
+    if (f.kind === 'ltithi') return <LunarSelect id={fid} value={v} onChange={set} />;
+    if (f.kind === 'mstar') return <PairSelect id={fid} value={v} onChange={set} options={NAKSHATRAMS} label="Nakshatram" months={MALAYALAM} monthLabel="Malayalam month" />;
+    if (f.kind === 'feast') return <FeastInput id={fid} value={v} onChange={set} />;
     const type = f.kind === 'milestone' ? 'date' : f.kind || 'text';
     return <input id={fid} type={type} value={v} maxLength={300} list={f.list}
       max={type === 'date' ? new Date().toISOString().slice(0, 10) : undefined} onChange={(e) => set(e.target.value)} />;

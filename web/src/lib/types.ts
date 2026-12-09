@@ -11,6 +11,8 @@ export const FIELDS = [
   // 0053: every tradition's milestones, and the family gurdwara
   'naamkaran', 'annaprashan', 'mundan', 'amrit_sanchar', 'dastar_bandi',
   'aqiqah', 'bismillah', 'hajj', 'baptism', 'first_communion', 'confirmation', 'gurdwara',
+  // 0082: days by the person's own calendar, and a feast day
+  'own_calendar', 'birth_tithi', 'death_tithi', 'death_star', 'feast_day',
 ] as const;
 export type FieldName = (typeof FIELDS)[number];
 export const CONTACT_FIELDS: FieldName[] = ['phone', 'email', 'address'];
@@ -25,6 +27,7 @@ export const DEFAULT_VISIBILITY: Record<FieldName, Visibility> = {
   engagement: 'family', engaged_to: 'family', marital_status: 'family',
   naamkaran: 'family', annaprashan: 'family', mundan: 'family', amrit_sanchar: 'family', dastar_bandi: 'family',
   aqiqah: 'family', bismillah: 'family', hajj: 'family', baptism: 'family', first_communion: 'family', confirmation: 'family', gurdwara: 'family',
+  own_calendar: 'family', birth_tithi: 'close', death_tithi: 'family', death_star: 'family', feast_day: 'family',
 };
 
 export const FIELD_LABEL: Record<FieldName, string> = {
@@ -38,6 +41,7 @@ export const FIELD_LABEL: Record<FieldName, string> = {
   naamkaran: 'Naming ceremony', annaprashan: 'Annaprashan', mundan: 'Mundan', amrit_sanchar: 'Amrit Sanchar', dastar_bandi: 'Dastar Bandi',
   aqiqah: 'Aqiqah', bismillah: 'Bismillah', hajj: 'Hajj', baptism: 'Baptism', first_communion: 'First Holy Communion', confirmation: 'Confirmation',
   gurdwara: 'Family gurdwara',
+  own_calendar: 'Days kept by', birth_tithi: 'Birth tithi', death_tithi: 'Tithi of passing', death_star: 'Star of passing', feast_day: 'Feast day',
 };
 
 /**

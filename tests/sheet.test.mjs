@@ -82,3 +82,10 @@ test('the sample family imports cleanly', async () => {
   assert.equal(r.persons.length, 29);
   assert.ok(r.persons.filter((p) => !p.is_living).length >= 3);
 });
+
+test('never reads a caste, jati or biradari column, and says so (0082)', () => {
+  const r = rowsToRecords([{ 'First name': 'Asha', 'Caste': 'x', 'Sub-caste': 'y', 'Biradari': 'z', 'Gotra': 'Kashyap' }]);
+  assert.equal(r.problems.length, 0);
+  assert.ok(r.notes.some((n) => /never keeps caste/.test(n) && n.includes('Caste') && n.includes('Sub-caste') && n.includes('Biradari')));
+  assert.ok(!JSON.stringify(r.fields).match(/"x"|"y"|"z"/), 'nothing from those columns is kept');
+});

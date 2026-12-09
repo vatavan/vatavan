@@ -3,7 +3,7 @@ import { TAMIL_MONTHS } from '../panchang';
 import type { DateStyle } from './packs';
 
 /** Month names for each regional calendar (solar months by the sun's sign, so they line up with the Tamil ones). */
-const MALAYALAM = ['Medam', 'Edavam', 'Mithunam', 'Karkidakam', 'Chingam', 'Kanni', 'Thulam', 'Vrischikam', 'Dhanu', 'Makaram', 'Kumbham', 'Meenam'];
+export const MALAYALAM = ['Medam', 'Edavam', 'Mithunam', 'Karkidakam', 'Chingam', 'Kanni', 'Thulam', 'Vrischikam', 'Dhanu', 'Makaram', 'Kumbham', 'Meenam'];
 const ODIA = ['Baisakha', 'Jyeshtha', 'Asadha', 'Srabana', 'Bhadraba', 'Aswina', 'Kartika', 'Margasira', 'Pausa', 'Magha', 'Phalguna', 'Chaitra'];
 const ASSAMESE = ['Bohag', 'Jeth', 'Aahar', 'Xaon', 'Bhada', 'Aahin', 'Kati', 'Aghun', 'Puh', 'Magh', 'Phagun', 'Sot'];
 const BENGALI = ['Boishakh', 'Joishtho', 'Asharh', 'Srabon', 'Bhadro', 'Ashwin', 'Kartik', 'Ogrohayon', 'Poush', 'Magh', 'Falgun', 'Choitro'];

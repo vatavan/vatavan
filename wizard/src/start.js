@@ -105,7 +105,7 @@ export function startPage(go) {
           h('span', { class: 'planopt-body' },
             id === 'family' ? h('span', { class: 'planbadge' }, 'Most families') : null,
             h('b', {}, p.name), h('span', { class: 'planopt-price' }, h('strong', {}, p.price), p.per ? ' ' + p.per : ''),
-            h('span', { class: 'sub' }, id === 'free' ? `${FREE_FEATURES.slice(0, 3).join(', ')} and ${p.gb} GB of storage.` : id === 'family' ? `Everything in Free, plus letters, unlimited events, star birthdays and shraddhams, AI writing and voice help, tree downloads, themes and ${p.gb} GB. Renews yearly.` : `Everything in Family, paid once and yours for good, plus your own web address, a print-shop file of the tree and ${p.gb} GB.`))); })),
+            h('span', { class: 'sub' }, id === 'free' ? `${FREE_FEATURES.slice(0, 3).join(', ')} and ${p.gb} GB of storage.` : id === 'family' ? `Everything in Free, plus letters, unlimited events, days by your own calendar, AI writing and voice help, tree downloads, themes and ${p.gb} GB. Renews yearly.` : `Everything in Family, paid once and yours for good, plus your own web address, a print-shop file of the tree and ${p.gb} GB.`))); })),
       planNote,
       h('details', { class: 'planmore' }, h('summary', {}, 'What Family and Lifetime add'), h('ul', {}, PAID_FEATURES.map((x) => h('li', {}, x))))),
     h('div', { class: 'stepblock' },

@@ -10,6 +10,15 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-10',
+    title: 'Every family’s own calendar.',
+    notes: [
+      { icon: '🪔', text: 'Birthdays and remembrance days can now follow your own calendar: by tithi in the Hindu lunar month (with Pitru Paksha), by star for Tamil and Malayali families, by the Islamic date, or by the Parsi day and month. Choose it on each relative’s page in Edit profile.', link: '#/calendar' },
+      { icon: '✝️', text: 'Catholic families can add a feast day to each relative’s page.' },
+      { icon: '🌿', text: 'Home asks whether your traditions are right for you, so the family words, festivals and calendar fit your side of the family. Khasi families’ clans now follow the mother’s line.' },
+    ],
+  },
+  {
+    date: '2026-12-10',
     title: 'Plans, a little clearer.',
     notes: [
       { icon: '📅', text: 'Every family can now plan an event, even on the Free plan: one upcoming event at a time. The Family plan has no limit.', link: '#/events' },

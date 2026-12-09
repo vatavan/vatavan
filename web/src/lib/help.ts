@@ -65,7 +65,7 @@ export const HELP: HelpItem[] = [
   { id: 'wedding', section: 'profile', q: 'How do we add our wedding date?', a: 'On your profile, under **Milestones**, tap **Add the date** next to Wedding (or **Add wedding date** on the **Calendar** page). Either of you can set it. It appears on the calendar as your anniversary.' },
   { id: 'gothram', section: 'profile', q: 'Why does my profile show a gothram I didn’t enter?', a: 'Gothram, sutram, vedam and kuladeivam follow the family tradition: sons and unmarried daughters carry their father’s, and a married woman takes her husband’s family’s. If yours is different, add it on your profile and your own entry wins.' },
   { id: 'others', section: 'profile', q: 'Can I fill in details for my parents or children?', a: 'Yes, for close family who **haven’t joined** yet, and for relatives who have passed away. Open their profile and tap **Edit profile**. Once someone joins, their profile is theirs to edit. Parents look after children’s profiles until 18.' },
-  { id: 'star', section: 'profile', q: 'How do I add my nakshatram or shraddham tithi?', a: 'In **Edit profile**, under traditions, pick the month and the star (or tithi). The calendar then shows your star birthday (with Tamil or Malayalam traditions), or the shraddh, each year.' },
+  { id: 'star', section: 'profile', q: 'How are birthdays and remembrance days kept by our own calendar?', a: 'Every family keeps them its own way: by tithi in the Hindu lunar month (with Pitru Paksha), by star (Tamil and Malayali families), by the Islamic date, by the Parsi day and month, or simply by the date. In **Edit profile**, under traditions, choose which calendar the family keeps for that person. Add the star or tithi if you know it; otherwise it is worked out from the full date. Catholic families can add a feast day too. Nothing about caste is ever asked or kept.' },
 
   // corrections
   { id: 'wrong', section: 'corrections', q: 'Something in the tree is wrong. How do I get it fixed?', a: `Open the person’s profile and tap **Suggest a correction**. It opens WhatsApp with a message to the family admin, ready to fill in. For yourself and your close family (husband or wife, parents, children, brothers and sisters) you can fix a name, birth year or passing yourself with **Edit tree details**. Stewards and admins can fix anyone.` },
@@ -94,7 +94,7 @@ export const HELP: HelpItem[] = [
   { id: 'rel-tamil', section: 'related', q: 'The family word looks wrong.', a: 'Family words depend on whether a relative is on your mother’s or father’s side, older or younger, and on your community. Pick yours in the menu under **Theme** → **Traditions**. If a word still looks wrong, tell us in **Family notes** so we can correct it.' },
 
   // calendar
-  { id: 'cal-what', section: 'calendar', q: 'What’s on the calendar?', a: 'The date in your own calendar (Tamil, Malayalam, Bengali, lunar or Hijri), nakshatra and tithi for every day, the festivals you keep, and our family days: birthdays, star birthdays, wedding anniversaries, remembrance days and shraddhs.' },
+  { id: 'cal-what', section: 'calendar', q: 'What’s on the calendar?', a: 'The date in your own calendar (Tamil, Malayalam, Bengali, lunar or Hijri), nakshatra and tithi for every day, the festivals you keep, and our family days: birthdays, wedding anniversaries, remembrance days, and each relative’s days by their own calendar (tithi, star, Islamic or Parsi, and feast days).' },
   { id: 'cal-missing', section: 'calendar', q: 'Why isn’t someone’s birthday showing?', a: 'Either their birth date isn’t recorded, or they’ve kept it to close family or to themselves. Living people’s dates show only after they’ve agreed to share.' },
   { id: 'cal-day', section: 'calendar', q: 'How do I see details for a day?', a: 'Tap the day. You’ll see its date in your calendar, star, tithi, festivals and family occasions. **Today** brings you back to the current month.' },
 
@@ -176,7 +176,7 @@ export const PLAN_NOTE = ' This comes with the Family plan: on the Free plan, as
 export const FREE_NOTES: Record<string, string> = {
   'events-plan': ' On the Free plan the family can have one upcoming event at a time; the Family plan has no limit.',
   'chat-start': ' On the Free plan you can reply whenever a relative writes to you; starting a letter comes with the Family plan.',
-  'cal-what': ' On the Free plan, star birthdays, shraddhams and each day’s nakshatra and tithi come with the Family plan.',
+  'cal-what': ' On the Free plan, days by your own calendar (tithi, star, Islamic or Parsi) and each day’s nakshatra and tithi come with the Family plan.',
 };
 export const withPlanNote = (h: HelpItem, paid = PAID): HelpItem =>
   paid ? h : FREE_NOTES[h.id] ? { ...h, a: h.a + FREE_NOTES[h.id] } : PAID_HELP.has(h.id) ? { ...h, a: h.a + PLAN_NOTE } : h;

@@ -223,8 +223,8 @@ function RootsSheet({ onClose }: { onClose: () => void }) {
 export function ComingUp({ items: given }: { items: Upcoming[] }) {
   const { family, myId, snap } = useStore();
   const pack = usePack();
-  // star (nakshatra) birthdays are a Tamil and Kerala custom
-  const items = pack.starBirthday ? given : given.filter((u) => u.kind !== 'tamil-birthday');
+  // each relative's days by their own calendar are already worked out (0082)
+  const items = given;
   const joined = useMemo(() => new Set(snap.joined), [snap.joined]);
   const [all, setAll] = useState<Set<string>>(new Set());
   const LIMIT = 6;
@@ -279,7 +279,7 @@ export function ComingUp({ items: given }: { items: Upcoming[] }) {
           </div>
         </div>
       ))}
-      {items.some((u) => u.kind === 'tamil-birthday' || u.kind === 'shraddham') && <p className="uphint">Star birthdays and shraddhams are worked out from the Hindu calendar (panchang). Please confirm with your own panchang.</p>}
+      {items.some((u) => u.kind === 'tamil-birthday' || u.kind === 'shraddham') && <p className="uphint">Days by each relative’s own calendar (tithi, star, Islamic or Parsi date) are worked out for India. They can differ by a day from your panchang or moon sighting: please check before a ceremony.</p>}
     </section>
   );
 }

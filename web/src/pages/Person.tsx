@@ -3,10 +3,11 @@ import { BranchPictureSheet } from '../components/BranchPicture';
 import { useState } from 'react';
 import { useStore } from '../lib/store';
 import { hostOf, isEngaged, kindOf, lineageOf, siblingsOf } from '../lib/family';
-import { ageFrom, ago, firstName, fmtDate, fmtDay, fullName, yearOf } from '../lib/format';
-import { nextShraddham, nextTamilBirthday, unpackStar, unpackTithi } from '../lib/panchang';
+import { MONTHS, ageFrom, ago, firstName, fmtDate, fmtDay, fullName, yearOf } from '../lib/format';
+import { BIRTH_FIELD, DEATH_FIELD, birthRule, calName, calOf, deathRules, nextFor, unpackFeast, type OwnDay } from '../lib/owndays';
+import { PAID } from '../lib/site';
 import { kinTerm, usePack } from '../lib/community';
-import { TRADITION_NOTE, starLabel, tithiLabel, tradition } from '../lib/traditions';
+import { TRADITION_NOTE, tradition } from '../lib/traditions';
 import { LIFE_EVENTS, MARITAL_STATUS, MILESTONES, VISIBILITY_LABEL, type FieldName } from '../lib/types';
 import { Avatar, go } from '../components/common';
 import { ElderSheet, isElder } from '../components/BringFamily';
@@ -149,17 +150,22 @@ export function Person({ id }: { id: string }) {
           if (!t) continue;
           if (t.source === 'own') { add(k, label, t.value!); continue; }
           const who = t.via ? firstName(family.byId.get(t.via)) : '';
-          if (t.value) add(k, label, t.value, t.source === 'husband' ? `From her husband${who ? ` ${who}` : ''}’s family` : t.source === 'father' ? `${TRADITION_NOTE.father}${who ? ` (${who})` : ''}` : TRADITION_NOTE.family);
+          if (t.value) add(k, label, t.value, t.source === 'husband' ? `From her husband${who ? ` ${who}` : ''}’s family` : t.source === 'father' || t.source === 'mother' ? `${TRADITION_NOTE[t.source]}${who ? ` (${who})` : ''}` : TRADITION_NOTE.family);
           else if (k === 'gothram' && t.source === 'husband') add(k, label, 'Not recorded yet', `Follows her husband${who ? ` ${who}` : ''}’s family. ${who ? `Add it on ${who}’s profile.` : ''}`.trim());
         }
         add('native_place', 'Native place', f.native_place?.value);
         add('gurdwara', 'Family gurdwara', f.gurdwara?.value);
-        const star = unpackStar(f.janma_nakshatram?.value);
-        const nb = star && p.is_living ? nextTamilBirthday(star.month, star.star) : null;
-        add('janma_nakshatram', 'Janma nakshatram', f.janma_nakshatram && starLabel(f.janma_nakshatram.value), nb ? `Next Tamil birthday around ${fmtDay(nb)}` : undefined);
-        const tt = unpackTithi(f.shraddha_tithi?.value);
-        const ns = tt ? nextShraddham(tt.month, tt.tithi) : null;
-        add('shraddha_tithi', 'Shraddham', f.shraddha_tithi && tithiLabel(f.shraddha_tithi.value), ns ? `Next around ${fmtDay(ns)}` : undefined);
+        // days by this person's own calendar (0082): which calendar, then the yearly birthday or remembrance it gives
+        const cal = calOf(f, pack.id);
+        add('own_calendar', 'Days kept by', calName(cal), f.own_calendar ? undefined : `From the family’s traditions.${manage ? ' Change it in Edit profile if it isn’t right.' : ''}`);
+        const own = p.is_living ? [birthRule(cal, f, f.birth_date?.value)].filter((x): x is OwnDay => !!x) : deathRules(cal, f, p.death_date);
+        const field = ((p.is_living ? BIRTH_FIELD[cal] : DEATH_FIELD[cal]) || 'own_calendar') as FieldName;
+        for (const o of own) {
+          const nx = PAID ? nextFor(o.rule) : null;
+          add(field, o.title[0].toUpperCase() + o.title.slice(1), o.sub,
+            [nx ? `Next around ${fmtDay(nx)}` : PAID ? '' : 'Reminders come with the Family plan', o.worked ? 'worked out from the date' : ''].filter(Boolean).join(' · ') || undefined);
+        }
+        if (f.feast_day) { const fd = unpackFeast(f.feast_day.value); if (fd) add('feast_day', 'Feast day', `${fd.d} ${MONTHS[fd.m]}`, fd.saint || undefined); }
         add('horoscope', 'Horoscope', f.horoscope?.value);
         if (!items.length) return null;
         return (
@@ -168,7 +174,9 @@ export function Person({ id }: { id: string }) {
             <div className="facts">{items.map((x) => (
               <div className="fact" key={x.k}><small>{x.k}{chip(x.field)}</small><b>{x.v}</b>{x.sub && <span>{x.sub}</span>}</div>
             ))}</div>
-            {(nb || ns) && <p className="uphint">Dates are worked out from the Tamil calendar. Please confirm with your panchangam.</p>}
+            {manage && !f.own_calendar && <div className="nudge small"><p>Is the {calName(cal)} right for {first}? Families across India keep birthdays and remembrance by tithi, star, Islamic or Parsi date, or simply the date.</p>
+              <button className="pill small" onClick={() => setSheet('edit')}>Choose the calendar</button></div>}
+            {own.length > 0 && cal !== 'date' && <p className="uphint">Worked out for India by the {calName(cal)}. It can differ by a day from your panchang or moon sighting: please check before a ceremony.</p>}
           </section>
         );
       })()}

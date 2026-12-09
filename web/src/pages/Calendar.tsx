@@ -130,7 +130,7 @@ export function Calendar({ at }: { at?: string }) {
               );
             })}
           </div>
-          {!PAID && pack.date !== 'none' && <PlanGate what="Star birthdays and shraddhams" compact />}
+          {!PAID && <PlanGate what="Days by your own calendar" compact />}
           <p className="uphint">Dates, stars, tithis and festivals are calculated for India (Lahiri; Islamic days from the Umm al-Qura calendar). They may differ by a day from your local panchang or moon sighting; please check before an important ceremony.</p>
         </div>
 

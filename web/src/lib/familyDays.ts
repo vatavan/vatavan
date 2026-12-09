@@ -1,22 +1,14 @@
 import type { Family } from './family';
 import { currentPack } from './community';
-import { PAID } from './site';   // star birthdays and shraddhams by tithi: the Family plan (0081)
+import { PAID } from './site';   // days by your own calendar: the Family plan (0081, 0082)
 import { firstName, fullName } from './format';
-import { unpackStar, unpackTithi } from './panchang';
+import { birthRule, calOf, daysFor, deathRules, unpackFeast } from './owndays';
 import { dayKey, yearDays, type CalDay, type CalEvent } from './calendar';
 import type { Partnership, ProfileField } from './types';
 
 type Fields = Partial<Record<string, ProfileField>>;
 const full = (s?: string | null) => !!s && /^\d{4}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(s);
 const MILESTONE: Record<number, string> = { 60: 'Shashtiabdapoorthi', 70: 'Bhimaratha Shanti', 80: 'Sathabhishekam', 100: 'Poornabhishekam' };
-
-/** The days in Tamil month `month` matching `ok`, grouped by occurrence; the second day is taken when there are two (as families do). */
-function inTamilMonth(days: CalDay[], year: number, month: number, ok: (d: CalDay) => boolean): CalDay[] {
-  const hits = days.filter((d) => d.tamilMonth === month && ok(d));
-  const groups: CalDay[][] = [];
-  for (const h of hits) { const g = groups[groups.length - 1]; if (g && h.date.getTime() - g[0].date.getTime() < 40 * 86400000) g.push(h); else groups.push([h]); }
-  return groups.map((g) => (g.length > 1 ? g[1] : g[0])).filter((d) => d.y === year);
-}
 
 /**
  * The family's own days in a year: birthdays (and milestone birthdays), Tamil birthdays by
@@ -27,7 +19,6 @@ export function familyDays(year: number, f: Family, fieldsOf: (id: string) => Fi
   canShow: (id: string) => boolean): Map<string, CalEvent[]> {
   const out = new Map<string, CalEvent[]>();
   const put = (key: string, e: CalEvent) => out.set(key, [...(out.get(key) || []), e]);
-  const days = yearDays(year);
   for (const p of f.byId.values()) {
     const fl = fieldsOf(p.id);
     const name = firstName(p);
@@ -41,10 +32,14 @@ export function familyDays(year: number, f: Family, fieldsOf: (id: string) => Fi
           sub: m ? `${m} · turns ${age}` : age > 0 && age < 120 ? `Turns ${age}` : undefined,
         });
       }
-      const star = unpackStar(fl.janma_nakshatram?.value);
-      if (star && currentPack().starBirthday && PAID) for (const d of inTamilMonth(days, year, star.month, (x) => x.star === star.star)) {
-        put(d.key, { kind: 'tamil-birthday', title: `${name}’s star birthday`, ids: [p.id], icon: '✨', sub: 'By janma nakshatram' });
+      // days by their own calendar (0082): star, tithi or Parsi birthday; a feast day for those who keep one
+      if (PAID) {
+        const cal = calOf(fl, currentPack().id);
+        const br = birthRule(cal, fl, bd);
+        if (br) for (const d of daysFor(br.rule, year)) put(d.key, { kind: 'tamil-birthday', title: `${name}’s ${br.title}`, ids: [p.id], icon: br.icon, sub: br.sub });
       }
+      const fd = unpackFeast(fl.feast_day?.value);
+      if (fd) put(dayKey(year, fd.m, fd.d), { kind: 'birthday', title: `${name}’s feast day`, ids: [p.id], icon: '✝️', sub: fd.saint || undefined });
     } else {
       if (full(p.death_date)) {
         const yrs = year - +p.death_date!.slice(0, 4);
@@ -52,9 +47,10 @@ export function familyDays(year: number, f: Family, fieldsOf: (id: string) => Fi
           kind: 'remembrance', title: `Remembering ${name}`, ids: [p.id], icon: '🕯️', sub: `${yrs} ${yrs === 1 ? 'year' : 'years'} since they passed`,
         });
       }
-      const t = unpackTithi(fl.shraddha_tithi?.value);
-      if (t && PAID) for (const d of inTamilMonth(days, year, t.month, (x) => x.afternoonTithi === t.tithi)) {
-        put(d.key, { kind: 'shraddham', title: `${name}’s shraddham`, ids: [p.id], icon: '🪔', sub: 'By tithi' });
+      if (PAID) {
+        const cal = calOf(fl, currentPack().id);
+        for (const r of deathRules(cal, fl, p.death_date)) for (const d of daysFor(r.rule, year))
+          put(d.key, { kind: 'shraddham', title: `${name}’s ${r.title}`, ids: [p.id], icon: r.icon, sub: r.sub });
       }
     }
   }

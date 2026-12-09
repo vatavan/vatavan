@@ -27,6 +27,8 @@ export const COLUMNS = {
 /** never imported: each person adds these themselves after joining and consenting */
 const CONTACT = ['phone', 'mobile', 'email', 'e mail', 'address', 'whatsapp', 'phone number', 'mobile number'];
 
+/** column names that mean caste in any of its forms; never read (0082) */
+export const CASTE = /\b(caste|castes|sub ?caste|jati|jaati|jat|varna|biradari|biradri|zaat|zat|kulam caste|community caste)\b/;
 export const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 export const text = (v) => {
   if (v === null || v === undefined) return '';
@@ -76,6 +78,9 @@ export function rowsToRecords(rows, { firstRow = 2 } = {}) {
   for (const [key, names] of Object.entries(COLUMNS)) col[key] = headings.find((h) => names.includes(norm(h)));
   const contactCols = headings.filter((h) => CONTACT.includes(norm(h)));
   if (contactCols.length) notes.push(`Skipped ${contactCols.join(', ')}: phone numbers, emails and addresses are never imported. Each person adds their own after they join.`);
+  // caste is never kept, under any name (0082): such columns are left out, with a note saying so
+  const casteCols = headings.filter((h) => CASTE.test(norm(h)));
+  if (casteCols.length) notes.push(`Skipped ${casteCols.join(', ')}: Vatavan never keeps caste, sub-caste or biradari. Gotra, kuladeivam and native place are kept as family traditions.`);
   if (!col.given_name) { problems.push('The sheet needs a "First name" column.'); return { persons: [], links: [], partners: [], fields: [], problems, notes }; }
 
   const get = (r, k) => (col[k] ? text(r[col[k]]) : '');

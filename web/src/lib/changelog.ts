@@ -1,5 +1,6 @@
 import type { Family } from './family';
-import { fmtDate, fullName } from './format';
+import { MONTHS, fmtDate, fullName } from './format';
+import { calName, isOwnCal, unpackFeast } from './owndays';
 import { starLabel, tithiLabel } from './traditions';
 import { FIELD_LABEL, VISIBILITY_LABEL, type FieldName, type LogEntry, type Visibility } from './types';
 
@@ -17,6 +18,9 @@ function show(field: string | null, v: string | null): string {
   if (field && DATE_FIELDS.has(field)) return fmtDate(v) || v;
   if (field === 'janma_nakshatram') return starLabel(v);
   if (field === 'shraddha_tithi') return tithiLabel(v);
+  if (field === 'own_calendar') return isOwnCal(v) ? calName(v) : v;
+  if (field === 'birth_tithi' || field === 'death_tithi' || field === 'death_star') return v.replace('|', ' ');
+  if (field === 'feast_day') { const fd = unpackFeast(v); return fd ? `${fd.d} ${MONTHS[fd.m]}${fd.saint ? `, ${fd.saint}` : ''}` : v; }
   if (field === 'gender') return v === 'f' ? 'Female' : v === 'm' ? 'Male' : 'Not set';
   const one = v.replace(/\s+/g, ' ').trim();
   return one.length > 90 ? one.slice(0, 88) + '…' : one;
