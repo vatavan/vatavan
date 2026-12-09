@@ -1600,4 +1600,27 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 select t.ok((select count(*) from support_due() where who = 'vatavan') = 1, 'the server sees the issue sent to Vatavan');
 
+-- family health (0078): counts only, admins only
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select t.ok((select family_health() ? 'active_7d' and family_health() ? 'never_signed_in'), 'admins see the family''s health counts');
+select t.ok((select (family_health()->>'members')::int >= 1), 'the counts include the family''s members');
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select t.ok(family_health() is null, 'plain members see no health counts');
+reset role;
+set role anon;
+select t.refused($$select family_health()$$, 'signed-out visitors cannot read the health counts');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
+-- "It's been a while" emails (0079): server only
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select t.refused($$select * from comeback_due()$$, 'even admins cannot read who gets a come-back email');
+select t.refused($$select * from comeback_emails$$, 'members cannot read when come-back emails went out');
+select t.refused($$select comeback_sent(array[auth.uid()])$$, 'members cannot mark come-back emails sent');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok((select count(*) >= 0 from comeback_due()), 'the server can read who is due a come-back email');
+
 \echo ALL PRIVACY TESTS PASSED

@@ -162,6 +162,11 @@ export function supabaseApi(): Api {
       const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
       if (error) throw error;
     },
+    async familyHealth() { return (must(await sb.rpc('family_health')) as unknown as import('./api').FamilyHealth | null) ?? null; },
+    async signInWithCode(email, code) {
+      const { error } = await sb.auth.verifyOtp({ email, token: code, type: 'email' });
+      if (error) throw error;
+    },
     async signInWithGoogleToken(token, nonce) {
       const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
       if (error) throw error;
@@ -221,7 +226,7 @@ export function supabaseApi(): Api {
         sb.from('family_info').select('*').maybeSingle().then(must),
         all<Photo>(sb, 'photos'), all<PhotoTag>(sb, 'photo_tags'),
         sb.rpc('recent_joins').then((r) => (must(r) as unknown as Join[]) || []),
-        sb.from('member_prefs').select('theme,mode,border,scripts,kolam,doors,updates_seen_at,email_mentions,email_news,email_weekly,show_online,push_messages,push_mentions,push_occasions,push_festivals,push_admin,push_quiet,push_news,push_family,push_talk,push_photos,app_at').maybeSingle().then(must),
+        sb.from('member_prefs').select('theme,mode,border,scripts,kolam,doors,updates_seen_at,email_mentions,email_news,email_weekly,email_comeback,show_online,push_messages,push_mentions,push_occasions,push_festivals,push_admin,push_quiet,push_news,push_family,push_talk,push_photos,app_at').maybeSingle().then(must),
         sb.rpc('invited_people').then((r) => (must(r) as unknown as string[]) || []),
         sb.from('threads').select('*').order('last_activity_at', { ascending: false }).limit(500).then((r) => (must(r) as Thread[]) || []),
         sb.from('thread_posts').select('id,thread_id,author,author_person,created_at,reply_to,mentions').gt('created_at', since).order('created_at', { ascending: false }).limit(500)

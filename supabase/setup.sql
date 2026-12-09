@@ -1,4 +1,4 @@
--- The whole family website database: privacy rules, tables and functions (77 steps).
+-- The whole family website database: privacy rules, tables and functions (79 steps).
 -- Paste all of this into Supabase → SQL Editor → New query, and press Run. Run it once, on a new project.
 -- Made by: npm run sql (from supabase/migrations/). Don't edit this file; edit the migrations.
 
@@ -6284,4 +6284,106 @@ revoke insert, update, delete on public.policy_versions from anon, authenticated
 
 drop policy if exists dev_docs_admin on public.dev_docs;
 revoke all on public.dev_docs from anon, authenticated;
+commit;
+
+-- ===================================================== 0078_family_health.sql
+begin;
+-- Family health (Dec 2026): how many relatives have joined, signed in, visited this week and month, and are stuck
+-- (never signed in, invitations unopened, requests waiting). Counts only, for admins only: no names, emails or dates
+-- of any one person, so members who hide their online status aren't exposed. Visits come from member_presence
+-- (heartbeat), which is never recorded for under-18s.
+create or replace function public.family_health() returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case when not is_admin() then null else jsonb_build_object(
+    'members', (select count(*) from members m where m.status = 'active' and m.person_id is not null),
+    'signed_in', (select count(*) from members m where m.status = 'active' and m.person_id is not null and m.first_signin_at is not null),
+    'never_signed_in', (select count(*) from members m where m.status = 'active' and m.person_id is not null and m.first_signin_at is null),
+    'active_7d', (select count(*) from member_presence pr join members m on m.family_id = pr.family_id and m.user_id = pr.user_id
+                   where m.status = 'active' and pr.last_seen_at > now() - interval '7 days'),
+    'active_30d', (select count(*) from member_presence pr join members m on m.family_id = pr.family_id and m.user_id = pr.user_id
+                   where m.status = 'active' and pr.last_seen_at > now() - interval '30 days'),
+    'invites_waiting', (select count(*) from invitations i where i.accepted_at is null and i.approved_at is not null),
+    'invites_to_approve', (select count(*) from invitations i where i.accepted_at is null and i.approved_at is null),
+    'requests_waiting', (select count(*) from join_requests j where j.status = 'pending'),
+    'living_adults', (select count(*) from persons p where p.is_living and (p.birth_year is null or p.birth_year <= extract(year from now())::int - 18)),
+    'not_invited', (select count(*) from persons p
+                     where p.is_living and (p.birth_year is null or p.birth_year <= extract(year from now())::int - 18)
+                       and not exists (select 1 from members m where m.person_id = p.id)
+                       and not exists (select 1 from invitations i where i.person_id = p.id and i.accepted_at is null))
+  ) end
+$$;
+alter function public.family_health() owner to family_owner;
+revoke all on function public.family_health() from public, anon;
+grant execute on function public.family_health() to authenticated;
+commit;
+
+-- ===================================================== 0079_comeback_email.sql
+begin;
+-- "It's been a while" (Dec 2026): a personal email to a member who joined but hasn't visited in three weeks, at most
+-- once a month, only when something is waiting for them: a question someone asked them in family notes (Memories),
+-- or new photos, notes or relatives since their last visit. Built only from what the member could see on the site
+-- (Memories titles, counts of photos without a declined tag, of new notes and of people who joined). Never sent to
+-- under-18s or to anyone who turned it off (member_prefs.email_comeback, My privacy **It's been a while**).
+-- comeback_due() is server-key only: it returns email addresses. comeback_emails holds when each was last sent
+-- (machine status, like weekly_emails, so not audited).
+
+alter table public.member_prefs add column if not exists email_comeback boolean not null default true;
+
+create table if not exists public.comeback_emails (
+  family_id uuid not null default public.current_family() references public.families(id) on delete cascade,
+  user_id   uuid not null,
+  sent_at   timestamptz not null default now(),
+  primary key (family_id, user_id)
+);
+alter table public.comeback_emails enable row level security;
+revoke all on public.comeback_emails from public, anon, authenticated;
+drop policy if exists family_wall on public.comeback_emails;
+drop policy if exists family_owner_all on public.comeback_emails;
+create policy family_wall on public.comeback_emails as restrictive for all to public using (family_id = (select public.current_family())) with check (family_id = (select public.current_family()));
+create policy family_owner_all on public.comeback_emails for all to family_owner using (true) with check (true);
+grant select, insert, update, delete on public.comeback_emails to family_owner;
+
+create or replace function public.comeback_due()
+returns table (user_id uuid, email text, given_name text, last_seen timestamptz, questions int, question text, photos int, notes int, joined int)
+language sql stable security definer set search_path = public, pg_temp as $$
+  with m as (
+    select m.user_id, u.email, p.given_name, m.person_id,
+           greatest(coalesce(pr.last_seen_at, '-infinity'), coalesce(u.last_sign_in_at, '-infinity'), m.first_signin_at) as seen
+      from members m
+      join private.family_logins u on u.id = m.user_id
+      join persons p on p.id = m.person_id
+      left join member_presence pr on pr.family_id = m.family_id and pr.user_id = m.user_id
+      left join member_prefs mp on mp.family_id = m.family_id and mp.user_id = m.user_id
+      left join comeback_emails c on c.family_id = m.family_id and c.user_id = m.user_id
+     where m.status = 'active' and m.first_signin_at is not null and u.email is not null
+       and coalesce(mp.email_comeback, true) and not is_minor(m.person_id)
+       and (c.sent_at is null or c.sent_at < now() - interval '30 days')
+  )
+  select m.user_id, m.email, m.given_name, m.seen, q.n, q.title, ph.n, nt.n, jn.n
+    from m
+    cross join lateral (
+      select count(*)::int as n, (array_agg(t.title order by t.created_at desc))[1] as title
+        from threads t
+       where t.category = 'memories' and m.person_id = any(t.mentions) and t.author is distinct from m.user_id
+         and not exists (select 1 from thread_posts tp where tp.thread_id = t.id and tp.author = m.user_id)) q
+    cross join lateral (
+      select count(*)::int as n from photos ph
+       where ph.created_at > m.seen and not exists (select 1 from photo_tags pt where pt.photo_id = ph.id and pt.status = 'declined')) ph
+    cross join lateral (select count(*)::int as n from threads t where t.created_at > m.seen) nt
+    cross join lateral (select count(*)::int as n from members x where x.status = 'active' and x.first_signin_at > m.seen and x.user_id <> m.user_id) jn
+   where m.seen < now() - interval '21 days' and q.n + ph.n + nt.n + jn.n > 0
+   order by m.seen
+   limit 50
+$$;
+alter function public.comeback_due() owner to family_owner;
+
+-- the Worker calls this only after the email service has accepted the emails
+create or replace function public.comeback_sent(ids uuid[]) returns void
+language sql security definer set search_path = public, pg_temp as $$
+  insert into comeback_emails(user_id) select unnest(ids)
+    on conflict (family_id, user_id) do update set sent_at = now()
+$$;
+alter function public.comeback_sent(uuid[]) owner to family_owner;
+revoke all on function public.comeback_due(), public.comeback_sent(uuid[]) from public, anon, authenticated;
+grant execute on function public.comeback_due(), public.comeback_sent(uuid[]) to service_role;
 commit;

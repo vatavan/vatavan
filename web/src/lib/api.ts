@@ -1,6 +1,8 @@
 import type {
   AuditEntry, Consent, ConsentChoices, DeletionRequest, FamilyInfo, FieldChange, Category, Emoji, Post, Reaction, Thread, Invitation, JoinRequest, LogEntry, Heartbeat, DmConversation, DmMessage, JoinRequestInput, Member, PersonInput, Role, Prefs, RelativeKind, Snapshot, InviteToApprove, FamilyEvent, Rsvp, RsvpAnswer, SupportTicket, SupportAnswer, SupportAsk } from './types';
 
+export interface FamilyHealth { members: number; signed_in: number; never_signed_in: number; active_7d: number; active_30d: number; invites_waiting: number; invites_to_approve: number; requests_waiting: number; living_adults: number; not_invited: number }
+
 /** Everything the website asks of the backend. Supabase in production; an in-memory demo for previews. */
 export type WriteStyle = 'grammar' | 'clearer' | 'shorter' | 'warmer';
 
@@ -16,6 +18,10 @@ export interface Api {
   currentEmail(): Promise<string | null>;
   onAuthChange(cb: (email: string | null) => void): () => void;
   signInWithEmail(email: string): Promise<void>;
+  /** the one-time code from the sign-in email, typed on the sign-in page (for when the link breaks) */
+  signInWithCode(email: string, code: string): Promise<void>;
+  /** admins: counts of joined, active and stuck relatives (0078); null for everyone else */
+  familyHealth(): Promise<FamilyHealth | null>;
   /** google, azure (Microsoft: Outlook, Hotmail, Live), apple, or custom:yahoo */
   signInWith(provider: SignInProvider): Promise<void>;
   /** Google Identity Services: exchange Google's ID token for a session */

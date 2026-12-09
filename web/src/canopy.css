@@ -265,3 +265,13 @@ a.proffam:hover { background: var(--hover); text-decoration: none; }
 .chk-card .chk-list .chk-name { margin: 4px 12px 4px 0; }
 /* the branch picture preview (components/BranchPicture.tsx) */
 .branch-pic { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; border-radius: 12px; border: 1px solid var(--line, rgba(0,0,0,.08)); background: #FFF6E9; }
+/* sign in with the code from the email (pages/Gate.tsx) */
+.sentbox .code-form { margin-top: 14px; }
+.sentbox .code-form input { font-size: 24px; letter-spacing: 6px; text-align: center; font-variant-numeric: tabular-nums; }
+.sentbox .code-acts { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; }
+/* Admin → To do: family health (components/FamilyHealth.tsx) */
+.fam-health .fh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 10px 0; }
+.fam-health .fh-tile { background: var(--card, #fff); border: 1px solid var(--line, rgba(0,0,0,.08)); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.fam-health .fh-k { font-size: 14px; color: var(--muted, #6E4B35); }
+.fam-health .fh-v { font-size: 30px; line-height: 1.1; }
+.fam-health .fh-tile small { font-size: 13px; color: var(--muted, #6E4B35); line-height: 1.35; }

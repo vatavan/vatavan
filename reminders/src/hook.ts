@@ -10,7 +10,7 @@ import { families, familyForHost, mainSite, siteFor, type SharedEnv } from './sh
 import { withFamily } from './site';
 
 export interface HookEnv extends SharedEnv, MailEnv { SEND_EMAIL_HOOK_SECRET?: string }
-interface HookBody { user?: { email?: string }; email_data?: { token_hash?: string; redirect_to?: string; email_action_type?: string; site_url?: string } }
+interface HookBody { user?: { email?: string }; email_data?: { token?: string; token_hash?: string; redirect_to?: string; email_action_type?: string; site_url?: string } }
 
 const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 /** true when the body was signed with the hook secret in the last 5 minutes */
@@ -47,8 +47,9 @@ export async function sendEmailHook(req: Request, env: HookEnv): Promise<Respons
     const site = host === `${row.slug}.${base}` ? `https://${host}` : mainSite(row, base);
     const link = `${site}/#/auth?token_hash=${encodeURIComponent(d.token_hash!)}&type=email`;
     const first = d.email_action_type === 'signup' || d.email_action_type === 'invite';
-    const m = first ? { subject: confirmSubject(), html: confirmSignup(link) } : { subject: magicSubject(), html: magicLink(link) };
-    const text = `${first ? 'Confirm your email to join' : 'Sign in to'} the ${row.name || row.slug} family website:\n${link}\n\nIt works once and expires soon. Didn't ask for this? Ignore this email.`;
+    const code = /^\d{6,10}$/.test(d.token || '') ? d.token! : '';
+    const m = first ? { subject: confirmSubject(), html: confirmSignup(link, code) } : { subject: magicSubject(), html: magicLink(link, code) };
+    const text = `${first ? 'Confirm your email to join' : 'Sign in to'} the ${row.name || row.slug} family website:\n${link}\n${code ? `\nOr type this code on the sign-in page: ${code}\n` : ''}\nIt works once and expires soon. Didn't ask for this? Ignore this email.`;
     const r = await sendEmail(env, { to: [email], subject: m.subject, html: m.html, text }, first ? 'signup' : 'signin');
     return r.ok ? json({}) : json({ error: { http_code: 500, message: 'Email could not be sent' } }, 500);
   });

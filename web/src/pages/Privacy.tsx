@@ -97,6 +97,11 @@ export function Privacy() {
               <span><b>This week in the family</b><small>A short email on Sunday mornings: birthdays and festivals coming up, who joined, and what’s new in Family notes and Photos.</small></span>
             </label>
             <label className="toggle">
+              <input type="checkbox" checked={snap.prefs.email_comeback !== false}
+                onChange={async (e) => { const on = e.target.checked; try { await api.savePrefs({ email_comeback: on }); await reload(); toast(on ? 'We’ll let you know when something’s waiting for you.' : 'No more of those emails.'); } catch (x) { toast(friendly(x)); } }} />
+              <span><b>It’s been a while</b><small>If you haven’t visited for three weeks and something is waiting for you (a question, new photos or notes), one short email. At most once a month.</small></span>
+            </label>
+            <label className="toggle">
               <input type="checkbox" checked={snap.prefs.email_news !== false}
                 onChange={async (e) => { const on = e.target.checked; try { await api.savePrefs({ email_news: on }); await reload(); toast(on ? 'We’ll email you family news.' : 'No more family news emails.'); } catch (x) { toast(friendly(x)); } }} />
               <span><b>Family news by email</b><small>Now and then the admins email everyone about something new, like a festival conversation. At most two a day. It’s in your bell either way.</small></span>

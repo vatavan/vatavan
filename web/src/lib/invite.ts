@@ -35,7 +35,7 @@ export const isGmail = (email: string) => /@(gmail|googlemail)\.com$/i.test(emai
 export function inviteMessage(first: string, email: string, code?: string | null): string {
   const link = code ? inviteLink(code) : legacyInviteLink(email);
   return `Hi${first ? ' ' + first : ''} 🙏 We're putting our family tree together on ${FAMILY}, our private family website. Could you check that your details are right? It takes a minute.\n\nOpen your invitation: ${link}\n\n` +
-    `Sign in with the email you were invited with (${maskEmail(email)}). ${isGmail(email) ? 'Tap "Continue with Google", or tap ' : 'Tap '}"Email me a sign-in link" and open the email we send (check Spam or Promotions if it isn't in your inbox).\n\n` +
+    `Sign in with the email you were invited with (${maskEmail(email)}). ${isGmail(email) ? 'Tap "Continue with Google", or tap ' : 'Tap '}"Email me a sign-in link", then tap the button in the email or type its code (check Spam or Promotions if it isn't in your inbox).\n\n` +
     `Only invited family can see it, and you choose who sees each of your details.`;
 }
 

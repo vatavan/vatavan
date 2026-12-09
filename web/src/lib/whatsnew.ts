@@ -10,6 +10,15 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-10',
+    title: 'Signing in is easier.',
+    notes: [
+      { icon: '🔢', text: 'The sign-in email now has a code as well as a button. If the button doesn’t work, type the code on the sign-in page.' },
+      { icon: '💌', text: 'If you haven’t visited for a few weeks and something is waiting for you, like a question from a relative, we’ll send one short email. Turn it off in My privacy → It’s been a while.', link: '#/privacy' },
+      { icon: '📊', text: 'Admins: Admin → To do now shows how the family website is doing: who has joined, visited this week, or is stuck at sign-in.', link: '#/admin' },
+    ],
+  },
+  {
+    date: '2026-12-10',
     title: 'Easier to bring the family in.',
     notes: [
       { icon: '✅', text: 'Home now asks “Is this right about you?”: a minute to check your name, parents and children, and fix what’s wrong.', link: '#/' },
