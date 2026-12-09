@@ -1,3 +1,4 @@
+import { FamilyHealthPanel } from '../components/FamilyHealth';
 import { useEffect, useState } from 'react';
 import { SHARED } from '../lib/site';
 import { AdminPlan } from '../components/AdminPlan';
@@ -150,6 +151,7 @@ export function Admin({ initialTab }: { initialTab?: string }) {
 
       {tab === 'invite' && <NoEmailList />}
       {tab === 'todo' && <>
+        <FamilyHealthPanel />
         {open.length > 0 && <DeletionTable />}
         <JoinRequests onCount={setWaiting} />
         {isAdmin && dels.length > open.length && <details className="admin-more"><summary>Earlier deletion requests</summary><DeletionTable all /></details>}

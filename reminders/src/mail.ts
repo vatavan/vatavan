@@ -29,7 +29,7 @@ export interface MailEnv extends SmtpEnv { RESEND_API_KEY?: string; EMAIL_FROM?:
 export const emailReady = (env: MailEnv) => !!env.RESEND_API_KEY || gmailReady(env);
 /** With Gmail, mail goes out from the Gmail address itself (Gmail rewrites any other sender). */
 const gmailFrom = (env: MailEnv) => `${B.FAMILY} <${env.GMAIL_USER}>`;
-export type Kind = 'welcome' | 'mention' | 'news' | 'weekly' | 'join' | 'invite' | 'digest' | 'alert' | 'signup' | 'signin' | 'support';
+export type Kind = 'welcome' | 'mention' | 'news' | 'weekly' | 'join' | 'invite' | 'digest' | 'alert' | 'signup' | 'signin' | 'support' | 'comeback';
 export interface Mail { to: string[]; bcc?: string[]; subject: string; html: string; text: string }
 
 export const defaultFrom = () => `${B.FAMILY} <${S.EMAIL_FROM}>`;
@@ -39,7 +39,7 @@ export const fromOf = (env: MailEnv) => env.EMAIL_FROM || defaultFrom();
 export const textFooter = () => `--\nSent by the ${B.FAMILY} family website, ${B.SITE}, a private site only for invited family.\nWe never ask for passwords, bank details or money. Our links only ever go to ${B.DOMAIN}, and we never ask you to install anything, prove you’re human or run a command.`;
 
 /** Kinds a person can turn off in My privacy get a List-Unsubscribe header pointing there. */
-const OPTIONAL: Kind[] = ['mention', 'news', 'weekly'];
+const OPTIONAL: Kind[] = ['mention', 'news', 'weekly', 'comeback'];
 
 export function payload(env: MailEnv, m: Mail, kind: Kind, ref: string = crypto.randomUUID()) {
   const text = m.text.includes('We never ask for passwords') ? m.text : `${m.text.trimEnd()}\n\n${textFooter()}`;

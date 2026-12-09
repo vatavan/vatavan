@@ -27,6 +27,7 @@ export function Login({ api }: { api: Api }) {
   const [inApp] = useState(() => inAppBrowser());
   const googleFirst = !inApp && ((!!invited && isGmail(invited)) || (!!hint && /@(gmail|googlemail)\.com$/.test(hint))) && SIGNIN_PROVIDERS.includes('google');
   const [sent, setSent] = useState(false);
+  const [otp, setOtp] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(() => authLinkError(location.search, location.hash) || '');
   const providers = SIGNIN_PROVIDERS;
@@ -37,6 +38,16 @@ export function Login({ api }: { api: Api }) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr('Please enter your email address.'); return; }
     setBusy(true);
     try { await api.signInWithEmail(email.trim()); setSent(true); } catch (x) { setErr(friendly(x)); } finally { setBusy(false); }
+  }
+  // the code in the same email: works when the link doesn't (spam scanners use it up, WhatsApp's browser, another device)
+  async function useCode(e: React.FormEvent) {
+    e.preventDefault(); setErr('');
+    const c = otp.replace(/\D/g, '');
+    if (c.length < 6) { setErr('Please type the code from the email: it’s the number under the button.'); return; }
+    setBusy(true);
+    try { await api.signInWithCode(email.trim(), c); }
+    catch { setErr('That code didn’t work. It works once and only for a short while: check you typed the newest one, or tap Send a new email.'); }
+    finally { setBusy(false); }
   }
   return (
     <div className="gate gate-photo">
@@ -52,8 +63,14 @@ export function Login({ api }: { api: Api }) {
           : 'This is a private family website. Sign in with the email address you were invited with, or sign in and ask to join.'}</p>
         {sentToConversation() && !invited && !code && <p className="gate-sent">💬 Someone shared a family conversation with you. Sign in and it opens straight away.</p>}
         {sent ? (
-          <div className="sentbox"><b>Check your email.</b><span>We sent a sign-in link to {email.trim()} from {EMAIL_FROM}. Open it on this device. It can take a minute; if it isn’t in your inbox, look in Spam or Promotions.</span>
-            <button className="tlink" onClick={() => setSent(false)}>Use a different email</button></div>
+          <div className="sentbox"><b>Check your email.</b><span>We sent a sign-in email to {email.trim()} from {EMAIL_FROM}. Tap the button in it, or type its code here. It can take a minute; if it isn’t in your inbox, look in Spam or Promotions.</span>
+            <form onSubmit={useCode} className="gate-form code-form">
+              <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={12} placeholder="Code from the email" value={otp} onChange={(e) => setOtp(e.target.value)} aria-label="Code from the email" />
+              <button className="pill" disabled={busy}>{busy ? 'Checking…' : 'Sign in with the code'}</button>
+              {err && <p className="status err">{err}</p>}
+            </form>
+            <span className="code-acts"><button className="tlink" disabled={busy} onClick={() => { setOtp(''); api.signInWithEmail(email.trim()).then(() => setErr('')).catch((x) => setErr(friendly(x))); }}>Send a new email</button>
+            <button className="tlink" onClick={() => { setSent(false); setOtp(''); setErr(''); }}>Use a different email</button></span></div>
         ) : (
           <form onSubmit={send} className="gate-form">
             {EMAIL_SIGNIN && <input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email address" autoComplete="email" />}

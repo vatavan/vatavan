@@ -49,6 +49,8 @@ export function demoApi(): Api {
     async currentEmail() { return signedIn ? 'demo@family.local' : null; },
     onAuthChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },
     async signInWithEmail() { signedIn = true; listeners.forEach((l) => l('demo@family.local')); },
+    async familyHealth() { return { members: 12, signed_in: 10, never_signed_in: 2, active_7d: 4, active_30d: 9, invites_waiting: 1, invites_to_approve: 0, requests_waiting: 1, living_adults: 22, not_invited: 8 }; },
+    async signInWithCode() { signedIn = true; listeners.forEach((l) => l('demo@family.local')); },
     async signInWithGoogleToken() { signedIn = true; listeners.forEach((l) => l('demo@family.local')); },
     async signInWith() { signedIn = true; listeners.forEach((l) => l('demo@family.local')); },
     async signOut() { signedIn = false; listeners.forEach((l) => l(null)); },

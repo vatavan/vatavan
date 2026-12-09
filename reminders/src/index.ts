@@ -22,6 +22,7 @@
  *   CALLMEBOT_PHONE       optional: admin's WhatsApp number with country code
  *   CALLMEBOT_APIKEY      optional: the key CallMeBot sends on WhatsApp
  */
+import { comebackEmail, type ComebackRow } from './comeback';
 import { exportRun } from './export';
 import { probeSignal, noteProbe } from './probe';
 import { importPhotos } from './import';
@@ -228,6 +229,17 @@ export async function sendWeekly(env: Env, day: Date, force = false): Promise<st
   }
   await rpc(env, 'weekly_sent', { wk, n: sent });
   return `weekly: sent to ${sent}`;
+}
+
+/** "It's been a while" (0079): one email each, marked sent only after the email service accepts it. */
+export async function sendComebacks(env: Env): Promise<string> {
+  if (!emailReady(env)) return 'comeback: email not set up';
+  const due = await rpc<ComebackRow[]>(env, 'comeback_due');
+  if (!due.length) return 'comeback: nobody due';
+  const r = await sendBatch(env, due.map((x) => ({ ...comebackEmail(x), to: [x.email] })), 'comeback');
+  if (!r.ok) { console.error('comeback failed', r.status, r.body); return `comeback failed: ${r.status}`; }
+  await rpc(env, 'comeback_sent', { ids: due.map((x) => x.user_id) });
+  return `comeback: sent to ${due.length}`;
 }
 
 /** "You were mentioned": one email per person, marked sent only after Resend accepts it. */
@@ -441,6 +453,7 @@ export async function sharedSchedule(t: Date, env0: Env): Promise<string[]> {
         // the morning digest's last good run, for the health check (a failure also lands in the 'emails' job)
         if (!r.log.some((x) => /failed/i.test(x))) await rpcAs(env, 'ops_record', { job: 'digest', ok: true, detail: `${row.slug} ok` }).catch(() => {});
         log.push(`${row.slug}: ${await sendWeekly(env, todayIST()).catch((e) => `weekly failed: ${e}`)}`);
+        log.push(`${row.slug}: ${await sendComebacks(env).catch((e) => `comeback failed: ${e}`)}`);
       });
     }
   }
@@ -485,6 +498,8 @@ async function onSchedule(c: ScheduledController, env: Env, ctx: ExecutionContex
       .then(() => sendWeekly(env, todayIST()))
       .then(async (l) => { console.log(l); if (l !== 'weekly: not Sunday') await record('weekly', !/failed/.test(l), l); })
       .catch(async (e) => { console.error('weekly', e); await record('weekly', false, String(e)); })
+      // "It's been a while" (0079)
+      .then(() => sendComebacks(env)).then((l) => console.log(l)).catch((e) => console.error('comeback', String(e)))
       // then the nightly clean-up (0023): old join requests, unused invitations, sent queues, old audit entries
       .then(() => rpcAs<Record<string, number>>(env, 'retention_run'))
       .then(async (r) => { console.log('retention', JSON.stringify(r)); await record('retention', true, JSON.stringify(r)); })

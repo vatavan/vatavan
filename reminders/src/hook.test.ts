@@ -29,12 +29,14 @@ describe('sign-in emails for every family', () => {
       if (req.url.includes('api.resend.com')) { sent.push(await req.json() as never); return new Response('{"id":"x"}'); }
       return new Response(JSON.stringify(fams), { headers: { 'content-type': 'application/json' } });
     });
-    const body = JSON.stringify({ user: { email: 'asha@x.in' }, email_data: { token_hash: 'abc123', redirect_to: 'https://sharma.vatavan.com/', email_action_type: 'magiclink' } });
+    const body = JSON.stringify({ user: { email: 'asha@x.in' }, email_data: { token: '482915', token_hash: 'abc123', redirect_to: 'https://sharma.vatavan.com/', email_action_type: 'magiclink' } });
     const r = await sendEmailHook(new Request('https://w/hooks/send-email', { method: 'POST', body, headers: await sign(body) }), env as never);
     expect(r.status).toBe(200);
     expect(sent[0].from).toMatch(/^Sharma </);
     expect(sent[0].to).toEqual(['asha@x.in']);
     expect(sent[0].html).toContain('https://sharma.vatavan.com/#/auth?token_hash=abc123&amp;type=email'.replace('&amp;', '&'));
+    expect(sent[0].html).toContain('482915');            // the code to type when the link breaks
+    expect(sent[0].text).toContain('482915');
   });
   it('a family on its own domain gets links to that domain, from its own sender (0073)', async () => {
     const own = [{ ...fams[0], domain: 'sharmafamily.in', email_from: 'family@sharmafamily.in', admin_name: 'Asha Sharma' }];
