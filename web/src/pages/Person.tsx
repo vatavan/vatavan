@@ -1,3 +1,5 @@
+import { joinRequestMessage } from '../lib/invite';
+import { BranchPictureSheet } from '../components/BranchPicture';
 import { useState } from 'react';
 import { useStore } from '../lib/store';
 import { hostOf, isEngaged, kindOf, lineageOf, siblingsOf } from '../lib/family';
@@ -21,7 +23,7 @@ import { PersonMemories } from '../components/PersonMemories';
 export function Person({ id }: { id: string }) {
   const s = useStore();
   const { amMinor, family, fieldsOf, canManage, canEditTree, isAdmin, isSteward, myId, isMinor, activeConsent, snap } = s;
-  const [sheet, setSheet] = useState<'edit' | 'suggest' | 'consent' | 'invite' | 'elder' | 'add' | 'tree' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'edit' | 'suggest' | 'consent' | 'invite' | 'elder' | 'add' | 'tree' | 'delete' | 'branch' | null>(null);
   const [wed, setWed] = useState<string | null>(null);
   const p = family.byId.get(id);
   if (!p) return <div className="wrap"><section className="hero-p"><h2 className="headline">Not found.</h2><p className="subhead">This person isn’t in the tree.</p></section></div>;
@@ -98,12 +100,14 @@ export function Person({ id }: { id: string }) {
           {kidSelf && <button className="pill" onClick={() => setSheet('suggest')}>Suggest a change</button>}
           {joined && id !== myId && <button className="pill" onClick={() => go('chat/' + id)}>Write to {first}</button>}
           {p.is_living && !joined && !snap.invited.includes(id) && <button className="pill ghost" onClick={() => setSheet('invite')}>Invite {first}</button>}
+          {p.is_living && !joined && !snap.invited.includes(id) && !amMinor && !isMinor(id) && <a className="pill ghost" href={`https://wa.me/?text=${encodeURIComponent(joinRequestMessage(first))}`} target="_blank" rel="noopener noreferrer" title="No email needed: they ask to join and a steward lets them in">Ask {first} on WhatsApp</a>}
           {p.is_living && !joined && !amMinor && isElder(p.birth_year) && !isMinor(id) && myId !== id && <button className="pill ghost" onClick={() => setSheet('elder')}>Set this up for {first}</button>}
           {isSteward && <button className="pill ghost" onClick={() => setSheet('add')}>Add a relative</button>}
           {canEditTree(id) && <button className="pill ghost" onClick={() => setSheet('tree')}>Edit tree details</button>}
           {isAdmin && id !== myId && <button className="pill ghost danger-pill" onClick={() => setSheet('delete')} title={`Remove ${first} from the tree (admins only)`}><TrashIcon />Delete</button>}
           <button className="tlink" onClick={() => go('tree/' + id)}>Show in the tree</button>
           <button className="tlink" onClick={() => go('related/' + id)}>How are {id === myId ? 'you' : 'they'} related to…</button>
+          {!amMinor && (family.kids.get(id) || []).length > 0 && <button className="tlink" onClick={() => setSheet('branch')}>Share this branch as a picture</button>}
         </div>
         <SuggestCorrection id={id} />
         {term && <div className="tamil">You call {first} <b>{term.word}</b>{term.native && <span className="native" lang={pack.lang} dir={pack.rtl ? 'rtl' : undefined}> {term.native}</span>}</div>}
@@ -261,6 +265,7 @@ export function Person({ id }: { id: string }) {
       {sheet === 'add' && <AddRelativeSheet id={id} onClose={() => setSheet(null)} />}
       {sheet === 'tree' && <EditPersonSheet id={id} onClose={() => setSheet(null)} />}
       {sheet === 'delete' && <DeletePersonSheet id={id} onClose={() => setSheet(null)} />}
+      {sheet === 'branch' && <BranchPictureSheet id={id} onClose={() => setSheet(null)} />}
     </div>
   );
 }

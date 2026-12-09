@@ -4,7 +4,7 @@
  * Only the page address is kept, never anything about the person.
  */
 const KEY = 'fam.next';
-const DEEP = /^#\/(talk|photos|p|calendar|tree|whats-new|help|related)(\/[A-Za-z0-9_-]*)*$/;
+const DEEP = /^#\/(talk|photos|p|calendar|tree|whats-new|help|related|events)(\/[A-Za-z0-9_-]*)*$/;
 
 export function rememberDeepLink(hash = location.hash) {
   if (!DEEP.test(hash)) return;

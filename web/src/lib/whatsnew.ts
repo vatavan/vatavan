@@ -9,6 +9,17 @@ export interface Release { date: string; title: string; notes: Note[] }
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-10',
+    title: 'Easier to bring the family in.',
+    notes: [
+      { icon: '✅', text: 'Home now asks “Is this right about you?”: a minute to check your name, parents and children, and fix what’s wrong.', link: '#/' },
+      { icon: '🌳', text: 'Share a branch of the tree as a picture: open anyone with children and choose Share this branch as a picture. Names only, never dates or photos.' },
+      { icon: '📅', text: 'On a family event, Ask relatives who aren’t on the site sends a WhatsApp note with the event and a link to ask to join.', link: '#/events' },
+      { icon: '💌', text: 'Invitations now ask relatives to check their details, which most people find easier to say yes to than “join a website”.' },
+      { icon: '📲', text: 'No email address? Open a relative’s page and choose Ask on WhatsApp: they ask to join with their own Google or email, and a steward lets them in.' },
+    ],
+  },
+  {
     date: '2026-12-06',
     title: 'The website is in English for everyone.',
     notes: [

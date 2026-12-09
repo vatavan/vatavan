@@ -8,6 +8,7 @@ import { Avatar, go } from '../components/common';
 import { BranchProgress, InviteNudge } from '../components/BringFamily';
 import { FestivalCardTile } from '../components/GreetingCard';
 import { EventsSoon, QuestionsNudge } from '../components/HomeExtras';
+import { CheckDetails } from '../components/CheckDetails';
 import { ComingUp, InviteFamily, PrivacyLevels, Roots, Story, WhatYouCanDo } from '../components/FamilySections';
 import { Overview, SectionNav } from '../components/Overview';
 import { PhotoGrid } from './Photos';
@@ -103,6 +104,7 @@ export function Home() {
       )}
       <NotificationsAsk />
       <Overview upcoming={upcoming} q={q} setQ={setQ} />
+      <CheckDetails />
       <FestivalCardTile />
       <QuestionsNudge />
       <EventsSoon />
