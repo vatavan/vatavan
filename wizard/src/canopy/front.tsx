@@ -1,7 +1,7 @@
 // vatavan.com's front page: the Overstory canopy (overstory.tsx) with Vatavan's own words.
 // Loaded only on the home page; landing.js mounts it and unmounts it when the visitor moves on.
 // Honest content only: no made-up quotes, client logos or case studies.
-import { GUIDE_LINKS } from '../seo/links.js';
+import { GUIDE_LINKS, INSTAGRAM } from '../seo/links.js';
 import { createRoot, type Root } from 'react-dom/client';
 import { FAQ_ITEMS } from '../faq.js';
 import * as React from 'react';
@@ -164,7 +164,7 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
       cta={{ title: 'Plant your family’s banyan.', text: 'Free to start. Ready in a minute. Nothing to install.', button: cta }}
       footer={{
         columns: [
-          { title: 'Vatavan', links: [{ label: 'About', href: '/about' }, { label: 'Pricing', href: '/pricing' }, { label: 'Contact', href: '/contact' }] },
+          { title: 'Vatavan', links: [{ label: 'About', href: '/about' }, { label: 'Pricing', href: '/pricing' }, { label: 'Contact', href: '/contact' }, INSTAGRAM] },
           { title: 'Guides', links: GUIDE_LINKS },
           { title: 'Policies', links: [{ label: 'Privacy', href: '/privacy' }, { label: 'Terms', href: '/terms' }, { label: 'Cancellation and refunds', href: '/refunds' }, { label: 'Report a security problem', href: 'mailto:security@vatavan.com' }] },
         ],

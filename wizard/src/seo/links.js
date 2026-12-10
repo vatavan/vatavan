@@ -7,3 +7,6 @@ export const GUIDE_LINKS = [
   { label: 'Relationship names', href: '/relationship-names/' },
   { label: 'All guides', href: '/guides' },
 ];
+
+// Vatavan's own page elsewhere: in every footer and in the Organization details search engines read (sameAs).
+export const INSTAGRAM = { label: 'Instagram', href: 'https://www.instagram.com/vatavan.tree/' };

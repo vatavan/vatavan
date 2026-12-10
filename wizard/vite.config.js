@@ -5,6 +5,7 @@ import { FAQ_ITEMS } from './src/faq.js';
 import { compareHtml } from './src/compare.js';
 import { mkdirSync } from 'node:fs';
 import { guides, render, sitemap } from './src/seo/guides.mjs';
+import { INSTAGRAM } from './src/seo/links.js';
 
 // The template, the sample family and the one-paste database setup are served from the wizard itself,
 // so the page never needs to fetch anything from another site (its CSP forbids it).
@@ -50,7 +51,7 @@ export default defineConfig({
         '/terms.html': '<h1>Terms of service.</h1><p>The agreement between Vatavan and the person who sets up a website for their family: the plans (Free, Family yearly, Lifetime once), cancellation, the permanent web address, what you agree to, your family’s content, and leaving.</p>',
         '/refunds.html': '<h1>Cancellation and refunds.</h1><p>Vatavan is free to start. Stop renewing at any time; the website goes back to Free and nothing is deleted. Payments are non-refundable once made, except a mistaken or duplicate charge. Your web address is permanent.</p>',
       };
-      const ORG = { '@type': 'Organization', '@id': 'https://vatavan.com/#org', name: 'Vatavan', url: 'https://vatavan.com/', logo: 'https://vatavan.com/brand/icon-192.png', email: 'hello@vatavan.com', areaServed: 'IN' };
+      const ORG = { '@type': 'Organization', '@id': 'https://vatavan.com/#org', name: 'Vatavan', url: 'https://vatavan.com/', logo: 'https://vatavan.com/brand/icon-192.png', email: 'hello@vatavan.com', areaServed: 'IN', sameAs: [INSTAGRAM.href] };
       const LD = {
         '/': [ORG, { '@type': 'WebSite', '@id': 'https://vatavan.com/#site', url: 'https://vatavan.com/', name: 'Vatavan', inLanguage: 'en-IN', publisher: { '@id': 'https://vatavan.com/#org' } },
           { '@type': 'SoftwareApplication', name: 'Vatavan', applicationCategory: 'LifestyleApplication', operatingSystem: 'Web, Android, iOS', url: 'https://vatavan.com/',
