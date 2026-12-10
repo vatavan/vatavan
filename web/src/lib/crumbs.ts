@@ -61,6 +61,7 @@ export function crumbsFor(route: Route, ctx: CrumbContext): Crumb[] {
       ? trail({ label: 'Support', href: '#/support' }, { label: 'Help & FAQ', href: '#/help' }, { label: SECTION_LABEL[route.section as HelpSection] })
       : trail({ label: 'Support', href: '#/support' }, { label: 'Help & FAQ' });
     case 'support': return trail({ label: 'Support' });
+    case 'ideas': return trail({ label: 'Ideas' });
     case 'admin': {
       const root = ctx.isAdmin ? 'Admin' : 'Steward';
       const tab = route.tab && ADMIN_TAB_LABEL[route.tab];

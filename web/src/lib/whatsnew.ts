@@ -10,6 +10,13 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-10',
+    title: 'Tell us what you’d like next.',
+    notes: [
+      { icon: '💡', text: 'Suggest an idea for the website from the menu or the Ideas tab in the sparkle button. Vote for what other families have asked for, and see what’s planned.', link: '#/ideas' },
+    ],
+  },
+  {
+    date: '2026-12-10',
     title: 'Every family’s own calendar.',
     notes: [
       { icon: '📬', text: 'The Sunday “This week in the family” email has stopped. Birthdays, remembrance days and family news still reach you in the bell, on your phone and in reminders.' },

@@ -17,6 +17,7 @@ import { matchHelp, pageOf, pageTitle, plainAnswer, sectionFor, SOUNDS_BROKEN, s
 import type { SupportTicket } from '../lib/types';
 import { fullName, ago } from '../lib/format';
 import { useRoute, type Route } from './common';
+import { IdeasPane } from './Ideas';
 
 type Line =
   | { who: 'me'; text: string }
@@ -161,7 +162,7 @@ function ReportForm({ q, kind, onSend, onCancel }: { q: string; kind: 'family' |
   );
 }
 
-export type SupportTab = 'ask' | 'topics' | 'issues';
+export type SupportTab = 'ask' | 'topics' | 'issues' | 'ideas';
 
 /**
  * The round button and the helper: the one place for help (Dec 2026, no menu link). Three tabs: Ask (the chat), Help topics
@@ -181,8 +182,8 @@ export function SupportButton() {
   const keepOpen = useRef(false);   // the next route change is our own return to the page you were on
   const show = (t: SupportTab, s?: string) => { setTab(t); setSection(s); setOpen(true); setUsed(true); };
   useEffect(() => {
-    if (route.page === 'help' || route.page === 'support') {
-      show(route.page === 'help' ? 'topics' : 'issues', route.page === 'help' ? route.section : undefined);
+    if (route.page === 'help' || route.page === 'support' || route.page === 'ideas') {
+      show(route.page === 'help' ? 'topics' : route.page === 'ideas' ? 'ideas' : 'issues', route.page === 'help' ? route.section : undefined);
       keepOpen.current = true;
       location.replace(lastHash.current);   // stay on the page you were on
       return;
@@ -205,11 +206,11 @@ export function SupportButton() {
         <div className="agent-panel" role="dialog" aria-label="Support" ref={panel} hidden={!open}>
           <div className="agent-head">
             <span className="agent-av big"><AgentIcon size={22} /></span>
-            <div><b>Support</b><span className="agent-small">Ask, browse help, or follow up an issue</span></div>
+            <div><b>Support</b><span className="agent-small">Ask, browse help, follow up an issue or suggest an idea</span></div>
             <button type="button" className="helpx" aria-label="Close the helper" onClick={() => setOpen(false)}>×</button>
           </div>
           <div className="agent-tabs" role="tablist">
-            {([['ask', 'Ask'], ['topics', 'Help topics'], ['issues', 'Your issues']] as [SupportTab, string][]).map(([k, l]) => (
+            {([['ask', 'Ask'], ['topics', 'Help topics'], ['issues', 'Your issues'], ['ideas', 'Ideas']] as [SupportTab, string][]).map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setSection(undefined); }}>{l}</button>
             ))}
           </div>
@@ -218,9 +219,10 @@ export function SupportButton() {
           </div>
           {tab === 'topics' && <HelpTopics section={section} onAsk={() => setTab('ask')} onClose={() => setOpen(false)} />}
           {tab === 'issues' && <div className="agent-pane agent-scroll"><MyTickets tick={tick} /></div>}
+          {tab === 'ideas' && <IdeasPane />}
         </div>
       )}
-      <button type="button" className={`agent-fab${open ? ' on' : ''}`} aria-expanded={open} aria-label={open ? 'Close Support' : 'Support: ask, help topics, your issues'} title="Support" onClick={() => (open ? setOpen(false) : show(tab))}>
+      <button type="button" className={`agent-fab${open ? ' on' : ''}`} aria-expanded={open} aria-label={open ? 'Close Support' : 'Support: ask, help topics, your issues, ideas'} title="Support" onClick={() => (open ? setOpen(false) : show(tab))}>
         {open ? <span aria-hidden="true" className="agent-x">×</span> : <AgentIcon size={28} />}
       </button>
     </>

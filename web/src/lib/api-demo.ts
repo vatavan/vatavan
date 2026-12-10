@@ -1,5 +1,5 @@
 import type { Api } from './api';
-import type { SupportTicket, Consent, DmMessage, Invitation, LogEntry, Member, Post, ProfileField, Reaction, Snapshot, Theme, Rsvp, FamilyEvent } from './types';
+import type { BoardIdea, MyIdea, SupportTicket, Consent, DmMessage, Invitation, LogEntry, Member, Post, ProfileField, Reaction, Snapshot, Theme, Rsvp, FamilyEvent } from './types';
 import { mentionIds } from './richtext';
 
 /**
@@ -10,6 +10,12 @@ import { mentionIds } from './richtext';
  */
 /** Support issues in the preview: kept in memory only. */
 let demoTickets: SupportTicket[] = [];
+let demoIdeas: BoardIdea[] = [
+  { id: 'i1', title: 'Print the family tree as a wall chart', body: 'A big chart for weddings and 60th birthdays.', status: 'planned', category: 'tree', votes: 12, voted: false },
+  { id: 'i2', title: 'Remind me of a relative’s tithi birthday a week before', body: '', status: 'considering', category: 'calendar', votes: 7, voted: false },
+  { id: 'i3', title: 'Larger text for elders', body: 'Theme → Text size.', status: 'done', category: 'looks', votes: 9, voted: false },
+];
+let demoMine: MyIdea[] = [];
 
 export function demoApi(): Api {
   let snap: Snapshot | null = null;
@@ -233,6 +239,9 @@ export function demoApi(): Api {
       return id;
     },
     async listTickets() { return demoTickets; },
+    async ideasBoard() { return { ideas: demoIdeas, mine: demoMine }; },
+    async suggestIdea(title) { const id = crypto.randomUUID(); demoMine = [{ id, title, status: 'new', reply: null, created_at: new Date().toISOString() }, ...demoMine]; return id; },
+    async voteIdea(id, on) { demoIdeas = demoIdeas.map((i) => (i.id === id && i.voted !== on ? { ...i, voted: on, votes: i.votes + (on ? 1 : -1) } : i)); return demoIdeas.find((i) => i.id === id)?.votes ?? 0; },
     async closeTicket(id) { demoTickets = demoTickets.map((t) => (t.id === id ? { ...t, status: 'closed' } : t)); },
     async replyTicket(id, body, done) { demoTickets = demoTickets.map((t) => (t.id === id ? { ...t, reply: body, status: done ? 'closed' : 'answered', replied_at: new Date().toISOString() } : t)); },
     async escalateTicket(id) { demoTickets = demoTickets.map((t) => (t.id === id ? { ...t, kind: 'site', escalated_at: new Date().toISOString(), status: 'open' } : t)); },

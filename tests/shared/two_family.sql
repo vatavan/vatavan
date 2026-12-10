@@ -7,7 +7,7 @@ select set_config('request.headers', '{}', false);
 -- ---------------------------------------------------------------- guard: nothing can slip past the wall
 select t.ok(not exists (
   select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
-    and c.relname not in ('families', 'closed_families', 'policy_versions', 'ops_runs', 'ops_alerts', 'proxy_tokens', 'dev_docs')
+    and c.relname not in ('families', 'closed_families', 'policy_versions', 'ideas', 'idea_votes', 'ops_runs', 'ops_alerts', 'proxy_tokens', 'dev_docs')
     and (not exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'family_id' and a.attnotnull)
          or not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'family_wall' and not p.polpermissive))
 ), 'every family table has family_id and the family wall');
@@ -15,7 +15,7 @@ select t.ok(not exists (
   select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef
     and pg_get_userbyid(p.proowner) <> 'family_owner'
     and p.proname not in ('current_family', 'accept_invitation', 'on_auth_user_created', 'note_first_signin', 'auth_user_guard',
-      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run', 'families_for_worker', 'families_with_work', 'create_family', 'close_family', 'closed_photo_folders', 'closed_photo_folder_done', 'family_set_plan', 'admin_family_counts', 'family_set_tradition', 'support_tidy', 'login_signed_in')
+      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run', 'families_for_worker', 'families_with_work', 'create_family', 'close_family', 'closed_photo_folders', 'closed_photo_folder_done', 'family_set_plan', 'admin_family_counts', 'family_set_tradition', 'support_tidy', 'login_signed_in', 'idea_submit', 'ideas_board', 'idea_vote')
 ), 'every security-definer function runs behind the wall (apart from the listed cross-family ones)');
 select t.ok(not (select rolbypassrls from pg_roles where rolname = 'family_owner'), 'the function owner does not bypass the wall');
 select t.ok(not exists (
@@ -388,6 +388,36 @@ select t.eq((select count(*) from events where title = 'Free family lunch'), 1, 
 select t.refused($$insert into events(title, kind, starts_at) values ('Another lunch', 'function', now() + interval '9 days')$$, 'but only one at a time');
 select set_config('request.headers', '{}', false);
 select t.as_user('');
+reset role;
+
+-- ---------------------------------------------------------------- the ideas board (0084): private until Vatavan publishes its own wording
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select set_config('request.headers', :'h1', false);
+select idea_submit('Print our tree on a wall', 'For Asha''s 60th, with the Pune cousins') as idea1 \gset
+select t.refused($$select * from ideas$$, 'members can''t read the ideas table directly');
+select t.refused($$select * from idea_votes$$, 'nor the votes');
+select t.ok((select jsonb_array_length(ideas_board()->'mine')) >= 1, 'a member sees their own suggestion under Mine');
+select t.eq((select jsonb_array_length(ideas_board()->'ideas')), 0, 'nothing is on the shared board until Vatavan publishes it');
+select t.refused(format($$select idea_vote(%L, true)$$, :'idea1'), 'an unpublished idea can''t be voted on');
+select t.as_user('00000000-0000-0000-0000-0000000000b2');
+select set_config('request.headers', :'h2', false);
+select t.eq((select jsonb_array_length(ideas_board()->'mine')), 0, 'another family''s member doesn''t see it as theirs');
+select t.eq((select count(*) from jsonb_array_elements(ideas_board()->'ideas') e where e->>'title' ilike '%Pune%' or e->>'body' ilike '%Asha%'), 0, 'and never sees the private wording');
+reset role;
+update ideas set status = 'considering', public_title = 'Print the family tree for a wall', public_body = 'A big printable chart.' where id = :'idea1';
+select t.refused(format($$update ideas set status = 'planned', public_title = null where id = %L$$, :'idea1'), 'a published idea always has Vatavan''s own title');
+set role authenticated;
+select t.ok((select e->>'title' from jsonb_array_elements(ideas_board()->'ideas') e) = 'Print the family tree for a wall', 'once published, other families see Vatavan''s wording only');
+select t.ok(idea_vote(:'idea1', true) = 1 and idea_vote(:'idea1', true) = 1, 'a member votes once, however many times they press');
+select t.ok((select (e->>'voted')::boolean from jsonb_array_elements(ideas_board()->'ideas') e), 'and sees their vote');
+select t.ok(idea_vote(:'idea1', false) = 0, 'and can take it back');
+select set_config('request.headers', '{}', false);
+select t.refused($$select idea_submit('No family named', '')$$, 'with no family named, nobody can suggest');
+select t.as_user('');
+reset role;
+set role anon;
+select t.refused($$select ideas_board()$$, 'signed-out visitors can''t call the board');
 reset role;
 
 \echo ALL TWO-FAMILY TESTS PASSED

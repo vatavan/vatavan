@@ -1129,6 +1129,7 @@ reset role;
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-0000000000a7');   -- Kavi, 11, has joined
 select t.ok((select am_minor()), 'Kavi counts as under 18');
+select t.refused($$select idea_submit('More games please', '')$$, 'a child cannot send ideas to Vatavan (0084)');
 select t.refused($$insert into consents(person_id, relation, policy_version, given_by) values ('K', 'self', 1, auth.uid())$$, 'a child cannot give consent for themselves');
 select t.refused($$insert into threads(title, body) values ('Kavi''s post', 'Hi everyone')$$, 'a child cannot post straight to Talk');
 select t.refused($$insert into thread_posts(thread_id, body) select id, 'hi' from threads limit 1$$, 'a child cannot reply straight away');
