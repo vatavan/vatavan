@@ -21,6 +21,27 @@ Every Vatavan account and every automated email uses a vatavan.com role address.
 
 Sending addresses (`family@mail.vatavan.com`) only send; replies are not expected.
 
+## Sending email: Resend now, ZeptoMail when ready (Dec 2026)
+Every email goes through one place: `reminders/src/mail.ts` (family sites, sign-in codes via the send-email hook, notices,
+reminders) and `mail()` in the `vatavan` Edge Function (sign-up codes, receipts, closing records). Both send with Zoho
+ZeptoMail when `MAIL_PROVIDER` is `zeptomail` and `ZEPTOMAIL_TOKEN` is set, otherwise Resend; if ZeptoMail fails and a
+Resend key is still set, the email goes through Resend instead. Why: Resend Free stops at 100 emails a day and Pro is
+$20 a month; ZeptoMail is about $2.50 per 10,000 emails (credits last 6 months), no monthly fee, no daily cap.
+
+Switching (owner's steps marked *):
+1. * Sign up at zeptomail.zoho.in with hello@vatavan.com (India data centre). The first 10,000 emails are free (valid 1 month).
+2. * Add the sending domains: mail.vatavan.com, and pbvrfamily.com (its own sender). ZeptoMail shows a DKIM TXT record and a
+   bounce CNAME for each; add them in Cloudflare DNS (Claude can do this with the records), then press Verify.
+3. * Mail Agents → create a Send Mail token. Paste it as the secret ZEPTOMAIL_TOKEN in Cloudflare (Worker vatavan-families →
+   Settings → Variables and Secrets) and in Supabase (vatavan-families → Edge Functions → Secrets).
+4. Set `MAIL_PROVIDER = "zeptomail"` in `reminders/wrangler.shared.toml` and the Edge Function secret MAIL_PROVIDER = zeptomail,
+   then deploy (shared-setup / project-function). Vatavan's account is Zoho CPaaS (India), whose email API is
+   `https://cpaas.zoho.in/v1.1` (the default). A plain ZeptoMail account uses `https://api.zeptomail.in/v1.1`
+   (or `.com` outside India): set ZEPTOMAIL_URL to it. Done 10 Dec 2026: mail.vatavan.com verified (DKIM
+   `1019856._domainkey.mail`, bounce CNAME `bounce-zem.mail`, DNS only), agent `agent_1`.
+5. Send test sign-in codes to Gmail, Yahoo and Outlook; check they land in the inbox. Keep the Resend key for a month as the
+   fallback, then remove it. Health alert "Emails are waiting" also tells you to check ZeptoMail credits.
+
 ## Health alerts
 The Worker checks the website, database, sign-in, photos and email every 10 minutes and emails `REMINDER_EMAIL`
 when something needs attention, with the fix for each problem. Full status: `https://api.<your domain>/ops/health?key=<PREVIEW_KEY>`.

@@ -143,12 +143,39 @@ const MAIL_FROM = () => Deno.env.get('MAIL_FROM') || 'Vatavan <hello@mail.vatava
 const escH = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const longDay = (d: string | Date) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const WHY = 'During the 14-day free trial, Vatavan paid for your family’s own private database, website and email, so you could try everything at no cost. After the trial that running cost has to be met by the family, which is what the plans are for (from ₹299 a month, every feature included).';
+/**
+ * Vatavan's own emails (sign-up codes, receipts, closing records). Zoho ZeptoMail when the function secrets
+ * MAIL_PROVIDER = "zeptomail" and ZEPTOMAIL_TOKEN are set (ZEPTOMAIL_URL: data centre, default India), else Resend
+ * (RESEND_KEY); if ZeptoMail fails and RESEND_KEY is set, the same email goes through Resend.
+ */
+const splitFrom = (v: string) => { const m = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(v); return m ? { address: m[2], ...(m[1] ? { name: m[1] } : {}) } : { address: v }; };
+const mimeOf = (name: string) => ({ ged: 'text/plain', html: 'text/html', htm: 'text/html', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', pdf: 'application/pdf', zip: 'application/zip' } as Record<string, string>)[name.split('.').pop()!.toLowerCase()] || 'application/octet-stream';
 async function mail(to: string, subject: string, e: Email, extra: Record<string, unknown> = {}, timeout = 30_000) {
-  const key = Deno.env.get('RESEND_KEY');
-  if (!key) throw new Error('no mail key');
+  const key = Deno.env.get('RESEND_KEY'), zkey = Deno.env.get('ZEPTOMAIL_TOKEN');
+  const zepto = (Deno.env.get('MAIL_PROVIDER') || '').toLowerCase() === 'zeptomail' && !!zkey;
+  if (!key && !zepto) throw new Error('no mail key');
+  const ref = crypto.randomUUID();
+  if (zepto) {
+    const attach = (extra.attachments as { filename: string; content: string }[] | undefined) || [];
+    const base = (Deno.env.get('ZEPTOMAIL_URL') || 'https://cpaas.zoho.in/v1.1').replace(/\/+$/, '');
+    try {
+      const r = await fetch(`${base}/email`, { method: 'POST', signal: AbortSignal.timeout(timeout),
+        headers: { authorization: `Zoho-enczapikey ${zkey!.replace(/^Zoho-enczapikey\s+/i, '')}`, 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ from: splitFrom(MAIL_FROM()), to: [{ email_address: { address: to } }], reply_to: [{ address: 'hello@vatavan.com' }], subject,
+          htmlbody: emailHtml(e), textbody: emailText(e), mime_headers: { 'X-Entity-Ref-ID': ref }, track_opens: false, track_clicks: false,
+          ...(attach.length ? { attachments: attach.map((a) => ({ name: a.filename, mime_type: mimeOf(a.filename), content: a.content })) } : {}) }) });
+      if (r.ok) return;
+      const why = 'zeptomail ' + r.status + ' ' + (await r.text()).slice(0, 120);
+      if (!key) throw new Error(why);
+      console.log(why.split(' ').slice(0, 2).join(' ') + ', sending through resend');
+    } catch (err) {
+      if (!key) throw err;
+      console.log('zeptomail failed, sending through resend');
+    }
+  }
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     body: JSON.stringify({ from: MAIL_FROM(), to: [to], reply_to: 'hello@vatavan.com', subject, html: emailHtml(e), text: emailText(e),
-      headers: { 'X-Entity-Ref-ID': crypto.randomUUID() }, ...extra }), signal: AbortSignal.timeout(timeout) });
+      headers: { 'X-Entity-Ref-ID': ref }, ...extra }), signal: AbortSignal.timeout(timeout) });
   if (!r.ok) throw new Error('mail ' + r.status + ' ' + (await r.text()).slice(0, 120));
 }
 async function adminOf(slug: string) {

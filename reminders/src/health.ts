@@ -45,7 +45,7 @@ export const FIX: Record<string, string> = {
   auth: 'Sign-in is affected. Check status.supabase.com and Supabase → Authentication → Logs.',
   storage: 'Photos may not load. Check Supabase → Storage (the photos bucket must exist and stay private) and status.supabase.com. On the shared platform the photos are in Cloudflare → R2 → vatavan-family-photos: check the Worker still has its PHOTOS binding.',
   ai: 'Only Help me write and Speak are affected. Check Cloudflare → AI → Workers AI for usage limits or errors.',
-  emails: 'Emails are waiting. Check resend.com → Emails/Logs. If the key was revoked, create a new one and paste it into Cloudflare → family-reminders → Settings → Variables → RESEND_API_KEY.',
+  emails: 'Emails are waiting. Check the sending service: ZeptoMail (zeptomail.zoho.in → Reports, and that credits are left) if MAIL_PROVIDER is zeptomail, otherwise resend.com → Emails/Logs. If the key was revoked, create a new one and paste it into Cloudflare → family-reminders → Settings → Variables → RESEND_API_KEY.',
   digest: `The 7 am reminder digest didn’t go out. Open https://${S.API_HOST}/ops/health?key=… for the error, and check resend.com logs.`,
   jobs: 'The 10-minute email job failed. The detail shows the error; Cloudflare → family-reminders → Logs has more.',
   probing: 'Someone kept asking for another family’s data or for closed addresses. The family wall stopped every try, so nothing was seen. If it repeats: look up the login id in Supabase → Authentication → Users and suspend it, or block the country/IP in Cloudflare → Security → WAF. See the incident plan in docs/OPERATIONS.md.',
