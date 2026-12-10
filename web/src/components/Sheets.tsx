@@ -268,7 +268,7 @@ export function EditSheet({ id, onClose, draft }: { id: string; onClose: () => v
 /* ---------- admin: add a relative, edit tree facts ---------- */
 const REL_LABEL: Record<RelativeKind, string> = { parent: 'Parent', spouse: 'Husband or wife', child: 'Son or daughter', sibling: 'Brother or sister' };
 
-function PersonFields({ v, set, showMaiden = true }: { v: PersonInput; set: (p: PersonInput) => void; showMaiden?: boolean }) {
+export function PersonFields({ v, set, showMaiden = true }: { v: PersonInput; set: (p: PersonInput) => void; showMaiden?: boolean }) {
   return (
     <>
       <div><label htmlFor="pf-given">Given name</label><input id="pf-given" value={v.given_name} maxLength={120} onChange={(e) => set({ ...v, given_name: e.target.value })} autoFocus /></div>
@@ -291,14 +291,15 @@ function PersonFields({ v, set, showMaiden = true }: { v: PersonInput; set: (p: 
 }
 
 const blank: PersonInput = { given_name: '', surname: '', birth_surname: '', gender: '', birth_year: null, is_living: true, death_date: null, death_place: null };
-const checkPerson = (v: PersonInput) => {
+export const blankPerson = (): PersonInput => ({ ...blank });
+export const checkPerson = (v: PersonInput) => {
   if (!v.given_name.trim()) return 'Please enter a name.';
   const y = new Date().getFullYear();
   if (v.birth_year !== null && (v.birth_year < 1700 || v.birth_year > y)) return `Year of birth should be between 1700 and ${y}.`;
   return '';
 };
 
-export function AddRelativeSheet({ id, onClose, initialKind }: { id: string; onClose: () => void; initialKind?: RelativeKind }) {
+export function AddRelativeSheet({ id, onClose, initialKind, initialGender = '', onAdded }: { id: string; onClose: () => void; initialKind?: RelativeKind; initialGender?: string; onAdded?: (newId: string) => void }) {
   const { api, family, reload, toast } = useStore();
   const p = family.byId.get(id)!;
   const hasParents = (family.parents.get(id) || []).length > 0;
@@ -306,7 +307,7 @@ export function AddRelativeSheet({ id, onClose, initialKind }: { id: string; onC
   const spouses = family.spouses.get(id) || [];
   const [kind, setKind] = useState<RelativeKind>(initialKind || (fullParents ? 'child' : 'parent'));
   const [other, setOther] = useState<string>(spouses[0] || '');
-  const [v, setV] = useState<PersonInput>({ ...blank, surname: p.surname });
+  const [v, setV] = useState<PersonInput>({ ...blank, surname: p.surname, gender: initialGender });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   async function save() {
@@ -314,7 +315,8 @@ export function AddRelativeSheet({ id, onClose, initialKind }: { id: string; onC
     setBusy(true); setErr('');
     try {
       const nid = await api.addRelative(id, kind, { ...v, given_name: v.given_name.trim(), surname: v.surname.trim(), birth_surname: v.birth_surname.trim() }, kind === 'child' ? other || null : null);
-      await reload(); toast(`${v.given_name.trim()} added.`); onClose(); go('p/' + nid);
+      await reload(); toast(`${v.given_name.trim()} added.`); onClose();
+      if (onAdded) onAdded(nid); else go('p/' + nid);
     } catch (e) { setErr(friendly(e)); } finally { setBusy(false); }
   }
   return (

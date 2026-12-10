@@ -2498,3 +2498,38 @@ html[data-mode=dark] .ticket .tag.site{background:#232a52;color:#c3cbff}
 .idea-mine .tag { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--fill); color: var(--text2); margin-right: 4px; }
 .idea-mine .tag.planned, .idea-mine .tag.considering { background: color-mix(in srgb, var(--blue) 14%, transparent); color: var(--blue); }
 .idea-mine .tag.done { background: color-mix(in srgb, var(--green, #2e7d32) 14%, transparent); color: var(--green, #2e7d32); }
+
+/* Build the tree (#/build), the two ways to add a family, and the spreadsheet guide */
+.setup-ways,.welcome-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:6px 0 16px}
+.setup-way{display:flex;flex-direction:column;gap:6px;text-align:left;padding:16px 18px;border-radius:14px;border:1px solid var(--sep2);background:var(--bg);color:var(--text);font:inherit;cursor:pointer;text-decoration:none;transition:border-color .15s,background .15s}
+.setup-way:hover,.setup-way:focus-visible{border-color:var(--blue);background:var(--tint)}
+.setup-way b{font-size:17px;color:var(--blue)}
+.setup-way span{font-size:14px;line-height:1.45;color:var(--text2)}
+.sheetguide{margin:10px 0 4px}
+.sheetguide-video{display:block;width:100%;max-width:640px;aspect-ratio:16/9;border-radius:12px;background:var(--fill);margin:8px 0 12px}
+.sheetguide h4{font-size:16px;margin:10px 0 6px}
+.sheetguide-codes{padding-left:20px;margin:0 0 8px;line-height:1.5;font-size:14.5px}
+.sheetguide-codes code{font-size:13px;background:var(--fill);padding:1px 5px;border-radius:5px}
+.bld-count{margin-top:8px;font-size:14px;color:var(--text2)}
+.bld{background:var(--surface);border-radius:var(--r);padding:20px 22px;margin-top:16px}
+.bld-row{margin:0}
+.bld-row+.bld-row{margin-top:18px}
+.bld-label{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text2);margin:0 0 8px}
+.bld-cards{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.bld-card{display:flex;align-items:center;gap:10px;min-width:180px;max-width:280px;padding:10px 14px 10px 10px;border-radius:14px;border:1px solid var(--sep2);background:var(--bg);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.bld-card:hover{border-color:var(--blue)}
+.bld-card.focus{border:2px solid var(--blue);background:var(--tint);cursor:default}
+.bld-card .av{flex:none}
+.bld-name{font-weight:600;font-size:15px;line-height:1.25}
+.bld-you{font-weight:400;color:var(--text2)}
+.bld-life{display:block;font-size:12.5px;color:var(--text2)}
+.bld-card{flex-wrap:wrap}
+.bld-card .bld-name{flex:1;min-width:0}
+.bld-card .bld-life{flex-basis:100%;padding-left:50px;margin-top:-6px}
+.bld-plus{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:14px;border:1.5px dashed var(--sep2);background:transparent;color:var(--blue);font:inherit;font-weight:600;font-size:14.5px;cursor:pointer}
+.bld-plus span{font-size:20px;line-height:1}
+.bld-plus:hover,.bld-plus:focus-visible{border-color:var(--blue);background:var(--tint)}
+.bld-line{width:2px;height:16px;background:var(--sep2);margin:10px 0 10px 30px}
+.bld-row.mid .bld-cards{gap:10px}
+.bld-hint{margin:4px 0 0}
+@media (max-width:560px){.bld{padding:16px}.bld-card{min-width:0;flex:1 1 100%;max-width:none}}

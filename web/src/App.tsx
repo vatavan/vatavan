@@ -38,6 +38,7 @@ const Related = lazy(() => import('./pages/Related').then((m) => ({ default: m.R
 const Privacy = lazy(() => import('./pages/Privacy').then((m) => ({ default: m.Privacy })));
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
 const Setup = lazy(() => import('./pages/Setup').then((m) => ({ default: m.Setup })));
+const Build = lazy(() => import('./pages/Build').then((m) => ({ default: m.Build })));
 const WhatsNew = lazy(() => import('./pages/WhatsNew').then((m) => ({ default: m.WhatsNew })));
 const Photos = lazy(() => import('./pages/Photos').then((m) => ({ default: m.Photos })));
 const Tree = lazy(() => import('./pages/Tree').then((m) => ({ default: m.Tree })));
@@ -180,6 +181,7 @@ function Shell({ email }: { email: string }) {
           {route.page === 'whatsnew' && <WhatsNew />}
           {route.page === 'child' && <ChildApprovals />}
           {route.page === 'setup' && <Setup />}
+          {route.page === 'build' && <Build id={route.id} />}
           {route.page === 'photos' && <Photos openId={route.id} />}
           {route.page === 'calendar' && <Calendar key={route.at || 'now'} at={route.at} />}
           {route.page === 'talk' && <Talk threadId={route.id} />}

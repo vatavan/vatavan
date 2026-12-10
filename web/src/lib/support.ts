@@ -19,7 +19,7 @@ export function sectionFor(route: Route): HelpSection {
     case 'photos': return 'photos';
     case 'events': return 'events';
     case 'privacy': return 'privacy';
-    case 'admin': case 'setup': return 'admin';
+    case 'admin': case 'setup': case 'build': return 'admin';
     case 'child': return 'start';
     case 'home': return 'family';
     case 'support': case 'help': return 'support';
