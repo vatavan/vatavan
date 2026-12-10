@@ -168,7 +168,7 @@ function render() {
             h('li', {}, h('a', { href: 'mailto:hello@vatavan.com' }, 'hello@vatavan.com')),
             wizard ? h('li', {}, h('button', { class: 'link light', onclick: () => { if (confirm('Forget your settings and ticks on this computer?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Clear my settings on this computer')) : null)))),
       h('div', { class: 'cfoot-word', 'aria-hidden': 'true' }, 'Vatavan'),
-      h('div', { class: 'cfoot-bottom' }, h('span', {}, `© ${new Date().getFullYear()} Vatavan`), h('span', {}, 'Made under a banyan in India.'))),
+      h('div', { class: 'cfoot-bottom' }, h('span', {}, `© ${new Date().getFullYear()} Vatavan`), h('a', { class: 'cfoot-ig', href: INSTAGRAM.href, rel: 'me noopener' }, h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('path', { d: 'M7 2.5h10A4.5 4.5 0 0 1 21.5 7v10a4.5 4.5 0 0 1-4.5 4.5H7A4.5 4.5 0 0 1 2.5 17V7A4.5 4.5 0 0 1 7 2.5zM12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4zM17.4 6.6h.01' })), `Follow ${INSTAGRAM.handle}`), h('span', {}, 'Made under a banyan in India.'))),
   ].filter(Boolean));
   toast = ''; signinNotice = '';
   document.title = page === '' ? 'Vatavan · Private family tree website for Indian families' : `${PAGES.find((p) => p.id === page)?.title || OTHER[page]} · Vatavan`;

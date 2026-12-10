@@ -60,7 +60,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* landing ------------------------------------------------------------------------------------------------ */
 .hero { position: relative; overflow: hidden; text-align: center; padding: 0;
-  background: url(../brand/hero-top.webp) top center / 100% auto no-repeat, linear-gradient(180deg, #FFF8EE 0%, var(--cream) 60%, var(--cream2) 100%); }
+  background: url(../brand/hero-top.webp?v=2) top center / 100% auto no-repeat, linear-gradient(180deg, #FFF8EE 0%, var(--cream) 60%, var(--cream2) 100%); }
 /* the logo sits where the wordmark sits in the brand image: 12% down, 52% wide */
 .hero-in { position: relative; max-width: 900px; margin: 0 auto; padding: max(70px, min(12vw, 290px)) 16px 0; }
 .hero-logo { width: clamp(240px, 38vw, 640px); max-width: 84vw; height: auto; display: block; margin: 0 auto 14px; }
@@ -920,3 +920,7 @@ table.signups td:first-child, table.signups td:last-child { white-space: nowrap;
 @keyframes stspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .st-spin { animation: none; } }
 .rp-readypanel { margin: 0 0 20px; }
+
+.cfoot-ig { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #edf1e6; text-decoration: none; }
+.cfoot-ig:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cfoot-ig svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

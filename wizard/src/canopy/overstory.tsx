@@ -118,7 +118,7 @@ export interface OverstoryStudioLandingProps {
   pricing?: { kicker?: string; title?: string; text?: string; plans?: OvsPlan[]; quarterlyNote?: string; more?: { label: string; href: string } } | null
   faq?: { kicker?: string; title?: string; text?: string; items?: OvsFaq[] } | null
   cta?: { title?: string; text?: string; button?: string } | null
-  footer?: { columns?: { title: string; links: OvsLink[] }[]; city?: string; timeZone?: string; note?: string; blurb?: string } | null
+  footer?: { columns?: { title: string; links: OvsLink[] }[]; city?: string; timeZone?: string; note?: string; blurb?: string; social?: { label: string; href: string } } | null
   email?: string
   currency?: string
   /** Which canopy grows over the page: green summer leaves, autumn amber, or spring blossom. */
@@ -1432,6 +1432,7 @@ export default function OverstoryStudioLanding({
     timeZone: footer?.timeZone || DEFAULT_FOOTER.timeZone,
     note: footer?.note || DEFAULT_FOOTER.note,
     blurb: footer?.blurb || "",
+    social: footer?.social,
   }
   const pal = SEASONS[season] || SEASONS.summer
 
@@ -2465,6 +2466,12 @@ export default function OverstoryStudioLanding({
             <span>
               © {new Date().getFullYear()} {brand}
             </span>
+            {ft.social ? (
+              <a className="ovs-ig" href={ft.social.href} rel="me noopener">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h10A4.5 4.5 0 0 1 21.5 7v10a4.5 4.5 0 0 1-4.5 4.5H7A4.5 4.5 0 0 1 2.5 17V7A4.5 4.5 0 0 1 7 2.5zM12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4zM17.4 6.6h.01" /></svg>
+                {ft.social.label}
+              </a>
+            ) : null}
             <span>{ft.note}</span>
             <button type="button" className="ovs-top" onClick={() => root.current?.scrollIntoView({ behavior: still ? "auto" : "smooth" })}>
               Back to the canopy

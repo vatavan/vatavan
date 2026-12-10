@@ -490,3 +490,6 @@
 .ovs-pricing-more a { display: inline-flex; align-items: center; gap: 8px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; max-width: 100%; }
 .ovs-pricing-more .ovs-arrow { width: 16px; height: 16px; flex: none; }
 @media (max-width: 420px) { .ovs-pricing-more a { white-space: normal; } }
+
+/* Vatavan: Instagram in the bottom row */
+.ovs-ig{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:#edf1e6}.ovs-ig svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ovs-ig:hover{text-decoration:underline;text-underline-offset:3px}

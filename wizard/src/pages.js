@@ -1,5 +1,6 @@
 // The business pages a payment provider's review looks for: About, Contact, Pricing, Cancellation & refunds.
 // Plain, accurate words: Vatavan is subscription software that builds and hosts a private website for one family.
+import { INSTAGRAM } from './seo/links.js';
 import { h } from './ui.js';
 import { PLANS, ORDER, STORAGE_PACK, SUPPORT } from './plans.js';
 import { compareTable } from './compare.js';
@@ -39,6 +40,7 @@ export function contactPage(go) {
       h('span', {}, h('b', {}, 'Questions, help and billing: '), mail(BUSINESS.hello)),
       h('span', {}, h('b', {}, 'Your personal data and privacy requests: '), mail(BUSINESS.privacy)),
       h('span', {}, h('b', {}, 'Security problems: '), mail(BUSINESS.security)))),
+    card('Follow along.', h('p', {}, 'Family words, questions to ask your grandparents and news about Vatavan, on Instagram: ', h('a', { href: INSTAGRAM.href, rel: 'me noopener' }, INSTAGRAM.handle), '. For help with your account, please write to us by email.')),
     card('Already a customer?', h('p', {}, 'Write from the email you signed up with and tell us your family’s web address, so we can find your account quickly.')),
     back(go));
 }

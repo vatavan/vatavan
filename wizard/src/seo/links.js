@@ -9,4 +9,4 @@ export const GUIDE_LINKS = [
 ];
 
 // Vatavan's own page elsewhere: in every footer and in the Organization details search engines read (sameAs).
-export const INSTAGRAM = { label: 'Instagram', href: 'https://www.instagram.com/vatavan.tree/' };
+export const INSTAGRAM = { label: 'Instagram', href: 'https://www.instagram.com/vatavan.tree/', handle: '@vatavan.tree' };
