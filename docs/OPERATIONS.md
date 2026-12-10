@@ -35,8 +35,10 @@ Switching (owner's steps marked *):
 3. * Mail Agents → create a Send Mail token. Paste it as the secret ZEPTOMAIL_TOKEN in Cloudflare (Worker vatavan-families →
    Settings → Variables and Secrets) and in Supabase (vatavan-families → Edge Functions → Secrets).
 4. Set `MAIL_PROVIDER = "zeptomail"` in `reminders/wrangler.shared.toml` and the Edge Function secret MAIL_PROVIDER = zeptomail,
-   then deploy (shared-setup / project-function). If the account is not in the India data centre, set ZEPTOMAIL_URL
-   (`https://api.zeptomail.com/v1.1`).
+   then deploy (shared-setup / project-function). Vatavan's account is Zoho CPaaS (India), whose email API is
+   `https://cpaas.zoho.in/v1.1` (the default). A plain ZeptoMail account uses `https://api.zeptomail.in/v1.1`
+   (or `.com` outside India): set ZEPTOMAIL_URL to it. Done 10 Dec 2026: mail.vatavan.com verified (DKIM
+   `1019856._domainkey.mail`, bounce CNAME `bounce-zem.mail`, DNS only), agent `agent_1`.
 5. Send test sign-in codes to Gmail, Yahoo and Outlook; check they land in the inbox. Keep the Resend key for a month as the
    fallback, then remove it. Health alert "Emails are waiting" also tells you to check ZeptoMail credits.
 

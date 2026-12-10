@@ -8,7 +8,7 @@
  * Which service sends (Dec 2026): Zoho ZeptoMail when MAIL_PROVIDER = "zeptomail" and the secret ZEPTOMAIL_TOKEN is set
  * (pay per email, no daily cap), else Resend (RESEND_API_KEY), else the admin's Gmail (free setup, smtp.ts). If ZeptoMail
  * fails (network, 5xx, or a refusal) and a Resend key is still set, the same email goes out through Resend, so a
- * provider problem never blocks a sign-in code. ZEPTOMAIL_URL picks the data centre (default India, api.zeptomail.in).
+ * provider problem never blocks a sign-in code. ZEPTOMAIL_URL picks the data centre (default India Zoho CPaaS, cpaas.zoho.in; a plain ZeptoMail account uses api.zeptomail.in).
  */
 import { borderForMember, withBorder, type EmailBorder, B } from './brand';
 import { gmailReady, sendGmail, type SmtpEnv } from './smtp';
@@ -97,7 +97,7 @@ export function zeptoPayload(p: ReturnType<typeof payload>, kind: Kind) {
     client_reference: kind,
   };
 }
-const ZEPTO = (env: MailEnv) => (env.ZEPTOMAIL_URL || 'https://api.zeptomail.in/v1.1').replace(/\/+$/, '');
+const ZEPTO = (env: MailEnv) => (env.ZEPTOMAIL_URL || 'https://cpaas.zoho.in/v1.1').replace(/\/+$/, '');
 async function viaZepto(env: MailEnv, p: ReturnType<typeof payload>, kind: Kind) {
   try {
     const token = String(env.ZEPTOMAIL_TOKEN).replace(/^Zoho-enczapikey\s+/i, '');

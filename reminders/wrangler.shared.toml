@@ -31,7 +31,7 @@ SUPABASE_URL = "https://vxnzwoymzieyroduonnn.supabase.co"
 SHARED_EMAIL_FROM = "family@mail.vatavan.com"
 # Which service sends: "resend" now; "zeptomail" once the secret ZEPTOMAIL_TOKEN is set and the domain is verified at ZeptoMail (Resend stays the fallback)
 MAIL_PROVIDER = "resend"
-ZEPTOMAIL_URL = "https://api.zeptomail.in/v1.1"
+ZEPTOMAIL_URL = "https://cpaas.zoho.in/v1.1"
 SHARED_PRIVACY_EMAIL = "privacy@vatavan.com"
 # Vatavan's own role addresses (all forward to the owner): health alerts and website problems reported through Support
 REMINDER_EMAIL = "alerts@vatavan.com"

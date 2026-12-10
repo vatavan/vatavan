@@ -157,7 +157,7 @@ async function mail(to: string, subject: string, e: Email, extra: Record<string,
   const ref = crypto.randomUUID();
   if (zepto) {
     const attach = (extra.attachments as { filename: string; content: string }[] | undefined) || [];
-    const base = (Deno.env.get('ZEPTOMAIL_URL') || 'https://api.zeptomail.in/v1.1').replace(/\/+$/, '');
+    const base = (Deno.env.get('ZEPTOMAIL_URL') || 'https://cpaas.zoho.in/v1.1').replace(/\/+$/, '');
     try {
       const r = await fetch(`${base}/email`, { method: 'POST', signal: AbortSignal.timeout(timeout),
         headers: { authorization: `Zoho-enczapikey ${zkey!.replace(/^Zoho-enczapikey\s+/i, '')}`, 'content-type': 'application/json', accept: 'application/json' },
