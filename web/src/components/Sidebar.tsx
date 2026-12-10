@@ -38,6 +38,7 @@ function WhatsNewLink({ on, onNavigate }: { on: boolean; onNavigate: () => void 
 const I = {
   home: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7" /><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9" /></svg>,
   tree: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2.5" width="6" height="5" rx="1.5" /><rect x="2.5" y="16.5" width="6" height="5" rx="1.5" /><rect x="15.5" y="16.5" width="6" height="5" rx="1.5" /><path d="M12 7.5v4.5M5.5 16.5V12h13v4.5" /></svg>,
+  build: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="6" rx="1.5" /><rect x="3" y="15" width="7" height="6" rx="1.5" /><path d="M6.5 9v6M17.5 9v6M14.5 12h6" /></svg>,
   related: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="6.5" cy="6.5" r="3" /><circle cx="17.5" cy="17.5" r="3" /><path d="M6.5 9.5v2.5a3 3 0 0 0 3 3h5" /></svg>,
   calendar: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /><circle cx="12" cy="15" r="1.3" fill="currentColor" stroke="none" /></svg>,
   events: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4" /></svg>,
@@ -99,6 +100,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
         {isSteward && <>
           <p className="navgroup">{t(isAdmin ? 'Admin' : 'Steward')}</p>
           {isAdmin && link('#/setup', route.page === 'setup', I.tree, 'Set up your family')}
+          {link('#/build', route.page === 'build', I.build, 'Build the tree')}
           {link('#/admin', route.page === 'admin', I.admin, isAdmin ? 'Admin' : 'Requests to join')}
         </>}
 

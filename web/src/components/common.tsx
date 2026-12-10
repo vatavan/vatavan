@@ -5,7 +5,7 @@ import { fullName, initials, lifespan } from '../lib/format';
 import { revealIn } from '../lib/scroll';
 
 /* ---------- routing (hash based, so any static host works) ---------- */
-export type Route = { page: 'home' } | { page: 'person'; id: string } | { page: 'related'; a?: string } | { page: 'privacy' } | { page: 'admin'; tab?: string } | { page: 'photos'; id?: string } | { page: 'tree'; id?: string } | { page: 'talk'; id?: string } | { page: 'chat'; id?: string } | { page: 'calendar'; at?: string } | { page: 'help'; section?: string } | { page: 'whatsnew' } | { page: 'child' } | { page: 'setup' } | { page: 'events'; id?: string } | { page: 'notfound' } | { page: 'print'; id?: string } | { page: 'support' } | { page: 'ideas' };
+export type Route = { page: 'home' } | { page: 'person'; id: string } | { page: 'related'; a?: string } | { page: 'privacy' } | { page: 'admin'; tab?: string } | { page: 'photos'; id?: string } | { page: 'tree'; id?: string } | { page: 'talk'; id?: string } | { page: 'chat'; id?: string } | { page: 'calendar'; at?: string } | { page: 'help'; section?: string } | { page: 'whatsnew' } | { page: 'child' } | { page: 'setup' } | { page: 'build'; id?: string } | { page: 'events'; id?: string } | { page: 'notfound' } | { page: 'print'; id?: string } | { page: 'support' } | { page: 'ideas' };
 export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#\/?/, '');
   let m = h.match(/^p\/([A-Za-z0-9]+)$/); if (m) return { page: 'person', id: m[1] };
@@ -25,6 +25,7 @@ export function parseRoute(hash: string): Route {
   if (h === 'ideas') return { page: 'ideas' };
   if (h === 'child') return { page: 'child' };
   if (h === 'setup') return { page: 'setup' };
+  m = h.match(/^build(?:\/([A-Za-z0-9]{1,40}))?$/); if (m) return { page: 'build', id: m[1] };
   m = h.match(/^admin(?:\/([a-z]+))?$/); if (m) return { page: 'admin', tab: m[1] };
   // Home, and sign-in/invitation links that the sign-in page has already used.
   if (h === '' || h === 'home' || /^(auth|join|invite)([/?].*)?$/.test(h)) return { page: 'home' };

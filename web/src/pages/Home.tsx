@@ -1,3 +1,4 @@
+import { WelcomeBuild } from '../components/WelcomeBuild';
 import { isEngaged } from '../lib/family';
 import { useMemo, useState } from 'react';
 import { NotificationsAsk } from '../components/Notifications';
@@ -99,11 +100,12 @@ export function Home() {
     <div className="wrap home">
       {isAdmin && !snap.persons.length && (
         <section className="setup-card setup-nudge">
-          <h3>Welcome. Let’s set up your family.</h3>
-          <p className="note">Download our sheet, fill in your family, upload it, then choose your traditions and colours. It takes about ten minutes.</p>
-          <div className="ctas left"><a className="pill" href="#/setup">Set up your family</a></div>
+          <h3>Welcome. Let’s add your family.</h3>
+          <p className="note">Build the tree here one person at a time, or fill in our spreadsheet and upload it. Then choose your traditions and colours.</p>
+          <div className="ctas left"><a className="pill" href="#/build">Build it here</a><a className="pill ghost" href="#/setup">Use a spreadsheet</a></div>
         </section>
       )}
+      <WelcomeBuild />
       <NotificationsAsk />
       <Overview upcoming={upcoming} q={q} setQ={setQ} />
       <TraditionCheck />

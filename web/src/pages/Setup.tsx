@@ -9,6 +9,8 @@ import { MENUS } from '../lib/community/menus';
 import { COLOURS, STYLES, THEME_LABEL, type Theme } from '../lib/types';
 import { familyTheme } from '../lib/theme';
 import { HelpTip } from '../components/Help';
+import { GuideVideos, SheetGuide } from '../components/SheetGuide';
+import { revealIn } from '../lib/scroll';
 import { APP_ICON_LINE, APP_ICON_NAME, appIconFor, iconsFor, traditionIcon, type AppIcon } from '../lib/appicon';
 
 const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
@@ -88,11 +90,16 @@ function TreeImport({ people, locked, onDone }: { people: number; locked: boolea
     <section className="section setup-card">
       <h3>Your family tree.</h3>
       {people > 0 && <p className="note">The tree has {plural(people, 'person', 'people')}.{locked ? ' Relatives have joined, so add or correct people on their profiles now.' : ' You can upload the sheet again to correct it; it adds and updates, and never removes anyone.'}</p>}
-      {!locked && <>
+      <div className="setup-ways">
+        <a className="setup-way" href="#/build"><b>Build it here</b><span>Start with yourself, then tap + to add parents, husband or wife, children, brothers and sisters.</span></a>
+        {!locked && <button type="button" className="setup-way" onClick={() => revealIn(document.getElementById('sheet'))}><b>Use a spreadsheet</b><span>Quicker for a big family. Fill in our template and upload it below.</span></button>}
+      </div>
+      <p className="note">Not sure which suits you? Each guide takes 30 seconds.</p>
+      <GuideVideos />
+      {!locked && <div id="sheet">
         <ol className="setup-how">
-          <li>Download the sheet and fill it in: one row per person, with their father, mother and husband or wife.
-            <div className="ctas left"><a className="pill small" href="/templates/family-tree-template.xlsx" download>Download the template</a>
-              <a className="tlink" href="/templates/sample-family.xlsx" download>See a filled-in example</a></div></li>
+          <li>Download the sheet and fill it in: one row per person, with their father, mother and husband or wife. The spreadsheet guide above shows how.
+            <SheetGuide video={false} /></li>
           <li>Leave out phone numbers, emails and addresses. Each person adds their own after they join and agree.</li>
           <li>Upload it here. We check it first and show you what we found before anything is added.</li>
         </ol>
@@ -101,7 +108,7 @@ function TreeImport({ people, locked, onDone }: { people: number; locked: boolea
           <span>{busy && !rec ? 'Reading the sheet…' : name ? `Choose another sheet (${name})` : 'Choose your family sheet (.xlsx or .csv)'}</span>
         </label>
         <p className="muted small">The file stays on this device. Only the people and family links in it are saved to your family’s private website.</p>
-      </>}
+      </div>}
       {err && <p className="setup-err" role="alert">{err}</p>}
       {rec && (
         <div className="sheetcheck" aria-live="polite">

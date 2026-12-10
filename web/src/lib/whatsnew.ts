@@ -10,6 +10,14 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-10',
+    title: 'Add your family by tapping.',
+    notes: [
+      { icon: '🌳', text: 'Admins and stewards can build the tree right on the website: start with yourself, then tap + to add parents, husband or wife, children, brothers and sisters.', link: '#/build' },
+      { icon: '🎬', text: 'Two 30-second guides on Set up your family: one shows building the tree by tapping, the other filling in the spreadsheet and how its ID codes link people. Watch both and pick the way that suits you.', link: '#/setup' },
+    ],
+  },
+  {
+    date: '2026-12-10',
     title: 'Tell us what you’d like next.',
     notes: [
       { icon: '💡', text: 'Suggest an idea for the website from the menu or the Ideas tab in the sparkle button. Vote for what other families have asked for, and see what’s planned.', link: '#/ideas' },
