@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store';
 import { Sheet, go } from './common';
-import { SheetGuide } from './SheetGuide';
+import { GuideVideos } from './SheetGuide';
 
 const LATER = 'fam.welcome.later';
 const DAY = 24 * 3600 * 1000;
@@ -48,7 +48,7 @@ export function WelcomeBuild() {
           <span>Fill in our template on your computer and upload it. Quicker for a big family.</span>
         </button>
       </div>
-      {video ? <SheetGuide compact /> : <button type="button" className="tlink" onClick={() => setVideo(true)}>Watch the 30-second spreadsheet guide</button>}
+      {video ? <GuideVideos /> : <button type="button" className="tlink" onClick={() => setVideo(true)}>Watch how each one works (30 seconds each)</button>}
     </Sheet>
   );
 }

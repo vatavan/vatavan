@@ -13,7 +13,7 @@ export const RELEASES: Release[] = [
     title: 'Add your family by tapping.',
     notes: [
       { icon: '🌳', text: 'Admins and stewards can build the tree right on the website: start with yourself, then tap + to add parents, husband or wife, children, brothers and sisters.', link: '#/build' },
-      { icon: '🎬', text: 'Prefer a spreadsheet? Set up your family now has a 30-second guide to filling in the template and how the ID codes link people.', link: '#/setup' },
+      { icon: '🎬', text: 'Two 30-second guides on Set up your family: one shows building the tree by tapping, the other filling in the spreadsheet and how its ID codes link people. Watch both and pick the way that suits you.', link: '#/setup' },
     ],
   },
   {

@@ -9,7 +9,7 @@ import { MENUS } from '../lib/community/menus';
 import { COLOURS, STYLES, THEME_LABEL, type Theme } from '../lib/types';
 import { familyTheme } from '../lib/theme';
 import { HelpTip } from '../components/Help';
-import { SheetGuide } from '../components/SheetGuide';
+import { GuideVideos, SheetGuide } from '../components/SheetGuide';
 import { revealIn } from '../lib/scroll';
 import { APP_ICON_LINE, APP_ICON_NAME, appIconFor, iconsFor, traditionIcon, type AppIcon } from '../lib/appicon';
 
@@ -94,10 +94,12 @@ function TreeImport({ people, locked, onDone }: { people: number; locked: boolea
         <a className="setup-way" href="#/build"><b>Build it here</b><span>Start with yourself, then tap + to add parents, husband or wife, children, brothers and sisters.</span></a>
         {!locked && <button type="button" className="setup-way" onClick={() => revealIn(document.getElementById('sheet'))}><b>Use a spreadsheet</b><span>Quicker for a big family. Fill in our template and upload it below.</span></button>}
       </div>
+      <p className="note">Not sure which suits you? Each guide takes 30 seconds.</p>
+      <GuideVideos />
       {!locked && <div id="sheet">
         <ol className="setup-how">
-          <li>Download the sheet and fill it in: one row per person, with their father, mother and husband or wife. Watch the 30-second guide first.
-            <SheetGuide /></li>
+          <li>Download the sheet and fill it in: one row per person, with their father, mother and husband or wife. The spreadsheet guide above shows how.
+            <SheetGuide video={false} /></li>
           <li>Leave out phone numbers, emails and addresses. Each person adds their own after they join and agree.</li>
           <li>Upload it here. We check it first and show you what we found before anything is added.</li>
         </ol>

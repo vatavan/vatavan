@@ -6,7 +6,7 @@ import type { PersonInput, RelativeKind } from '../lib/types';
 import { Avatar, go } from '../components/common';
 import { AddRelativeSheet, PersonFields, blankPerson, checkPerson } from '../components/Sheets';
 import { HelpTip } from '../components/Help';
-import { SheetGuide } from '../components/SheetGuide';
+import { GuideVideo, SheetGuide } from '../components/SheetGuide';
 
 type Adding = { kind: RelativeKind; gender?: string } | null;
 
@@ -65,6 +65,7 @@ export function Build({ id }: { id?: string }) {
         <p className="eyebrow">Build the tree</p>
         <h2 className="headline">Build your family tree.<HelpTip sections={['admin']} /></h2>
         <p className="subhead">Tap <b>+</b> to add someone to {name}. Tap any person to move to them and keep going: up to the grandparents, down to the grandchildren.</p>
+        <details className="guide-toggle"><summary>Watch how it works (30 seconds)</summary><GuideVideo which="build" /></details>
         <p className="bld-count">{snap.persons.length.toLocaleString('en-IN')} {snap.persons.length === 1 ? 'person' : 'people'} · {gens} {gens === 1 ? 'generation' : 'generations'}</p>
       </section>
 
@@ -164,6 +165,7 @@ function StartTree() {
         <p className="eyebrow">Build the tree</p>
         <h2 className="headline">Start with one person.</h2>
         <p className="subhead">Most people start with themselves. Then you add parents, husband or wife, children, brothers and sisters, one tap at a time.</p>
+        <details className="guide-toggle"><summary>Watch how it works (30 seconds)</summary><GuideVideo which="build" /></details>
       </section>
       <section className="section setup-card">
         <form className="form" onSubmit={(e) => { e.preventDefault(); save(); }}>

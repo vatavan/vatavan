@@ -2533,3 +2533,12 @@ html[data-mode=dark] .ticket .tag.site{background:#232a52;color:#c3cbff}
 .bld-row.mid .bld-cards{gap:10px}
 .bld-hint{margin:4px 0 0}
 @media (max-width:560px){.bld{padding:16px}.bld-card{min-width:0;flex:1 1 100%;max-width:none}}
+.guide-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:4px 0 14px}
+.guide-pair figure{margin:0}
+.guide-pair .sheetguide-video{margin:0 0 6px}
+.guide-pair figcaption{font-size:13.5px;color:var(--text2)}
+.guide-pair figcaption b{color:var(--text)}
+.guide-toggle{margin:14px auto 0;max-width:640px;text-align:left}
+.guide-toggle summary{cursor:pointer;color:var(--link,var(--blue));font-weight:600;font-size:15px;text-align:center;list-style:none}
+.guide-toggle summary::-webkit-details-marker{display:none}
+.guide-toggle[open] summary{margin-bottom:10px}
