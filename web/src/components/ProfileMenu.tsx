@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
-import { FAMILY, PLAN, SHARED, DOMAIN } from '../lib/site';
+import { FAMILY, PLAN, SHARED, PLATFORM_DOMAIN } from '../lib/site';
 import { PLAN_NAME, isPlan } from '../lib/plans';
 import { fullName } from '../lib/format';
 import { Avatar } from './common';
@@ -38,7 +38,7 @@ export function ProfileMenu({ email, siteAdmin, go }: { email: string; siteAdmin
 
   const me = myId ? family.byId.get(myId) : null;
   const who = siteAdmin ? SITE_NAME : me ? fullName(me) : email;
-  const base = DOMAIN.split('.').slice(1).join('.') || DOMAIN;
+  const base = PLATFORM_DOMAIN;   // never the family's own domain: pbvrfamily.com must not become <slug>.com
   const others = fams.filter((f) => !f.current);
   const pick = (h: string) => { setOpen(false); go(h); };
 

@@ -101,7 +101,7 @@ export function publicConfig(row: FamilyRow, env: SharedEnv) {
   const s = siteFor(row, env);
   return {
     familyName: s.familyName, appName: s.familyName.length <= 14 ? s.familyName : s.familyName.slice(0, 14),
-    siteUrl: s.siteUrl, apiUrl: s.apiUrl, otherSiteUrls: s.otherSiteUrls, formerSiteUrls: (row.old_slugs || []).map((o) => `https://${o}.${env.BASE_DOMAIN || 'vatavan.com'}`),
+    siteUrl: s.siteUrl, apiUrl: s.apiUrl, otherSiteUrls: s.otherSiteUrls, platformUrl: `https://${env.BASE_DOMAIN || 'vatavan.com'}`, formerSiteUrls: (row.old_slugs || []).map((o) => `https://${o}.${env.BASE_DOMAIN || 'vatavan.com'}`),
     emailFrom: s.emailFrom, privacyEmail: s.privacyEmail, community: s.community, plan: row.plan, status: row.status,
     // only when Vatavan set them (0073): the family's own admin as help and the sign-in page name them, and its own files
     ...(row.admin_name ? { admin: { name: s.admin.name, shortName: s.admin.shortName, phone: s.admin.phone, whatsapp: s.admin.phone } } : {}),
