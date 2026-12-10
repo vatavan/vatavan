@@ -281,7 +281,7 @@ export function render(p) {
   <meta property="og:url" content="${url}">
   <meta property="og:title" content="${esc(p.title)}">
   <meta property="og:description" content="${esc(p.desc)}">
-  <meta property="og:image" content="${SITE}/brand/og.jpg">
+  <meta property="og:image" content="${SITE}/brand/og-banyan.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=2">

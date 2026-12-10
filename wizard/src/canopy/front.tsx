@@ -168,7 +168,7 @@ function Front({ start, choose, member, cta, traditions, borders }: Opts) {
           { title: 'Guides', links: GUIDE_LINKS },
           { title: 'Policies', links: [{ label: 'Privacy', href: '/privacy' }, { label: 'Terms', href: '/terms' }, { label: 'Cancellation and refunds', href: '/refunds' }, { label: 'Report a security problem', href: 'mailto:security@vatavan.com' }] },
         ],
-        city: 'India', timeZone: 'Asia/Kolkata', note: 'Made under a banyan in India.',
+        city: 'India', timeZone: 'Asia/Kolkata', note: 'Made under a banyan in India.', social: { label: `Follow ${INSTAGRAM.handle}`, href: INSTAGRAM.href },
         blurb: 'Vatavan builds and hosts a private website for every Indian family. Your family’s details are seen only by your family.',
       }}
     />
