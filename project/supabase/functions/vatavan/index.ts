@@ -627,6 +627,33 @@ Deno.serve(async (req) => {
       return reply(data || { status: null });
     }
 
+    if (path === '/account') {
+      // vatavan.com's account page: every family website this person runs (matched by the email they signed up with),
+      // its plan and address, and counts about it. Counts and dates only, never names or anything anyone wrote.
+      if (!uuid(b.token) || limited('a' + ip, 30)) return reply({ families: [] });
+      const { data: su } = await db.from('signups').select('id, name, email').eq('id', b.token).maybeSingle();
+      if (!su) return reply({ families: [] });
+      const email = String(su.email || '').toLowerCase();
+      const { data: sibs } = email ? await db.from('signups').select('id').ilike('email', email) : { data: [{ id: su.id }] };
+      const ids = [...new Set([su.id, ...((sibs || []) as { id: string }[]).map((x) => x.id)])];
+      const { data: fams } = await db.from('families')
+        .select('id, slug, family_name, status, site_url, ready_at, created_at, eta_at, claimed_at, demo, shared, admin_email')
+        .or(`signup_id.in.(${ids.join(',')})${email ? `,admin_email.ilike.${email.replace(/[,()]/g, '')}` : ''}`)
+        .not('status', 'in', '(cancelled,deleted,closing)').order('created_at', { ascending: true }).limit(20);
+      const list = (fams || []) as { id: string; slug: string; family_name: string; status: string; site_url: string | null; ready_at: string | null; created_at: string; eta_at: string | null; claimed_at: string | null; demo: boolean; shared: boolean }[];
+      const shared = list.filter((f) => f.shared).map((f) => f.slug);
+      const { data: stats } = shared.length ? await db.schema('public').rpc('account_family_stats', { p_slugs: shared }) : { data: [] };
+      const by = new Map(((stats || []) as { slug: string }[]).map((x) => [x.slug, x]));
+      const { data: subs } = list.length ? await db.from('subscriptions').select('family_id, plan, status, current_period_end')
+        .in('family_id', list.map((f) => f.id)).eq('provider', 'razorpay').eq('plan', 'family_yearly') : { data: [] };
+      const renew = new Map(((subs || []) as { family_id: string; status: string; current_period_end: string | null }[])
+        .filter((x) => ['active', 'cancelling', 'past_due'].includes(x.status)).map((x) => [x.family_id, { status: x.status, until: x.current_period_end }]));
+      return reply({
+        name: su.name || '', email: su.email || '',
+        families: list.map(({ id, ...f }) => ({ ...f, stats: by.get(f.slug) || null, renewal: renew.get(id) || null })),
+      });
+    }
+
     if (path === '/billing/voucher') {
       // what a voucher takes off Family or Lifetime, before paying
       if (limited('v' + ip, 20)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);

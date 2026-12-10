@@ -1,6 +1,7 @@
 // The simple way: four things on one page, then Vatavan builds the family's site. No technical accounts.
 import { h } from './ui.js';
-import { me, checkAddress, startFamily, myFamily, sendCode, confirmCode } from './api.js';
+import { me, checkAddress, startFamily, myFamily, sendCode, confirmCode, familyStatus } from './api.js';
+import { readyPanel } from './progress.js';
 import { TRADITIONS } from './landing.js';
 import { PLANS, ORDER, PAID_FEATURES, FREE_FEATURES } from './plans.js';
 
@@ -71,7 +72,18 @@ export function startPage(go) {
     try {
       await startFamily({ slug: f.slug, family_name: f.family_name.trim(), community: f.community, declaration: f.ticks });
       keepPlan(f.plan);
-      go('ready');
+      // most websites are ready in seconds: confirm it right here, with what to do first; a slower build goes to its progress page
+      form.replaceWith(building(f.slug));
+      const t0 = Date.now();
+      const poll = async () => {
+        const r = await familyStatus();
+        const box = document.querySelector('.st-building');
+        if (!box) return;   // they moved on
+        if (r?.status === 'ready') { box.replaceWith(readyPanel(r, go)); window.scrollTo(0, 0); return; }
+        if (Date.now() - t0 > 90_000 || r?.status === 'failed') { go('ready'); return; }
+        setTimeout(poll, 2000);
+      };
+      setTimeout(poll, 1200);
     } catch (x) {
       btn.disabled = false; btn.textContent = LABEL;
       if (x.data?.verify) { askCode(); return; }
@@ -153,4 +165,11 @@ export function startPage(go) {
           h('p', {}, 'Build the tree on your site by tapping, starting with yourself. Or fill in our Excel sheet, one row per person, and upload it.'),
           h('a', { class: 'btn ghost', href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Download the sheet')))),
   );
+}
+
+/** shown for the few seconds between "Build our family website" and the confirmation */
+function building(slug) {
+  return h('div', { class: 'card st-building', role: 'status', 'aria-live': 'polite' },
+    h('span', { class: 'st-spin', 'aria-hidden': 'true' }),
+    h('div', {}, h('h2', {}, 'Building your family’s website…'), h('p', { class: 'muted' }, `${slug}.vatavan.com will be ready in a few seconds.`)));
 }
