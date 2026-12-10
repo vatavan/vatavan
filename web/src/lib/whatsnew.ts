@@ -10,6 +10,13 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-10',
+    title: 'Your own web address, on Lifetime.',
+    notes: [
+      { icon: '🌐', text: 'Lifetime families can now ask for their own web address, like ourfamily.com, from Admin → Plan. Register it in your family’s name with any domain company (you pay them its yearly renewal and it stays yours), tap **Connect my web address**, and we set it up.', link: '#/admin/plan' },
+    ],
+  },
+  {
+    date: '2026-12-10',
     title: 'What’s New, day by day.',
     notes: [
       { icon: '🗓️', text: 'This page now shows everything added on each day in one place. Missing something? Tap **Suggest an idea**.', link: '#/ideas' },

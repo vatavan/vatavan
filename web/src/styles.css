@@ -2555,3 +2555,10 @@ html[data-mode=dark] .ticket .tag.site{background:#232a52;color:#c3cbff}
 .goodtoknow{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
 .goodtoknow li{background:var(--surface);border-radius:16px;padding:14px 16px;line-height:1.45;color:var(--text2)}
 .goodtoknow b{color:var(--text)}
+
+.owndomain h4{margin:0 0 10px}
+.steps-sm{margin:0 0 14px;padding-left:20px;line-height:1.5;color:var(--text2)}
+.steps-sm li{margin:0 0 6px}
+.steps-sm b{color:var(--text)}
+.owndomain-form{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.owndomain-form input{flex:1 1 220px;min-width:0}

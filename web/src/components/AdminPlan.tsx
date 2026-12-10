@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store';
 import { FAMILY, PLAN } from '../lib/site';
+import { OwnDomain } from './OwnDomain';
 import { FREE_FEATURES, LIFETIME_FEATURES, PAID_FEATURES, PLAN_GB, PLAN_NAME, PLAN_PRICE, STORAGE_PACK, isPlan, type Plan } from '../lib/plans';
 
 const BILLING = 'https://vatavan.com/#billing';
@@ -53,9 +54,10 @@ export function AdminPlan() {
         <div className={`card${plan === 'lifetime' ? '' : ' dim'}`}>
           <h4>Lifetime only {plan === 'lifetime' ? <span className="plantag lifetime">Yours</span> : <span className="plantag free">Locked</span>}</h4>
           <ul className={plan === 'lifetime' ? 'ticks' : 'locks'}>{LIFETIME_FEATURES.slice(1).map((f) => <li key={f}>{f}</li>)}</ul>
-          {plan === 'lifetime' && <p className="muted small" style={{ marginTop: 12 }}>For your own web address, write to hello@vatavan.com with the address you’d like; we set it up with you.</p>}
         </div>
       </div>
+
+      {plan === 'lifetime' && <OwnDomain />}
 
       <div className="card plangift">
         <h4>Support Vatavan</h4>
