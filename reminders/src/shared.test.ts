@@ -35,7 +35,7 @@ describe('shared Worker', () => {
     expect(html).toContain('<script id="family-config" type="application/json">');
     expect(html).not.toContain('<b>"');
     const c = publicConfig(rows[0], env);
-    expect(Object.keys(c).sort()).toEqual(['apiUrl', 'appName', 'community', 'emailFrom', 'familyName', 'formerSiteUrls', 'otherSiteUrls', 'plan', 'privacyEmail', 'siteUrl', 'status']);
+    expect(Object.keys(c).sort()).toEqual(['apiUrl', 'appName', 'community', 'emailFrom', 'familyName', 'formerSiteUrls', 'otherSiteUrls', 'plan', 'platformUrl', 'privacyEmail', 'siteUrl', 'status']);
     expect(c.formerSiteUrls).toEqual(['https://sharmas.vatavan.com']);
   });
   it('serves a family with its own domain there and at its Vatavan address (0073)', () => {

@@ -8,7 +8,7 @@ import file from '../../../site.config.json';
  * One build for every family (shared Worker, docs/SHARED-DB.md): the Worker puts this family's public face into the
  * page as <script id="family-config" type="application/json">. Only names and addresses: never people.
  */
-type Injected = Partial<{ familyName: string; appName: string; siteUrl: string; apiUrl: string; otherSiteUrls: string[]; formerSiteUrls: string[];
+type Injected = Partial<{ familyName: string; appName: string; siteUrl: string; apiUrl: string; otherSiteUrls: string[]; formerSiteUrls: string[]; platformUrl: string;
   emailFrom: string; privacyEmail: string; community: string; plan: string; status: string;
   /** only when Vatavan set the family's own admin (0073); otherwise shared sites say "the Family Admin" */
   admin: { name: string; shortName: string; phone: string; whatsapp: string } }>;
@@ -39,6 +39,15 @@ export const SITE_URL: string = strip(cfg.siteUrl);
 /** the bare domain, e.g. "ourfamily.example" */
 export const DOMAIN: string = new URL(SITE_URL).host;
 export const API_URL: string = strip(cfg.apiUrl);
+/** the platform every family's own address hangs off, e.g. "vatavan.com". A family on its own domain (pbvrfamily.com)
+ *  is still <slug>.<platform>, so its other address tells us; the Worker also sends it (platformUrl). */
+export const PLATFORM_DOMAIN: string = platformDomain(inj.platformUrl, SHARED ? cfg.otherSiteUrls : [], DOMAIN);
+export function platformDomain(platformUrl: string | undefined, others: string[], domain: string): string {
+  if (platformUrl) { try { return new URL(platformUrl).host; } catch { /* fall through */ } }
+  for (const u of others) { try { const h = new URL(u).host.split('.'); if (h.length > 2) return h.slice(1).join('.'); } catch { /* skip */ } }
+  const parts = domain.split('.');
+  return parts.length > 2 ? parts.slice(1).join('.') : domain;
+}
 /** every address the site may be opened at: main, www. and any extra (e.g. the pages.dev address) */
 export const SITE_URLS: string[] = [SITE_URL, `https://www.${DOMAIN}`, ...cfg.otherSiteUrls.map(strip)];
 /** addresses this family's site had before (Vatavan changed it): visitors there are sent to SITE_URL */
