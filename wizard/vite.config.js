@@ -57,8 +57,8 @@ export default defineConfig({
             description: 'A private family website: family tree, records, calendar, festivals and reminders, with family words for 28 Indian traditions.',
             screenshot: ['home', 'tree', 'related', 'cal', 'profile', 'build'].map((n) => `https://vatavan.com/brand/inside/${n}.webp`), publisher: { '@id': 'https://vatavan.com/#org' },
             offers: ORDER.map((id) => ({ '@type': 'Offer', name: PLANS[id].name, price: PLANS[id].price.replace(/[^\d]/g, '') || '0', priceCurrency: 'INR', url: 'https://vatavan.com/pricing.html' })) },
-          { '@type': 'VideoObject', name: 'Vatavan: a private website for your family', description: 'The family tree, relationships in your family’s own words, 28 traditions with their family words, festivals for every faith, per-person privacy, family notes, events, help for elders and a printable tree, shown with a made-up family.',
-            thumbnailUrl: 'https://vatavan.com/brand/inside/film-poster.webp', contentUrl: 'https://vatavan.com/brand/inside/film-v3.mp4', uploadDate: '2026-12-05T00:00:00+05:30', duration: 'PT1M28S' },
+          { '@type': 'VideoObject', name: 'Vatavan: a private website for your family', description: 'The family tree built by tapping, relationships in your family’s own words, 28 traditions with their family words, festivals for every faith, birthdays by each person’s own calendar, per-person privacy, family notes, events, help for elders and a printable tree, shown with a made-up family.',
+            thumbnailUrl: 'https://vatavan.com/brand/inside/film-poster.webp', contentUrl: 'https://vatavan.com/brand/inside/film-v4.mp4', uploadDate: '2026-12-10T00:00:00+05:30', duration: 'PT1M41S' },
           { '@type': 'FAQPage', mainEntity: FAQ_ITEMS.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }],
       };
       const fill = (src, path) => {

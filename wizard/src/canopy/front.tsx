@@ -73,7 +73,7 @@ function FilmVideo() {
     io.observe(v);
     return () => io.disconnect();
   }, []);
-  return <video ref={ref} src="/brand/inside/film-v3.mp4" poster="/brand/inside/film-poster.webp" controls muted loop playsInline preload="metadata" width={1280} height={720} aria-label="A 90-second film about Vatavan, using a made-up demo family" />;
+  return <video ref={ref} src="/brand/inside/film-v4.mp4" poster="/brand/inside/film-poster.webp" controls muted loop playsInline preload="metadata" width={1280} height={720} aria-label="A 100-second film about Vatavan, using a made-up demo family" />;
 }
 
 function SeeInside() {
@@ -89,7 +89,7 @@ function SeeInside() {
         </div>
         <figure className="ovs-inside-video" data-rv>
           <FilmVideo />
-          <figcaption>A 90-second film: the family tree, how two people are related, 28 traditions and their family words, festivals for every faith, privacy, notes and memories, events, elders and printing.</figcaption>
+          <figcaption>A 100-second film: the family tree, building it by tapping, how two people are related, 28 traditions and their family words, festivals for every faith, birthdays by your own calendar, privacy, notes and memories, events, elders and printing.</figcaption>
         </figure>
         <div className="ovs-inside-grid">
           {INSIDE.map(([id, title, text]) => (
