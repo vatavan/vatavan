@@ -10,6 +10,13 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-10',
+    title: 'Add relatives straight from the tree.',
+    notes: [
+      { icon: '➕', text: 'Admins and stewards: tap + beside anyone on the Family tree page to add their son or daughter, husband or wife, parent, brother or sister, without opening their profile.', link: '#/tree' },
+    ],
+  },
+  {
+    date: '2026-12-10',
     title: 'Add your family by tapping.',
     notes: [
       { icon: '🌳', text: 'Admins and stewards can build the tree right on the website: start with yourself, then tap + to add parents, husband or wife, children, brothers and sisters.', link: '#/build' },

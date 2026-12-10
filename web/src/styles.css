@@ -2542,3 +2542,7 @@ html[data-mode=dark] .ticket .tag.site{background:#232a52;color:#c3cbff}
 .guide-toggle summary{cursor:pointer;color:var(--link,var(--blue));font-weight:600;font-size:15px;text-align:center;list-style:none}
 .guide-toggle summary::-webkit-details-marker{display:none}
 .guide-toggle[open] summary{margin-bottom:10px}
+/* + beside each person in the full tree (admins and stewards) */
+.tadd{flex:none;align-self:center;width:32px;height:32px;margin-left:6px;border-radius:50%;border:1.5px dashed var(--sep2);background:transparent;color:var(--blue);font:inherit;font-size:19px;font-weight:600;line-height:1;cursor:pointer;display:grid;place-items:center;opacity:.75;transition:opacity .15s,background .15s,border-color .15s}
+.trow:hover .tadd,.tadd:focus-visible{opacity:1}
+.tadd:hover{background:var(--tint);border-color:var(--blue)}

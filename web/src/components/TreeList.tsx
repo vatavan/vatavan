@@ -26,7 +26,7 @@ export function rowPath(f: Family, id: string | null | undefined): string[] {
  * ("You"), and the rows leading to it are marked as their line and opened at start.
  * `roomy` is the full-screen, touch-friendly version (names wrap, larger rows).
  */
-export function useTreeList({ current, onPick, roomy }: { current: string | null; onPick: (id: string) => void; roomy?: boolean }) {
+export function useTreeList({ current, onPick, roomy, onAdd }: { current: string | null; onPick: (id: string) => void; roomy?: boolean; onAdd?: (id: string) => void }) {
   const { family, myId, snap } = useStore();
   const signedIn = useMemo(() => (snap.signedIn ? new Set(snap.signedIn) : null), [snap.signedIn]);
   /** green dot: on the site (has signed in); red: not yet. Only on the full tree, only for living people. */
@@ -83,6 +83,7 @@ export function useTreeList({ current, onPick, roomy }: { current: string | null
             {roomy && <small className="tmeta">{[family.gen.get(id) ? `Gen ${family.gen.get(id)}` : '', lifespan(p)].filter((x) => x && !/^\?\s*–\s*\?$/.test(x)).join(' · ')}</small>}
           </div>
           {kids.length > 0 && !isOpen && <span className="tcount" title="Descendants">{countDescendants(family, id)}</span>}
+          {onAdd && <button type="button" className="tadd" onClick={() => onAdd(id)} aria-label={`Add a relative of ${firstName(p)}`} title={`Add a relative of ${firstName(p)}`}>+</button>}
         </div>
         {kids.length > 0 && isOpen && <div className="tkids" style={br >= 0 ? { '--br': BRANCH[br % BRANCH.length] } as React.CSSProperties : undefined}>{kids.map((k, i) => <Row key={k} id={k} depth={depth + 1} br={depth === 0 ? i : br} />)}</div>}
       </>

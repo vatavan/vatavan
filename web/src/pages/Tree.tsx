@@ -7,18 +7,20 @@ import { MeCard } from '../components/MeCard';
 import { HelpTip } from '../components/Help';
 import { Gopuram } from '../components/Gopuram';
 import { useHeritage } from '../components/Heritage';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { AddRelativeSheet } from '../components/Sheets';
 import { fullName } from '../lib/format';
 
 /** The whole family tree on one screen: built for phones first. */
 export function Tree({ focusId }: { focusId?: string }) {
   const { south } = useHeritage();
-  const { snap, family, myId } = useStore();
+  const { snap, family, myId, isSteward } = useStore();
+  const [adding, setAdding] = useState<string | null>(null);
   const counts = useMemo(() => Array.from({ length: family.maxGen }, (_, i) => snap.persons.filter((p) => family.gen.get(p.id) === i + 1).length), [family, snap.persons]);
   const mine = myId ? family.gen.get(myId) : undefined;
   const founders = snap.persons.filter((p) => family.gen.get(p.id) === 1).map((p) => fullName(p)).join(' and ');
   const describe = (g: number) => (g === 1 ? founders : g === mine ? 'Your generation.' : '');
-  const tree = useTreeList({ current: focusId || null, onPick: (id) => go('p/' + id), roomy: true });
+  const tree = useTreeList({ current: focusId || null, onPick: (id) => go('p/' + id), roomy: true, onAdd: isSteward ? setAdding : undefined });
   return (
     <div className="wrap treepage">
       <section className="tree-hero">
@@ -33,11 +35,13 @@ export function Tree({ focusId }: { focusId?: string }) {
           {tree.hasMe && <button className="pill small" onClick={tree.showMe}>Show me</button>}
           <button className="btn" onClick={tree.expandAll}>Expand all</button>
           <button className="btn" onClick={tree.collapse}>Collapse</button>
+          {isSteward && <a className="btn" href="#/build">Build the tree</a>}
           <a className="btn" href="#/print">Print or save<Lock title="Tree downloads" /></a>
         </div>
       </div>
       <div className="treecard">{tree.el}</div>
-      <p className="uphint">Highlighted: <span className="legend mine">you</span> <span className="legend line">your line</span>. Numbers show how many descendants are folded away.{snap.signedIn && <> <span className="sdot on" aria-hidden="true" /> on the site <span className="sdot off" aria-hidden="true" /> not yet.</>}</p>
+      {adding && family.byId.has(adding) && <AddRelativeSheet id={adding} initialKind="child" onClose={() => setAdding(null)} onAdded={(nid) => { setAdding(null); go('tree/' + nid); }} />}
+      <p className="uphint">{isSteward && <>Tap <b>+</b> beside anyone to add a relative. </>}Highlighted: <span className="legend mine">you</span> <span className="legend line">your line</span>. Numbers show how many descendants are folded away.{snap.signedIn && <> <span className="sdot on" aria-hidden="true" /> on the site <span className="sdot off" aria-hidden="true" /> not yet.</>}</p>
     </div>
   );
 }
