@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { guides, render, sitemap, APP_PAGES, esc } from '../wizard/src/seo/guides.mjs';
 import { loadTraditions, parseCsv, readSheet, MIN_COVERAGE } from '../wizard/src/seo/kinwords.mjs';
-import { GUIDE_LINKS } from '../wizard/src/seo/links.js';
+import { GUIDE_LINKS, INSTAGRAM } from '../wizard/src/seo/links.js';
 
 const pages = guides();
 const paths = new Set(pages.map((p) => p.path));
@@ -40,7 +40,7 @@ test('the sitemap lists the site pages and every guide, without .html', () => {
 });
 
 test('every link on the guides, and in the footers, opens a real page', () => {
-  const ok = new Set([...paths, ...APP_PAGES.map(([p]) => p), '/#signup', '/files/family-tree-template.xlsx', '/files/sample-family.xlsx']);
+  const ok = new Set([...paths, ...APP_PAGES.map(([p]) => p), '/#signup', '/files/family-tree-template.xlsx', '/files/sample-family.xlsx', INSTAGRAM.href]);
   for (const l of GUIDE_LINKS) assert.ok(ok.has(l.href), `footer link ${l.href}`);
   for (const p of pages) {
     for (const [, href] of render(p).matchAll(/href="([^"]+)"/g)) {

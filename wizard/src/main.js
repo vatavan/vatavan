@@ -1,7 +1,7 @@
 // Setup wizard. Runs entirely in the browser: the page's CSP refuses connections to any other site,
 // the family sheet is read in memory and never stored, and only the settings and ticks are kept
 // (in this browser's localStorage) so a refresh doesn't lose them.
-import { GUIDE_LINKS } from './seo/links.js';
+import { GUIDE_LINKS, INSTAGRAM } from './seo/links.js';
 import { profileMenu } from './profile.js';
 import { billingPage, checkoutPage } from './billing.js';
 import { rowsToRecords } from '../../scripts/lib/sheet.mjs';
@@ -158,7 +158,8 @@ function render() {
         h('p', { class: 'cfoot-blurb' }, 'Vatavan builds and hosts a private website for every Indian family. Your family’s details are seen only by your family.'),
         h('div', { class: 'cfoot-cols' },
           h('div', {}, h('p', {}, 'Vatavan'), h('ul', {},
-            h('li', {}, h('a', { href: '/about' }, 'About')), h('li', {}, h('a', { href: '/pricing' }, 'Pricing')), h('li', {}, h('a', { href: '/contact' }, 'Contact')))),
+            h('li', {}, h('a', { href: '/about' }, 'About')), h('li', {}, h('a', { href: '/pricing' }, 'Pricing')), h('li', {}, h('a', { href: '/contact' }, 'Contact')),
+            h('li', {}, h('a', { href: INSTAGRAM.href, rel: 'me noopener' }, INSTAGRAM.label)))),
           h('div', {}, h('p', {}, 'Guides'), h('ul', {}, ...GUIDE_LINKS.map((l) => h('li', {}, h('a', { href: l.href }, l.label))))),
           h('div', {}, h('p', {}, 'Policies'), h('ul', {},
             h('li', {}, h('a', { href: '/privacy' }, 'Privacy')), h('li', {}, h('a', { href: '/terms' }, 'Terms')),

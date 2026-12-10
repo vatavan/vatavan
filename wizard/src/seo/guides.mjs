@@ -4,6 +4,7 @@
 // words say so, and nothing promises pages in other languages (pages are English; family words follow each tradition).
 import { PLANS, ORDER, FREE_FEATURES, PAID_FEATURES } from '../plans.js';
 import { loadTraditions } from './kinwords.mjs';
+import { INSTAGRAM } from './links.js';
 
 export const SITE = 'https://vatavan.com';
 /** when the guides last changed in substance (sitemap lastmod); bump it with real edits, not every build */
@@ -297,7 +298,7 @@ ${p.body}
 ${faq}
 </main>
 <footer class="g-foot"><p>Vatavan builds and hosts a private website for every Indian family. Your family’s details are seen only by your family.</p>
-<p><a href="/guides">Guides</a> · <a href="/relationship-names/">Relationship names</a> · <a href="/pricing">Pricing</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+<p><a href="/guides">Guides</a> · <a href="/relationship-names/">Relationship names</a> · <a href="/pricing">Pricing</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="${INSTAGRAM.href}" rel="me noopener">${INSTAGRAM.label}</a></p>
 <p class="small">© ${UPDATED.slice(0, 4)} Vatavan · Made under a banyan in India.</p></footer>
 </body>
 </html>
