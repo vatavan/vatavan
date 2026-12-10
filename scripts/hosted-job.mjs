@@ -90,6 +90,7 @@ async function close() {
     return j;
   };
   await call('/closing/expire').then((j) => j.removed && console.log(`Removed ${j.removed} expired download(s).`));
+  await call('/nudge/run').then((j) => (j.sites || j.signups) && console.log(`Getting-started emails: ${j.sites || 0} website(s), ${j.signups || 0} sign-up(s).`)).catch((e) => console.log(`Getting-started emails skipped: ${String(e.message).slice(0, 80)}`));
   const next = await call('/closing/next');
   if (next.test_only) console.log('Payments are closed: only test families are warned or closed.');
   if (next.warned) console.log(`Told ${next.warned} family admin(s) that their trial has ended.`);

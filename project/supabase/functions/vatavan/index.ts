@@ -5,6 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { emailHtml, emailText, type Email } from './email.ts';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
+import { NUDGE_AFTER_H, NUDGE_WITHIN_D, siteNudge, signupNudge } from './nudge.ts';
 import { receiptEmail, receiptSubject, refundEmail, refundSubject } from './receipt.ts';
 import { PLANS, STORAGE_PACK, discounted, quotaGb, planFrom, recurringInfo, voucherCode, voucherShape, supportPaise, modeOf, checkoutSignatureOk, orderSignatureOk, webhookSignatureOk, statusFromEvent, type Plan } from './billing.ts';
 
@@ -184,6 +185,39 @@ async function adminOf(slug: string) {
   const { data: su } = await db.from('signups').select('name').eq('id', f.signup_id).maybeSingle();
   return { ...f, first: String(su?.name || '').trim().split(/\s+/)[0] || 'there' };
 }
+// ---- getting started (project 0033): one branded email 2 hours after a website is ready if its tree is still empty,
+// and one to a sign-up who never asked for a website. Never to demo or test families; only within 7 days, so nobody
+// old is surprised. Signed by Vatavan, replies to hello@vatavan.com.
+async function runNudges() {
+  const now = Date.now(), H = 3_600_000;
+  const from = new Date(now - NUDGE_WITHIN_D * 24 * H).toISOString(), to = new Date(now - NUDGE_AFTER_H * H).toISOString();
+  const firstOf = (n: unknown) => String(n || '').trim().split(/\s+/)[0] || 'there';
+  let sites = 0, signups = 0;
+  const { data: fams } = await db.from('families').select('id, slug, admin_email, signup_id, shared')
+    .eq('status', 'ready').is('nudged_at', null).is('deleted_at', null).not('demo', 'is', true).not('test', 'is', true)
+    .gte('ready_at', from).lte('ready_at', to).limit(50);
+  for (const f of fams || []) {
+    if (!f.shared || !f.admin_email) continue;     // only the shared platform's trees can be counted from here
+    const { data: pf } = await db.schema('public').from('families').select('id').eq('slug', f.slug).maybeSingle();
+    if (!pf) continue;
+    const { count } = await db.schema('public').from('persons').select('id', { count: 'exact', head: true }).eq('family_id', pf.id);
+    if ((count ?? 1) > 0) continue;
+    const { data: su } = await db.from('signups').select('name').eq('id', f.signup_id).maybeSingle();
+    const m = siteNudge(firstOf(su?.name), f.slug);
+    try { await mail(f.admin_email, m.subject, m.email); await db.from('families').update({ nudged_at: new Date().toISOString() }).eq('id', f.id); sites++; }
+    catch (e) { console.error('nudge site', String(e).slice(0, 80)); }
+  }
+  const { data: sus } = await db.from('signups').select('id, name, email').not('verified_at', 'is', null).is('nudged_at', null)
+    .gte('created_at', from).lte('created_at', to).limit(50);
+  for (const su of sus || []) {
+    const { count } = await db.from('families').select('id', { count: 'exact', head: true }).eq('signup_id', su.id);
+    if ((count ?? 1) > 0) continue;
+    const m = signupNudge(firstOf(su.name));
+    try { await mail(su.email, m.subject, m.email); await db.from('signups').update({ nudged_at: new Date().toISOString() }).eq('id', su.id); signups++; }
+    catch (e) { console.error('nudge signup', String(e).slice(0, 80)); }
+  }
+  return { sites, signups };
+}
 // ---- receipts (project 0029): one numbered receipt per Razorpay payment, emailed to the family's admin ----------------
 type RzpPayment = { id?: string; amount?: number; method?: string; order_id?: string; email?: string };
 async function issueReceipt(familyId: string | null, kind: 'family' | 'storage' | 'lifetime' | 'support', description: string, pay: RzpPayment,
@@ -279,7 +313,7 @@ Deno.serve(async (req) => {
   if (origin && !ORIGINS.includes(origin)) return reply({ error: 'Not allowed' }, 403);
   const path = new URL(req.url).pathname.replace(/^.*\/vatavan/, '') || '/';
   // Razorpay, the build job and the sign-in helper prove themselves in their own way; everything else must come through the helper
-  const OWN_PROOF = ['/billing/webhook', '/progress', '/provision/next', '/provision/standing-key', '/signup/verified', '/closing/next', '/closing/export', '/closing/mail', '/closing/done', '/closing/expire'];
+  const OWN_PROOF = ['/billing/webhook', '/nudge/run', '/progress', '/provision/next', '/provision/standing-key', '/signup/verified', '/closing/next', '/closing/export', '/closing/mail', '/closing/done', '/closing/expire'];
   const viaHelper = await same(req.headers.get('x-vatavan-helper') || '', await helperKey());
   if (!OWN_PROOF.includes(path) && !viaHelper) return reply({ error: 'Not found' }, 404);
   // the visitor's address: set by the helper from Cloudflare's own header, so it can be trusted here
@@ -785,6 +819,12 @@ Deno.serve(async (req) => {
 
 
     // ---- closing (the build job: GitHub identity) ----
+    if (path === '/nudge/run') {
+      // the build job asks every few minutes: families whose website has stood empty for 2 hours get one email on how to
+      // start the tree, and sign-ups who never asked for a website get one reminder (project 0033: nudged_at)
+      if (!(await isBuildJob(bearerOf(req)))) return reply({ error: 'Not allowed' }, 403);
+      return reply(await runNudges());
+    }
     if (path.startsWith('/closing/') && path !== '/closing/upload-urls') {
       if (!(await isBuildJob(bearerOf(req)))) return reply({ error: 'Not allowed' }, 403);
       if (path === '/closing/expire') {
