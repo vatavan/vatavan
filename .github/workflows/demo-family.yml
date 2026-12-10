@@ -1,0 +1,53 @@
+name: Reset the demo family
+
+# Fills demo.vatavan.com (a made-up family) with sample notes, letters, events, photos and calendar days so every
+# feature can be shown. Run by hand from the Actions tab; safe to run again. Never touches any other family.
+#   SHARED_DB_URL                                  shared Supabase project, session pooler
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID    the token needs "Workers R2 Storage: Edit"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-family
+  cancel-in-progress: false
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    env:
+      SHARED_DB_URL: ${{ secrets.SHARED_DB_URL }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secrets
+        run: |
+          for s in SHARED_DB_URL CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            [ -n "${!s}" ] || { echo "Missing secret $s"; exit 1; }
+          done
+          echo "::add-mask::$SHARED_DB_URL"
+      - name: Install the Postgres client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+      - name: Find the demo family
+        run: |
+          FID=$(psql "$SHARED_DB_URL" -At -v ON_ERROR_STOP=1 -c "select f.id from public.families f where f.slug = 'demo' and exists (select 1 from vatavan.families v where v.slug = f.slug and v.demo)")
+          [ -n "$FID" ] || { echo "No demo family"; exit 1; }
+          echo "FID=$FID" >> "$GITHUB_ENV"
+      - name: Upload the sample pictures (made-up illustrations, no people)
+        run: |
+          for f in demo/photos/*.jpg; do
+            n=$(basename "$f" .jpg)
+            case "$n" in hero-*) key="family/demo-$n.jpg" ;; *) key="album/demo-$n.jpg" ;; esac
+            npx --yes wrangler@4 r2 object put "vatavan-family-photos/$FID/$key" --file "$f" --content-type image/jpeg --remote >/dev/null
+            echo "uploaded $key"
+          done
+      - name: Fill in the sample content
+        run: psql "$SHARED_DB_URL" -v ON_ERROR_STOP=1 -q -f supabase/demo/demo_family.sql
