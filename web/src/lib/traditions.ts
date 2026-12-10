@@ -34,8 +34,11 @@ export function upcomingFor(f: Family, id: string, fields: Fields, days = 60): U
       out.push({ id, date: d, kind: m ? 'milestone' : 'birthday', title: m ? `Turns ${age}` : 'Birthday', sub: m ? `${m.name} year` : `Turns ${age}` });
     }
   } else {
+    const seenDay = new Set<number>();
     for (const r of PAID ? deathRules(calOf(fields, currentPack().id), fields, p.death_date) : []) {
       const d = nextFor(r.rule);
+      if (d && seenDay.has(d.getTime())) continue;
+      if (d) seenDay.add(d.getTime());
       if (d && within(d)) out.push({ id, date: d, kind: 'shraddham', title: r.title[0].toUpperCase() + r.title.slice(1), sub: r.sub });
     }
     // the day they passed away, when the full date is known

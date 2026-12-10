@@ -1,0 +1,50 @@
+name: Check build keys
+# Weekly: are the Cloudflare and Supabase keys the build jobs use still working, and how long until they expire?
+# Prints only status and dates, never a key. Fails (GitHub emails the repo's owners) when a key is refused
+# or expires within 30 days. Replacing them: docs/OPERATIONS.md (owner's security checklist).
+on:
+  schedule:
+    - cron: '23 3 * * 1'   # Mondays 08:53 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cloudflare token
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CF" ]; then echo "::error::CLOUDFLARE_API_TOKEN is not set"; exit 1; fi
+          # account tokens verify under the account; user tokens under /user
+          r=$(curl -s -H "Authorization: Bearer $CF" "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/tokens/verify")
+          if [ "$(echo "$r" | jq -r '.success')" != "true" ]; then
+            r=$(curl -s -H "Authorization: Bearer $CF" "https://api.cloudflare.com/client/v4/user/tokens/verify")
+          fi
+          ok=$(echo "$r" | jq -r '.success'); status=$(echo "$r" | jq -r '.result.status // "unknown"'); exp=$(echo "$r" | jq -r '.result.expires_on // ""')
+          echo "Cloudflare: success=$ok status=$status expires=${exp:-never}"
+          if [ "$ok" != "true" ] || [ "$status" != "active" ]; then echo "::error::Cloudflare token refused or not active"; exit 1; fi
+          if [ -n "$exp" ]; then
+            days=$(( ( $(date -d "$exp" +%s) - $(date +%s) ) / 86400 ))
+            echo "Cloudflare token: $days days left"
+            if [ "$days" -lt 30 ]; then echo "::error::Cloudflare token expires in $days days ($exp)"; exit 1; fi
+          fi
+      - name: Supabase access token
+        env:
+          SB: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          # Supabase doesn't report a token's expiry; keep this in step when the token is replaced
+          SB_EXPIRES: '2027-03-05'
+        run: |
+          set -euo pipefail
+          if [ -z "$SB" ]; then echo "::error::SUPABASE_ACCESS_TOKEN is not set"; exit 1; fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SB" https://api.supabase.com/v1/organizations)
+          echo "Supabase: HTTP $code, recorded expiry $SB_EXPIRES"
+          if [ "$code" != "200" ]; then echo "::error::Supabase access token refused (HTTP $code)"; exit 1; fi
+          days=$(( ( $(date -d "$SB_EXPIRES" +%s) - $(date +%s) ) / 86400 ))
+          echo "Supabase token: $days days left"
+          if [ "$days" -lt 30 ]; then echo "::error::Supabase access token expires in $days days ($SB_EXPIRES)"; exit 1; fi

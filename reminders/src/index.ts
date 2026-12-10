@@ -40,7 +40,6 @@ import { welcomeEmail, type WelcomeRow } from './welcome';
 import { groupByPerson, mentionEmail, type MentionRow } from './mentions';
 import { newsEmail, type NewsRow } from './news';
 import { adminEmail, askerEmail, vatavanEmail, type SupportRow } from './support';
-import { hasNews, upcoming, weeklyEmail, type WeeklyData } from './weekly';
 import { proxy, proxyHost } from './proxy';
 import { S } from './site';
 import { oauth } from './oauth';
@@ -211,25 +210,6 @@ async function loadBorders(env: Env) {
   try { setBorders(await rpc<{ email: string; gender: string; border: string }[]>(env, 'email_borders')); bordersAt.set(k, Date.now()); } catch (e) { console.error('email_borders', String(e)); }
 }
 
-/** "This week in the family" (0049): Sundays after the 7 am run. Each week goes out once; recorded only after Resend accepts it. */
-export async function sendWeekly(env: Env, day: Date, force = false): Promise<string> {
-  if (!emailReady(env)) return 'weekly: email not set up';
-  if (day.getUTCDay() !== 0 && !force) return 'weekly: not Sunday';
-  const wk = ymd(day);
-  const w = await rpc<WeeklyData | null>(env, 'weekly_digest', { wk });
-  if (!w) return 'weekly: already sent';
-  const up = upcoming(await feed(env), day);
-  if (!hasNews(w, up)) { await rpc(env, 'weekly_sent', { wk, n: 0 }); return 'weekly: nothing to say this week'; }
-  let sent = 0;
-  for (let i = 0; i < w.recipients.length; i += 100) {
-    const chunk = w.recipients.slice(i, i + 100);
-    const r = await sendBatch(env, chunk.map((x) => ({ ...weeklyEmail(w, up, x.given_name, day), to: [x.email] })), 'weekly');
-    if (!r.ok) { console.error('weekly failed', r.status, r.body); if (sent) await rpc(env, 'weekly_sent', { wk, n: sent }); return `weekly failed after ${sent}: ${r.status}`; }
-    sent += chunk.length;
-  }
-  await rpc(env, 'weekly_sent', { wk, n: sent });
-  return `weekly: sent to ${sent}`;
-}
 
 /** "It's been a while" (0079): one email each, marked sent only after the email service accepts it. */
 export async function sendComebacks(env: Env): Promise<string> {
@@ -281,10 +261,10 @@ export function messagesFor(rows: FeedRow[], day: Date, forceMonthly = false): s
 export function messagesWithShares(rows: FeedRow[], day: Date, forceMonthly = false): { text: string; share: string | null }[] {
   const out: { text: string; share: string | null }[] = [];
   if (day.getUTCDate() === 1 || forceMonthly) {
-    const m = monthlyMessage(rows, day.getUTCFullYear(), day.getUTCMonth());
-    if (m) out.push({ text: m, share: monthlyMessage(rows, day.getUTCFullYear(), day.getUTCMonth(), { shareable: true }) });
+    const m = monthlyMessage(rows, day.getUTCFullYear(), day.getUTCMonth(), { paid: S.PAID });
+    if (m) out.push({ text: m, share: monthlyMessage(rows, day.getUTCFullYear(), day.getUTCMonth(), { shareable: true, paid: S.PAID }) });
   }
-  for (const t of dailyMessages(rows, day)) out.push({ text: t, share: isPrivate(t) ? null : t });
+  for (const t of dailyMessages(rows, day, S.PAID)) out.push({ text: t, share: isPrivate(t) ? null : t });
   return out;
 }
 
@@ -452,7 +432,6 @@ export async function sharedSchedule(t: Date, env0: Env): Promise<string[]> {
         log.push(...r.log.map((x) => `${row.slug}: ${x}`));
         // the morning digest's last good run, for the health check (a failure also lands in the 'emails' job)
         if (!r.log.some((x) => /failed/i.test(x))) await rpcAs(env, 'ops_record', { job: 'digest', ok: true, detail: `${row.slug} ok` }).catch(() => {});
-        log.push(`${row.slug}: ${await sendWeekly(env, todayIST()).catch((e) => `weekly failed: ${e}`)}`);
         log.push(`${row.slug}: ${await sendComebacks(env).catch((e) => `comeback failed: ${e}`)}`);
       });
     }
@@ -494,10 +473,6 @@ async function onSchedule(c: ScheduledController, env: Env, ctx: ExecutionContex
     if (c.cron === DAILY) ctx.waitUntil(loadBorders(env).then(() => run(env, todayIST(), { send: true }))
       .then(async (r) => { console.log(`sent ${r.count} for ${r.day}`); const bad = r.log.filter((l) => /failed/i.test(l)); await record('digest', !bad.length, bad.join('; ') || `${r.count} message(s)`); })
       .catch(async (e) => { console.error(e); await record('digest', false, String(e)); })
-      // Sundays: This week in the family (0049)
-      .then(() => sendWeekly(env, todayIST()))
-      .then(async (l) => { console.log(l); if (l !== 'weekly: not Sunday') await record('weekly', !/failed/.test(l), l); })
-      .catch(async (e) => { console.error('weekly', e); await record('weekly', false, String(e)); })
       // "It's been a while" (0079)
       .then(() => sendComebacks(env)).then((l) => console.log(l)).catch((e) => console.error('comeback', String(e)))
       // then the nightly clean-up (0023): old join requests, unused invitations, sent queues, old audit entries
@@ -620,7 +595,6 @@ export default {
    * Without send=1 it only shows the messages. Without the right key it shows nothing.
    *   /welcome?key=…[&name=Ragini]  shows the welcome email with sample details
    *   /welcome?key=…&send=1         sends any pending welcomes now
-   *   /weekly?key=…[&date=…]        shows This week in the family with live data
    */
   async fetch(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const u = new URL(req.url);
@@ -634,15 +608,6 @@ export default {
       const r = await runChecks(env, new Date(), u.searchParams.get('ai') === '1', true);
       const allOk = r.checks.every((x) => x.ok);
       return new Response(JSON.stringify({ allOk, at: new Date().toISOString(), checks: r.checks, runs: r.queues?.runs ?? null }, null, 2), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
-    }
-    if (u.pathname === '/weekly') {
-      // /weekly?key=…[&name=Asha][&date=2026-11-29] shows this week's email with live data (sends nothing)
-      const d = u.searchParams.get('date');
-      const day = d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T00:00:00Z') : todayIST();
-      const w = await rpc<WeeklyData | null>(env, 'weekly_digest', { wk: '1900-01-01' });
-      if (!w) return new Response('Not found', { status: 404 });
-      const m = weeklyEmail(w, upcoming(await feed(env), day), u.searchParams.get('name') || 'Asha', day);
-      return new Response(`<!-- ${m.subject.replace(/--/g, '')} -->\n${withBorder(m.html, u.searchParams.get('border'))}`, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
     }
     if (u.pathname === '/welcome') {
       if (u.searchParams.get('send') === '1') return new Response(JSON.stringify(await sendWelcomes(env), null, 2), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });

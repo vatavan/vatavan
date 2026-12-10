@@ -49,8 +49,12 @@ export function familyDays(year: number, f: Family, fieldsOf: (id: string) => Fi
       }
       if (PAID) {
         const cal = calOf(fl, currentPack().id);
-        for (const r of deathRules(cal, fl, p.death_date)) for (const d of daysFor(r.rule, year))
+        const seen = new Set<string>();   // Mahalaya Amavasya can be the very day of the shraddham: show it once
+        for (const r of deathRules(cal, fl, p.death_date)) for (const d of daysFor(r.rule, year)) {
+          if (seen.has(d.key)) continue;
+          seen.add(d.key);
           put(d.key, { kind: 'shraddham', title: `${name}’s ${r.title}`, ids: [p.id], icon: r.icon, sub: r.sub });
+        }
       }
     }
   }

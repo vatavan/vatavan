@@ -35,7 +35,13 @@ const BY_PACK: Record<string, OwnCal> = {
 export const defaultOwnCal = (pack: string): OwnCal => BY_PACK[pack] || 'date';
 export function calOf(fields: Record<string, { value: string } | undefined>, pack: string): OwnCal {
   const v = fields.own_calendar?.value;
-  return isOwnCal(v) ? v : defaultOwnCal(pack);
+  if (isOwnCal(v)) return v;
+  // nobody chose yet: what's already recorded says which calendar the family keeps for them
+  const d = defaultOwnCal(pack);
+  if (fields.death_star) return 'malayali';
+  if (fields.birth_tithi || fields.death_tithi) return 'tithi';
+  if ((fields.shraddha_tithi || fields.janma_nakshatram) && d !== 'tamil' && d !== 'malayali') return 'tamil';
+  return d;
 }
 
 /** a tithi in the lunar month, pan-Indian names: "Bhadrapada|Krishna Panchami" (months amanta: ending on the new moon) */
