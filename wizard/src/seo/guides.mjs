@@ -7,7 +7,7 @@ import { loadTraditions } from './kinwords.mjs';
 
 export const SITE = 'https://vatavan.com';
 /** when the guides last changed in substance (sitemap lastmod); bump it with real edits, not every build */
-export const UPDATED = '2026-12-09';
+export const UPDATED = '2026-12-10';
 
 export const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const price = (id) => `${PLANS[id].price}${PLANS[id].per ? ' ' + PLANS[id].per : ''}`;
@@ -90,7 +90,7 @@ export function guides() {
           '<b>How are we related?</b> Pick any two people and see the path between them, in plain words.',
           '<b>Together.</b> Relatives sign in, check their own details and fill in what’s missing. Close family can correct each other’s names and dates; a few trusted people add new branches.'])
         + shot('tree', 'A family tree with every generation')
-        + `<h2>Start from what you already have.</h2><p>If your family tree lives in a notebook, a WhatsApp forward or a spreadsheet, you don’t have to type it in again. Download the free <a href="/family-tree-template">family tree template</a>, fill in one row per person, and the family website reads it in one go: names, parents, husband or wife, birth years, gotra, native place. It checks the sheet and tells you in plain words what to fix before anything is added.</p>`
+        + `<h2>Build it by tapping.</h2><p>Start with yourself, then tap + to add your parents, husband or wife, children, brothers and sisters. Tap anyone to move to them and keep going, branch by branch. A 30-second video on the website shows how.</p>` + shot('build', 'Building a family tree by tapping + beside each person') + `<h2>Or start from what you already have.</h2><p>If your family tree lives in a notebook, a WhatsApp forward or a spreadsheet, you don’t have to type it in again. Download the free <a href="/family-tree-template">family tree template</a>, fill in one row per person, and the family website reads it in one go: names, parents, husband or wife, birth years, gotra, native place. It checks the sheet and tells you in plain words what to fix before anything is added.</p>`
         + `<h2>More than a chart.</h2>${list(['A <a href="/festival-calendar">family calendar</a> of birthdays, anniversaries, remembrance days and the festivals your family keeps, with reminders by email.',
           'Each person’s own page: where they live, what they do, their <a href="/gotra-family-records">gotra and native place</a>, with privacy they choose for every detail.',
           'Family notes for stories and memories, and photographs only the family sees.',
@@ -145,7 +145,7 @@ export function guides() {
           '<b>Living:</b> yes or no, and the year of passing for those who have died.',
           '<b>Optional:</b> maiden name, known as, birth place, native place, city, work, gotra, family deity and notes.'])}`
         + `<p>Phone numbers, emails and addresses are left out on purpose: each relative adds their own once they join and agree, so nobody’s contact details are shared without asking. The sample file is a made-up family, so you can see how the columns fit together.</p>`
-        + `<h2>Turn the sheet into a family website.</h2><p>On a Vatavan family website, the family admin opens <b>Set up your family</b>, picks the filled-in sheet, and the website checks every row and says in plain words what to fix (a missing parent, a date that doesn’t make sense, two people with the same code). The sheet is read in your browser; nothing is added until you say so. Then the <a href="/family-tree-maker">family tree</a>, everyone’s pages and the calendar of birthdays are ready, and you can invite your relatives.</p>`
+        + `<h2>Turn the sheet into a family website.</h2><p>On a Vatavan family website, the family admin opens <b>Set up your family</b>, picks the filled-in sheet, and the website checks every row and says in plain words what to fix (a missing parent, a date that doesn’t make sense, two people with the same code). The sheet is read in your browser; nothing is added until you say so. Then the <a href="/family-tree-maker">family tree</a>, everyone’s pages and the calendar of birthdays are ready, and you can invite your relatives. No sheet? Build the tree on the website instead: start with yourself and tap + to add each relative.</p>`
         + shot('tree', 'A family tree made from the template') + cta('Make a family website from your sheet'),
       faq: [
         ['Is the family tree template free?', 'Yes, free to download and use however you like.'],
@@ -183,16 +183,16 @@ export function guides() {
         + list(['<b>Birthdays and anniversaries</b>, with who each person is to you and a button to send a wish.',
           '<b>Remembrance days</b> for those who have passed, with how many years it has been.',
           '<b>Star birthdays</b> (janma nakshatram) for Tamil and Malayalam families, worked out each year from the Indian calendar.',
-          '<b>Shraddha by tithi:</b> record the tithi and month once, and the calendar finds the day each year.',
+          '<b>Shraddha by tithi:</b> record the tithi and month once, and the calendar finds the day each year, with Pitru Paksha.',
+          '<b>Days by your own calendar</b> (Family plan): each relative’s birthday and remembrance day can follow the tithi, the star, the Islamic date or the Parsi day and month instead of the English date. Catholic families can add a feast day.',
           '<b>Festivals your family keeps</b>, from every faith and region (see the <a href="/festival-calendar">festival calendar</a>).'])
         + shot('cal', 'A family calendar with birthdays and festivals')
         + `<h2>Reminders that reach you.</h2>${list(['A <b>daily email to the family admin</b> about the day’s occasions, with a button to send the wish on WhatsApp.',
-          'A <b>weekly family email</b> on Sundays with the coming week’s birthdays, remembrance days and festivals (each member can turn it off).',
           '<b>Phone notifications</b> for birthdays and festivals once the website is added to the home screen.'])}`
         + `<h2>Privacy for dates.</h2><p>A living person’s birth date shows only to the people they choose, and ages are never sent in emails. A wedding anniversary of a living couple shows only once they agree.</p>` + cta(),
       faq: [
         ['Does it work out the tithi for shraddha?', 'Yes. Record the tithi and lunar month, and the calendar finds the matching day each year.'],
-        ['Are star birthdays included for every tradition?', 'Star (nakshatra) birthdays are shown for Tamil and Malayalam families, who keep them. Other traditions see birthdays by the English date.'],
+        ['Are star birthdays included for every tradition?', 'Star (nakshatra) birthdays are shown for Tamil and Malayalam families, who keep them. On the Family plan any relative’s days can follow their own calendar: tithi, star, Islamic or Parsi. Otherwise birthdays follow the English date.'],
       ],
     },
     {

@@ -99,8 +99,11 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
 
         {isSteward && <>
           <p className="navgroup">{t(isAdmin ? 'Admin' : 'Steward')}</p>
-          {isAdmin && link('#/setup', route.page === 'setup', I.tree, 'Set up your family')}
-          {link('#/build', route.page === 'build', I.build, 'Build the tree')}
+          {/* One place to add the family: admins get Set up your family (Build it here or a spreadsheet, plus the family's
+              settings), stewards, who can't import a sheet, go straight to Build the tree. */}
+          {isAdmin
+            ? link('#/setup', route.page === 'setup' || route.page === 'build', I.build, 'Set up your family')
+            : link('#/build', route.page === 'build', I.build, 'Build the tree')}
           {link('#/admin', route.page === 'admin', I.admin, isAdmin ? 'Admin' : 'Requests to join')}
         </>}
 

@@ -70,7 +70,7 @@ export function crumbsFor(route: Route, ctx: CrumbContext): Crumb[] {
     case 'whatsnew': return trail({ label: 'What’s New!' });
     case 'child': return trail({ label: 'Waiting for a parent' });
     case 'setup': return trail({ label: 'Set up your family' });
-    case 'build': return trail({ label: 'Family tree', href: '#/tree' }, { label: 'Build the tree' });
+    case 'build': return trail(ctx.isAdmin ? { label: 'Set up your family', href: '#/setup' } : { label: 'Family tree', href: '#/tree' }, { label: 'Build the tree' });
     case 'notfound': return trail({ label: 'Page not found' });
     case 'print': return trail({ label: 'Family tree', href: '#/tree' }, { label: 'Print or save' });
   }

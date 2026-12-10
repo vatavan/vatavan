@@ -100,7 +100,7 @@ export function privacyPage(go) {
 
     card('What we keep when you sign up, and why.',
       h('ul', {},
-        item('Your name and email.', 'To set up your family’s website, make you its first admin, and write to you about it.'),
+        item('Your name and email.', 'To set up your family’s website, make you its first admin, and write to you about it, including one short email with tips if your family tree is still empty a couple of hours after your website is ready.'),
         item('Your family’s name, traditions, city, country and roughly how many living people are in your tree, if you give them.', 'To name the site, set up its festivals and family words, and suggest the right plan.'),
         item('The web address you choose, and the promises you ticked, with the date.', 'To build the site at that address, and as a record of what you agreed to.'),
         item('How far you got (for example “chose an address”).', 'To help people who get stuck.'),
@@ -113,7 +113,9 @@ export function privacyPage(go) {
       'Only relatives your family invites, or approves when they ask to join, can get in. When each relative joins, they agree for themselves to what the site keeps, and decide who sees each of their details: the whole family, close family or only them.',
       'A living relative’s details are shown to others only while their agreement stands. They can take it back at any time under My privacy on the site, and their details are hidden at once.',
       'The family’s records (names, relationships, dates, places, photographs and notes on the family history) are stored only to run that family’s website: never sold, never used for advertising, never used to train AI.',
-      'Our team looks at a family’s data only when the family’s admin asks us for help, or to keep the site safe and working. Every change on a family site is recorded, so the family can see who changed what.')),
+      'Our team looks at a family’s data only when the family’s admin asks us for help, or to keep the site safe and working. Every change on a family site is recorded, so the family can see who changed what.',
+      'When a relative uses Suggest an idea on a family site, we receive the idea and which family it came from. If we take it up, we describe it on the ideas board in our own words, never with anyone’s name.',
+      'The family site’s helper (the sparkle button) answers from the website’s own help pages. What a relative asks it is never kept and never sent with anyone’s details.')),
 
     card('Children.', ul(
       'A child’s details are shown to the family only after a parent agrees, and a parent checks anything a child adds before others see it.',
@@ -184,8 +186,8 @@ export function termsPage(go) {
       'You keep your sign-in safe, turn on 2-step sign-in as an admin, and don’t share admin access.',
       'You don’t upload anything unlawful, hateful, sexual or that belongs to someone else without permission, and you don’t use the website to harass anyone.',
       'You don’t try to break into, overload, copy or reverse-engineer the service, or reach data that isn’t yours.')),
-    card('Your family’s content.', h('p', {}, 'Everything your family adds belongs to your family and to the people who added it. You allow us only to store it and show it to the people your family allows, so we can run your website. On Family and Lifetime you can download your family tree at any time, and on every plan the admin is emailed the family’s records if the website is deleted.')),
-    card('Our part.', h('p', {}, 'We keep the website running, backed up, secure and up to date, and help by email. We aim for it to be available all the time but can’t promise it will never be down. We may suspend a website that breaks these terms or puts others at risk; we’ll tell the admin why, except where the law stops us.')),
+    card('Your family’s content.', h('p', {}, 'Everything your family adds belongs to your family and to the people who added it. You allow us only to store it and show it to the people your family allows, so we can run your website. On Family and Lifetime you can download your family tree at any time, and on every plan the admin is emailed the family’s records if the website is deleted. Ideas your family sends through Suggest an idea may be used to improve Vatavan; we never publish them in your words or with names.')),
+    card('Our part.', h('p', {}, 'We keep the website running, backed up, secure and up to date, and help by email. We send the admin a few emails about the service itself: receipts, plan reminders, and tips such as how to start the family tree. We aim for it to be available all the time but can’t promise it will never be down. We may suspend a website that breaks these terms or puts others at risk; we’ll tell the admin why, except where the law stops us.')),
     card('Leaving.', h('p', {}, 'You can delete your family’s website at any time yourself, from Privacy on vatavan.com (Delete your family’s website), or by writing to us. Whenever a website closes, we first email the admin the family’s records (the family tree file, a printable tree and every photograph), then delete the website and its data; our encrypted backups that still hold it are deleted within 30 days, after which we keep no copy. Payments already made aren’t refunded.')),
     card('Liability.', h('p', {}, 'To the extent the law allows, our total liability is limited to the fees you paid us in the 12 months before the claim, and we aren’t liable for indirect losses or for anything one family member does with what another shares. Nothing here limits rights you have under Indian consumer law.')),
     card('Law and disputes.', h('p', {}, 'These terms are governed by the laws of India. Let’s talk first: write to ', mailto('hello@vatavan.com'), '. If we can’t settle it, the courts of India decide.')),

@@ -16,7 +16,7 @@ const num = (s: string) => Number(s.replace(/[^\d]/g, ''));
 const SERVICES: OvsService[] = [
   { title: 'Your family tree', art: 'tree', time: 'Free', text: 'Every generation, and the families you married into. Relatives find themselves in a tap and see how they are related to anyone.', tags: ['Every generation', 'Married-in families', '“You” highlighted', 'How we’re related'] },
   { title: 'Your traditions', art: 'traditions', time: 'Free', text: 'Family words in your language: Chacha, Athai, Mama, Pishi. Gotra or kuldevi where your family keeps them, and a woven border from your own dress.', tags: ['Family words', 'Festivals', 'Woven borders', 'Every relative chooses'] },
-  { title: 'Birthdays and festivals', art: 'calendar', time: 'Free', text: 'Birthdays, anniversaries and remembrance days, with the festivals your family keeps. A gentle reminder by email.', tags: ['Calendar', 'Reminders', 'Remembrance days', 'Festivals'] },
+  { title: 'Birthdays and festivals', art: 'calendar', time: 'Free', text: 'Birthdays, anniversaries and remembrance days, with the festivals your family keeps. On the Family plan, each relative’s days can follow their own calendar: tithi, star, Islamic or Parsi.', tags: ['Calendar', 'Reminders', 'Own calendar', 'Festivals'] },
   { title: 'Family archive', art: 'photos', time: 'Free: 2 GB', text: 'Old photographs and the family’s history, kept safely in one private place. Nobody is named in a photograph without their consent.', tags: ['Photographs', 'Family history', 'Remembrance', 'Consent first'] },
   { title: 'Private by design', art: 'privacy', time: 'Always', text: 'Only family you invite, or approve when they ask, can get in. Each person decides who sees each detail. Children are protected, and each family’s records are walled off from every other family’s.', tags: ['Invited family only', 'Per-detail privacy', 'Children protected', 'No ads, no tracking'] },
   { title: 'Easy for elders', art: 'elders', time: 'Free', text: 'Large text, simple pages and a QR code to join. On the Family plan, AI turns what they say, in any language, into neat written words, and polishes what they type.', tags: ['Large text', 'QR code to join', 'AI voice to text', 'AI writing help'] },
@@ -25,7 +25,7 @@ const SERVICES: OvsService[] = [
 const STEPS: OvsStep[] = [
   { name: 'Seed', when: 'One minute', title: 'Sign up', text: 'With Google, Microsoft, Yahoo or your email. Choose your family’s web address, like sharma.vatavan.com.' },
   { name: 'Sapling', when: 'In seconds', title: 'We build your website', text: 'Your family’s own private website, ready in seconds. Nothing to install and nothing technical to do.' },
-  { name: 'Branch', when: 'An evening', title: 'Add your family', text: 'Fill in our Excel sheet and upload it. We check it with you before anything is added.' },
+  { name: 'Branch', when: 'An evening', title: 'Add your family', text: 'Start with yourself and tap + to add parents, children, brothers and sisters. Or fill in our Excel sheet and upload it; we check it with you first.' },
   { name: 'Canopy', when: 'From then on', title: 'Invite everyone', text: 'Invite relatives by email. They find themselves in the tree and complete their own records.' },
 ];
 
@@ -54,6 +54,8 @@ const INSIDE: [string, string, string][] = [
   ['related', 'How are we related?', 'Pick any two people. See the line that joins them and the word your family uses.'],
   ['cal', 'The family calendar', 'Birthdays, remembrance days and the festivals your family keeps.'],
   ['profile', 'Every relative’s page', 'Each person decides who sees each detail.'],
+  ['build', 'Build the tree by tapping', 'Start with yourself, then tap + for parents, children, brothers and sisters. Or upload a spreadsheet.'],
+  ['home', 'Home for the whole family', 'Who’s coming up, family notes, photographs and how many have joined, in one place.'],
 ];
 
 /** The film plays by itself, muted and on a loop, while it is on screen (and pauses when scrolled away).

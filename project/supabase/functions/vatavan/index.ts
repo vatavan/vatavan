@@ -143,7 +143,7 @@ async function runTokenOk(token: string, slug: string) {
 const MAIL_FROM = () => Deno.env.get('MAIL_FROM') || 'Vatavan <hello@mail.vatavan.com>';
 const escH = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const longDay = (d: string | Date) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
-const WHY = 'During the 14-day free trial, Vatavan paid for your family’s own private database, website and email, so you could try everything at no cost. After the trial that running cost has to be met by the family, which is what the plans are for (from ₹299 a month, every feature included).';
+const WHY = 'During the 14-day free trial, Vatavan paid for your family’s own private database, website and email, so you could try everything at no cost. After the trial that running cost has to be met by the family, which is what the plans are for: Family is ₹999 a year and Lifetime ₹4,999 once.';
 /**
  * Vatavan's own emails (sign-up codes, receipts, closing records). Zoho ZeptoMail when the function secrets
  * MAIL_PROVIDER = "zeptomail" and ZEPTOMAIL_TOKEN are set (ZEPTOMAIL_URL: data centre, default India), else Resend
