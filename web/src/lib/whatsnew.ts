@@ -10,6 +10,13 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-10',
+    title: 'What’s New, day by day.',
+    notes: [
+      { icon: '🗓️', text: 'This page now shows everything added on each day in one place. Missing something? Tap **Suggest an idea**.', link: '#/ideas' },
+    ],
+  },
+  {
+    date: '2026-12-10',
     title: 'Add relatives straight from the tree.',
     notes: [
       { icon: '➕', text: 'Admins and stewards: tap + beside anyone on the Family tree page to add their son or daughter, husband or wife, parent, brother or sister, without opening their profile.', link: '#/tree' },
@@ -209,4 +216,12 @@ export function hasUnseen(): boolean {
 }
 export function markSeen() {
   try { localStorage.setItem(SEEN_KEY, LATEST); } catch { /* private mode: no dot, no harm */ }
+}
+
+/** One section per day: everything added that day, in the order it was written. */
+export interface Day { date: string; features: Release[] }
+export function byDate(list: Release[] = RELEASES): Day[] {
+  const days = new Map<string, Release[]>();
+  for (const r of list) days.set(r.date, [...(days.get(r.date) || []), r]);
+  return [...days].map(([date, features]) => ({ date, features })).sort((a, b) => (a.date < b.date ? 1 : -1));
 }
