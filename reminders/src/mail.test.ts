@@ -65,3 +65,53 @@ describe('heritage borders on every email', () => {
     for (const t of TEXTILES) expect(existsSync(new URL(`../../web/public/email/${t.id}.png`, import.meta.url)), t.id).toBe(true);
   });
 });
+
+describe('ZeptoMail (pay per email, Resend as fallback)', async () => {
+  const { sendEmail, sendBatch, zeptoPayload, splitAddress, zeptoOn, emailReady } = await import('./mail');
+  const { vi } = await import('vitest');
+  const zenv = { MAIL_PROVIDER: 'zeptomail', ZEPTOMAIL_TOKEN: 'tok', RESEND_API_KEY: 're_x' };
+  it('is used only when chosen and its token is set', () => {
+    expect(zeptoOn({ ZEPTOMAIL_TOKEN: 'tok' })).toBe(false);
+    expect(zeptoOn({ MAIL_PROVIDER: 'zeptomail' })).toBe(false);
+    expect(zeptoOn(zenv)).toBe(true);
+    expect(emailReady({ MAIL_PROVIDER: 'zeptomail', ZEPTOMAIL_TOKEN: 'tok' })).toBe(true);
+  });
+  it('maps the email into ZeptoMail’s shape: names, plain text, only X- headers, no tracking', () => {
+    expect(splitAddress('Our Family <family@ourfamily.example>')).toEqual({ address: 'family@ourfamily.example', name: 'Our Family' });
+    expect(splitAddress('a@b.example')).toEqual({ address: 'a@b.example' });
+    const z = zeptoPayload(payload({}, m, 'mention', 'ref-9'), 'mention');
+    expect(z.from).toEqual({ address: 'family@ourfamily.example', name: 'Our Family' });
+    expect(z.to).toEqual([{ email_address: { address: 'a@example.com' } }]);
+    expect(z.textbody.endsWith(textFooter())).toBe(true);
+    expect(z.mime_headers).toEqual({ 'X-Entity-Ref-ID': 'ref-9' });
+    expect(z.track_opens).toBe(false);
+    expect(z.track_clicks).toBe(false);
+    expect('bcc' in z).toBe(false);
+  });
+  it('sends to the India data centre with the Zoho token header', async () => {
+    const calls: [string, RequestInit][] = [];
+    vi.stubGlobal('fetch', async (u: string, init: RequestInit) => { calls.push([u, init]); return new Response('{}', { status: 201 }); });
+    const r = await sendEmail(zenv, m, 'welcome');
+    expect(r.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0]).toBe('https://api.zeptomail.in/v1.1/email');
+    expect((calls[0][1].headers as Record<string, string>).Authorization).toBe('Zoho-enczapikey tok');
+    vi.unstubAllGlobals();
+  });
+  it('falls back to Resend when ZeptoMail refuses, so sign-in codes still arrive', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', async (u: string) => { urls.push(u); return u.includes('zeptomail') ? new Response('no credits', { status: 500 }) : new Response('{}', { status: 200 }); });
+    const r = await sendEmail(zenv, m, 'signin');
+    expect(r.ok).toBe(true);
+    expect(urls).toEqual(['https://api.zeptomail.in/v1.1/email', 'https://api.resend.com/emails']);
+    vi.unstubAllGlobals();
+  });
+  it('sends a batch as one request per person (each email is different)', async () => {
+    let n = 0;
+    vi.stubGlobal('fetch', async () => { n++; return new Response('{}', { status: 201 }); });
+    const r = await sendBatch(zenv, [m, { ...m, to: ['b@example.com'] }, { ...m, to: ['c@example.com'] }], 'join');
+    expect(r.ok).toBe(true);
+    expect(n).toBe(3);
+    vi.unstubAllGlobals();
+  });
+});

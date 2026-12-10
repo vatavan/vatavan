@@ -13,7 +13,8 @@
  *
  * Secrets (Cloudflare dashboard → this Worker → Settings → Variables and secrets):
  *   SUPABASE_SERVICE_KEY  server key, used only to call reminder_feed(), welcome_due()/welcome_sent(), join_requests_due(), mentions_due()/mentions_sent() and news_due()/news_sent()
- *   RESEND_API_KEY        Resend key with sending access
+ *   RESEND_API_KEY        Resend key with sending access (also the fallback when ZeptoMail is on)
+ *   ZEPTOMAIL_TOKEN       ZeptoMail send-mail token; used when the var MAIL_PROVIDER = "zeptomail" (ZEPTOMAIL_URL: data centre, default India)
  *   REMINDER_EMAIL        where the email goes (comma-separate for more than one)
  *   PREVIEW_KEY           any long random word; lets you preview at /?key=…
  *   MS_CLIENT_SECRET      Microsoft app secret (Azure → App registrations), for Microsoft sign-in (src/oauth.ts)
@@ -74,6 +75,9 @@ export interface Env extends LimitEnv, SharedEnv, HookEnv {
   CALLMEBOT_APIKEY?: string;
   PREVIEW_KEY?: string;
   RESEND_API_KEY?: string;
+  MAIL_PROVIDER?: string;
+  ZEPTOMAIL_TOKEN?: string;
+  ZEPTOMAIL_URL?: string;
   /** free setup: the admin's Gmail and an app password (smtp.ts), used when there's no Resend key */
   GMAIL_USER?: string; GMAIL_APP_PASSWORD?: string;
   REMINDER_EMAIL?: string;
