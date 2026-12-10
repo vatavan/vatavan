@@ -283,8 +283,8 @@ export function render(p) {
   <meta property="og:description" content="${esc(p.desc)}">
   <meta property="og:image" content="${SITE}/brand/og.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="/favicon.ico" sizes="48x48">
-  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=2">
   <link rel="stylesheet" href="/guides.css">
   <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': ld }).replace(/</g, '\\u003c')}</script>
 </head>
