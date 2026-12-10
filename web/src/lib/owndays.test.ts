@@ -12,6 +12,8 @@ describe('days by your own calendar', () => {
     expect(defaultOwnCal('punjabi')).toBe('date');
     expect(calOf({ own_calendar: { value: 'parsi' } }, 'tamil')).toBe('parsi');
     expect(calOf({ own_calendar: { value: 'caste' } }, 'hindi')).toBe('tithi');
+    expect(calOf({ shraddha_tithi: { value: 'Purattasi|Amavasai' } }, 'hindi')).toBe('tamil');
+    expect(calOf({ death_tithi: { value: 'Bhadrapada|Amavasya' } }, 'tamil')).toBe('tithi');
   });
   it('a shraddh by tithi follows the lunar month: someone who passed on Diwali 2025 is remembered on Diwali 2026', () => {
     const [main, pitru] = deathRules('tithi', {}, '20251021');

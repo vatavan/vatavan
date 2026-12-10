@@ -22,6 +22,8 @@ export interface FamilySite {
   replyTo?: string;
   privacyEmail: string;
   community: string;
+  /** shared families: free | family | lifetime (one-family sites have every feature) */
+  plan?: string;
   admin: { name: string; shortName: string; phone: string; whatsapp?: string };
 }
 
@@ -53,6 +55,8 @@ export const S = {
   get REPLY_TO(): string | undefined { return c().replyTo || undefined; },
   get PRIVACY_EMAIL(): string { return c().privacyEmail; },
   get COMMUNITY(): string { return c().community; },
+  /** the Family or Lifetime plan, or a one-family site: days by each one's own calendar in the reminders */
+  get PAID(): boolean { const x = c(); return !x.id || x.plan === 'family' || x.plan === 'lifetime'; },
   get ADMIN() {
     const a = c().admin;
     return {

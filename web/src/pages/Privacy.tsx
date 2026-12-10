@@ -92,11 +92,6 @@ export function Privacy() {
               <span><b>Email me when someone mentions me in Family notes</b><small>One short email with a link to the note. You’ll still see mentions in the bell either way.</small></span>
             </label>
             <label className="toggle">
-              <input type="checkbox" checked={snap.prefs.email_weekly !== false}
-                onChange={async (e) => { const on = e.target.checked; try { await api.savePrefs({ email_weekly: on }); await reload(); toast(on ? 'We’ll send This week in the family on Sundays.' : 'No more weekly emails.'); } catch (x) { toast(friendly(x)); } }} />
-              <span><b>This week in the family</b><small>A short email on Sunday mornings: birthdays and festivals coming up, who joined, and what’s new in Family notes and Photos.</small></span>
-            </label>
-            <label className="toggle">
               <input type="checkbox" checked={snap.prefs.email_comeback !== false}
                 onChange={async (e) => { const on = e.target.checked; try { await api.savePrefs({ email_comeback: on }); await reload(); toast(on ? 'We’ll let you know when something’s waiting for you.' : 'No more of those emails.'); } catch (x) { toast(friendly(x)); } }} />
               <span><b>It’s been a while</b><small>If you haven’t visited for three weeks and something is waiting for you (a question, new photos or notes), one short email. At most once a month.</small></span>

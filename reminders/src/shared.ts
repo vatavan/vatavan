@@ -84,7 +84,7 @@ export function siteFor(row: FamilyRow, env: SharedEnv): FamilySite {
     id: row.id, slug: row.slug, familyName: name, siteUrl, apiUrl: `${siteUrl}/api`, otherSiteUrls,
     emailFrom: row.email_from || env.SHARED_EMAIL_FROM || `family@mail.${base}`, privacyEmail: env.SHARED_PRIVACY_EMAIL || `privacy@${base}`,
     ...(row.reply_to ? { replyTo: row.reply_to } : {}),
-    community: row.community || env.SHARED_COMMUNITY || 'english',
+    community: row.community || env.SHARED_COMMUNITY || 'english', plan: row.plan,
     admin: { name: adminName, shortName: row.admin_short || adminName, phone: row.admin_phone || '' },
   };
 }

@@ -33,8 +33,13 @@ describe('reminders', () => {
     expect(dailyMessages(rows, D('2028-02-29'))[0]).toContain('Leapling');
   });
   it('finds the shraddham from the Tamil calendar (Mahalaya Amavasai 2025 was 21 Sep)', () => {
-    const o = occasions(rows, D('2025-09-01'), D('2025-09-30')).filter((x) => x.kind === 'shraddham');
-    expect(o.map((x) => x.day.toISOString().slice(0, 10))).toEqual(['2025-09-21']);
+    const o = occasions(rows, D('2025-09-01'), D('2025-09-30')).filter((x) => x.kind === 'shraddham' && x.row.id === 'S');
+    expect(o.map((x) => x.day.toISOString().slice(0, 10))).toEqual(['2025-09-21']);   // Mahalaya Amavasya is the same day: once
+  });
+  it('remembers others by their own calendar: a tithi family gets the Pitru Paksha day, and nothing extra on Free', () => {
+    const o = occasions(rows, D('2025-09-01'), D('2025-09-30')).filter((x) => x.row.id === 'H' && x.kind === 'shraddham');
+    expect(o.map((x) => x.title)).toContain('Pitru Paksha shraddh');
+    expect(occasions(rows, D('2025-09-01'), D('2025-09-30'), false).filter((x) => x.kind === 'shraddham')).toEqual([]);
   });
   it('builds the monthly digest with sections, locks and no living ages', () => {
     const m = monthlyMessage(rows, 2026, 11)!;

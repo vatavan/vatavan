@@ -12,6 +12,7 @@ export const RELEASES: Release[] = [
     date: '2026-12-10',
     title: 'Every family’s own calendar.',
     notes: [
+      { icon: '📬', text: 'The Sunday “This week in the family” email has stopped. Birthdays, remembrance days and family news still reach you in the bell, on your phone and in reminders.' },
       { icon: '🪔', text: 'Birthdays and remembrance days can now follow your own calendar: by tithi in the Hindu lunar month (with Pitru Paksha), by star for Tamil and Malayali families, by the Islamic date, or by the Parsi day and month. Choose it on each relative’s page in Edit profile.', link: '#/calendar' },
       { icon: '✝️', text: 'Catholic families can add a feast day to each relative’s page.' },
       { icon: '🌿', text: 'Home asks whether your traditions are right for you, so the family words, festivals and calendar fit your side of the family. Khasi families’ clans now follow the mother’s line.' },
