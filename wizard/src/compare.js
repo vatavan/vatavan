@@ -47,7 +47,7 @@ export const COMPARE = [
   { group: 'Storage and price', rows: [
     ['Photo storage', `${PLANS.free.gb} GB`, `${PLANS.family.gb} GB`, `${PLANS.lifetime.gb} GB`],
     ['More storage when you need it', false, pack, pack],
-    ['Your family’s own web address (like yourfamily.com)', false, false, true],
+    ['Your own web address (like yourfamily.com): you register and renew it, we connect it', false, false, true],
     ['Your own private website, backups and security updates', true, true, true],
     ['Help in the website and by email', true, true, true],
     ['Price', PLANS.free.price, `${PLANS.family.price} ${PLANS.family.per}`, `${PLANS.lifetime.price} ${PLANS.lifetime.per}`],
