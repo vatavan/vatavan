@@ -275,3 +275,4 @@ a.proffam:hover { background: var(--hover); text-decoration: none; }
 .fam-health .fh-k { font-size: 14px; color: var(--muted, #6E4B35); }
 .fam-health .fh-v { font-size: 30px; line-height: 1.1; }
 .fam-health .fh-tile small { font-size: 13px; color: var(--muted, #6E4B35); line-height: 1.35; }
+[data-theme=vatavan] .trow.mine .tadd{color:#fff;border-color:rgba(255,255,255,.6)}

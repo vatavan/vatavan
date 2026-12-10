@@ -320,7 +320,7 @@ export function AddRelativeSheet({ id, onClose, initialKind, initialGender = '',
     } catch (e) { setErr(friendly(e)); } finally { setBusy(false); }
   }
   return (
-    <Sheet title={`Add a relative of ${firstName(p)}`} sub="For anyone, including the families of those who married in. Only admins can change the tree." onClose={onClose}
+    <Sheet title={`Add a relative of ${firstName(p)}`} sub="For anyone, including the families of those who married in. Only admins and stewards add people to the tree." onClose={onClose}
       footer={<>
         <span className={`status${err ? ' err' : ''}`} role="status">{busy ? 'Saving…' : err}</span>
         <button className="btn" onClick={onClose}>Cancel</button>
