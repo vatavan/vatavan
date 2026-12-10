@@ -148,9 +148,9 @@ export function startPage(go) {
         form, codeBox),
       h('aside', { class: 'aside' },
         h('div', { class: 'card t-marigold' }, h('h3', {}, 'What happens next.'),
-          h('ol', {}, h('li', {}, 'Your family’s private website is ready straight away, at your own address.'), h('li', {}, 'Sign in with Google, Microsoft, Yahoo or an emailed link: no passwords.'), h('li', {}, 'Add your family, or upload our Excel sheet, and invite your relatives.'))),
+          h('ol', {}, h('li', {}, 'Your family’s private website is ready straight away, at your own address.'), h('li', {}, 'Sign in with Google, Microsoft, Yahoo or an emailed link: no passwords.'), h('li', {}, 'Add your family by tapping, or upload our Excel sheet, and invite your relatives.'))),
         h('div', { class: 'card' }, h('h3', {}, 'Get your family list ready.'),
-          h('p', {}, 'Fill in our Excel sheet, one row per person, and upload it on your site. Or add people one by one.'),
+          h('p', {}, 'Build the tree on your site by tapping, starting with yourself. Or fill in our Excel sheet, one row per person, and upload it.'),
           h('a', { class: 'btn ghost', href: '/files/family-tree-template.xlsx', download: 'family-tree-template.xlsx' }, 'Download the sheet')))),
   );
 }

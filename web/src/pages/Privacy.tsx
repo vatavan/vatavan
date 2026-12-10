@@ -124,6 +124,11 @@ export function Privacy() {
           <div className="fact"><small>Close family</small><b>Parents, children, siblings, spouse</b><span>And their households. Phone, email and full birth date start here.</span></div>
           <div className="fact"><small>Only me</small><b>You and the admins</b><span>Home address starts here.</span></div>
         </div>
+        <ul className="goodtoknow">
+          <li><b>Days by your own calendar.</b> If your birthday or a remembrance day follows a tithi, a star, the Islamic or Parsi date, or a feast day, that is a detail like any other, with its own setting in Edit profile. Birth tithi starts at close family.</li>
+          <li><b>What admins see.</b> When you last signed in and whether you added the site to your phone, plus counts for the whole family. Never what you read, and never your letters.</li>
+          <li><b>Ideas and the helper.</b> Ideas you send go to the people who make the website, not to your relatives, and are only ever shown in their words, without names. What you ask the sparkle button isn’t kept.</li>
+        </ul>
         <p className="emptyhint" style={{ marginTop: 20 }}>We never collect ID numbers, bank details or health information. Location data is stripped from photos. Nothing on this site is public or searchable.{ADMIN_CONTACT && <> Questions or concerns: <a href={`mailto:${ADMIN_CONTACT}`}>{ADMIN_CONTACT}</a>.</>}</p>
       </section>
 

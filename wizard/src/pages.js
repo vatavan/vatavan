@@ -27,7 +27,7 @@ export function aboutPage(go) {
     card('How it works.', ul(
       'You sign up, choose your address and agree to our terms.',
       'We build and host your website. There is nothing to install and no technical setup.',
-      'You add your family from our spreadsheet template and invite your relatives.',
+      'You add your family by tapping on the website, or from our spreadsheet template, and invite your relatives.',
       'Start free. If you need more storage, choose Family (₹999 a year) or Lifetime (₹4,999 once).')),
     card('Who we are.', h('p', {}, `Vatavan is run from ${BUSINESS.city}. We build and look after the software; each family owns what it puts on its website. Write to `, mail(BUSINESS.hello), ' with any question.')),
     back(go));
