@@ -15,7 +15,7 @@ select t.ok(not exists (
   select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef
     and pg_get_userbyid(p.proowner) <> 'family_owner'
     and p.proname not in ('current_family', 'accept_invitation', 'on_auth_user_created', 'note_first_signin', 'auth_user_guard',
-      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run', 'families_for_worker', 'families_with_work', 'create_family', 'close_family', 'closed_photo_folders', 'closed_photo_folder_done', 'family_set_plan', 'admin_family_counts', 'family_set_tradition', 'support_tidy', 'login_signed_in', 'idea_submit', 'ideas_board', 'idea_vote')
+      'blocked_email', 'check_request', 'proxy_token_ok', 'proxy_token_set', 'ops_record', 'ops_queues', 'ops_alerts_sync', 'retention_run', 'drop_login_if_unused', 'my_families', 'admin_mfa_run', 'families_for_worker', 'families_with_work', 'create_family', 'close_family', 'closed_photo_folders', 'closed_photo_folder_done', 'family_set_plan', 'admin_family_counts', 'account_family_stats', 'family_set_tradition', 'support_tidy', 'login_signed_in', 'idea_submit', 'ideas_board', 'idea_vote')
 ), 'every security-definer function runs behind the wall (apart from the listed cross-family ones)');
 select t.ok(not (select rolbypassrls from pg_roles where rolname = 'family_owner'), 'the function owner does not bypass the wall');
 select t.ok(not exists (

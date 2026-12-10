@@ -879,3 +879,44 @@ table.signups td:first-child, table.signups td:last-child { white-space: nowrap;
 .idea .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .idea .row select { width: auto; }
 .idea p { margin: 0; }
+
+/* account page (#account): every family website of this person, its plan and counts */
+.acctpage { max-width: 980px; margin: 0 auto; padding: 8px 0 60px; }
+.acct-head h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 400; letter-spacing: -.02em; margin: 4px 0 6px; }
+.acct-head .kicker { margin: 0; color: var(--ink3); font-size: 14px; }
+.acct-head .lede { color: var(--ink2); margin: 0 0 22px; font-size: 18px; }
+.acct-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; }
+.acct-strip div { background: var(--forest, #0e1a10); color: #f6efe0; border-radius: 18px; padding: 16px 18px; }
+.acct-strip b { display: block; font-size: 30px; font-weight: 500; letter-spacing: -.02em; }
+.acct-strip small { color: #c9d3c4; font-size: 13px; }
+.acct-card { background: var(--paper); border: 1px solid var(--line); border-radius: 24px; padding: clamp(20px, 3vw, 30px); margin: 0 0 18px; }
+.acct-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin: 0 0 18px; }
+.acct-top h2 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -.01em; }
+.acct-addr { margin: 4px 0 2px; font-size: 15px; }
+.acct-addr a { color: var(--accent, #b2401c); font-weight: 600; }
+.acct-plan { text-align: right; display: grid; gap: 4px; justify-items: end; }
+.acct-plan small { color: var(--ink3); font-size: 13px; }
+.acct-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--cream2); color: var(--ink); }
+.acct-badge.family { background: #e1f0e5; color: #1f5a37; }
+.acct-badge.lifetime { background: #fde4d6; color: #8a3414; }
+.acct-badge.demo { background: #e2e8f7; color: #2f4d9c; }
+.acct-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.acct-tile { background: var(--cream); border-radius: 16px; padding: 14px 16px; display: grid; gap: 2px; }
+.acct-tile small { color: var(--ink3); font-size: 13px; }
+.acct-tile b { font-size: 28px; font-weight: 500; letter-spacing: -.02em; }
+.acct-tile span { color: var(--ink2); font-size: 13px; }
+.acct-meter { height: 6px; border-radius: 999px; background: var(--cream2); margin: 14px 0 0; overflow: hidden; }
+.acct-meter span { display: block; height: 100%; background: var(--leaf, #2b6e45); border-radius: 999px; }
+.acct-meter span.full { background: var(--bad, #b3261e); }
+.acct-nudge { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #fde4d6; color: #5a2410; }
+.acct-nudge a { color: inherit; font-weight: 700; }
+.acct-building { margin: 0; color: var(--ink2); }
+.acct-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 0; }
+@media (max-width: 720px) { .acct-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .acct-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .acct-plan { text-align: left; justify-items: start; } }
+.st-building { display: flex; gap: 18px; align-items: center; }
+.st-building h2 { margin: 0 0 4px; font-size: 22px; font-weight: 500; }
+.st-building p { margin: 0; }
+.st-spin { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--line2); border-top-color: var(--accent, #b2401c); animation: stspin .9s linear infinite; flex: none; }
+@keyframes stspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .st-spin { animation: none; } }
+.rp-readypanel { margin: 0 0 20px; }

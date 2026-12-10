@@ -16,6 +16,7 @@ import { h, download, copy, logo } from './ui.js';
 import { signedUp, me, step, view, retryPending, myFamily, signedIn, signOut, familyStatus } from './api.js';
 import { startPage } from './start.js';
 import { readyPage } from './progress.js';
+import { accountPage } from './account.js';
 import { landingPage, leaveLanding } from './landing.js';
 import { signupPage, privacyPage, termsPage, SIGNIN_ERRORS } from './signup.js';
 import { adminPage } from './admin.js';
@@ -72,9 +73,9 @@ const PAGES = [
   { id: 'accounts', n: 4, title: 'Accounts' },
 ];
 const WIZARD = PAGES.map((p) => p.id);
-const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', privacy: 'Privacy', terms: 'Terms', about: 'About', contact: 'Contact', pricing: 'Pricing', refunds: 'Cancellation and refunds', admin: 'Admin numbers', billing: 'Your plan', checkout: 'Checkout', support: 'Support Vatavan', notfound: 'Page not found' };
+const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', account: 'Your family websites', privacy: 'Privacy', terms: 'Terms', about: 'About', contact: 'Contact', pricing: 'Pricing', refunds: 'Cancellation and refunds', admin: 'Admin numbers', billing: 'Your plan', checkout: 'Checkout', support: 'Support Vatavan', notfound: 'Page not found' };
 const ANCHORS = ['how'];   // places on the front page
-export const nextPage = () => (myFamily() ? 'ready' : 'start');
+export const nextPage = () => (myFamily() ? 'account' : 'start');
 // Real addresses for the pages search engines and Google's sign-in review should find; everything else lives after #.
 // GitHub Pages serves 404.html (this same app) for any other address, which then shows "page not found".
 const PATHS = { '/': '', '/index.html': '', '/privacy.html': 'privacy', '/privacy': 'privacy', '/terms.html': 'terms', '/terms': 'terms',
@@ -114,13 +115,14 @@ function render() {
   leaveLanding();
   const app = document.getElementById('app');
   let page = current();
-  if ((WIZARD.includes(page) || ['start', 'ready', 'billing', 'support', 'checkout'].includes(page)) && !signedUp()) { history.replaceState(null, '', '#signup'); page = 'signup'; }   // sign up first
+  if ((WIZARD.includes(page) || ['start', 'ready', 'account', 'billing', 'support', 'checkout'].includes(page)) && !signedUp()) { history.replaceState(null, '', '#signup'); page = 'signup'; }   // sign up first
   view(page || 'home');
   const wizard = WIZARD.includes(page);
   const body = page === '' ? landingPage(go)
     : page === 'signup' ? signupPage(go, (community) => { if (community && !state.s.communitySet) { state.s.community = community; state.s.communitySet = true; save(); } }, signinNotice)
     : page === 'start' ? startPage(go)
     : page === 'ready' ? readyPage(go)
+    : page === 'account' ? accountPage(go)
     : page === 'privacy' ? privacyPage(go)
     : page === 'terms' ? termsPage(go)
     : page === 'about' ? aboutPage(go)

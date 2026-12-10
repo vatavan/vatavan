@@ -169,3 +169,10 @@ export const billing = {
   cancel: (which, slug) => post('/billing/cancel', { token: read()?.token, which, slug }, { timeout: 20000 }),
   receipts: (slug) => post('/billing/receipts', { token: read()?.token, slug }),
 };
+
+/** vatavan.com's account page: every family website this person runs, with its plan and counts (no names, nothing anyone wrote). */
+export async function account() {
+  const s = read();
+  if (!s?.token) return { families: [] };
+  return post('/account', { token: s.token }, { timeout: 10000 });
+}

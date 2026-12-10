@@ -6,6 +6,7 @@ import { h } from './ui.js';
 import { me, familyStatus, myFamily } from './api.js';
 import { PLANS, currentPlan } from './plans.js';
 import { chosenPlan, PLAN_KEY } from './start.js';
+import { accountPage } from './account.js';
 
 export const DOMAIN = 'vatavan.com';
 export const RUN_STEPS = 13;        // steps a new hosted run of scripts/setup.mjs reports (ok() calls: project, tables, admin, tree, keys, zone, push keys, config, emails, sign-in, helper, website project, website online)
@@ -94,6 +95,51 @@ export function journeyPct(v, parts) {
   return Math.round((i - 1) * 25 + (parts[i]?.pct || 0) * 0.25);
 }
 
+
+/** The confirmation shown once a family's website is ready (on the start page, straight after building it):
+ *  the address, the plan, any plan still to pay for, and what to do first. `last` is a family_progress() answer. */
+export function readyPanel(last, go, { burst = true } = {}) {
+  const slug = last?.slug || myFamily()?.slug, site = slug ? `${slug}.${DOMAIN}` : 'your family’s address';
+  const url = last?.site_url || (slug ? `https://${site}` : null);
+  const email = last?.admin_email || me()?.email;
+  const onPlan = last?.shared ? currentPlan(last.plans) : null, want = chosenPlan();
+  const plan = last?.demo ? 'A demo site: it never expires.' : last?.shared ? `You’re on ${PLANS[onPlan].name}${onPlan === 'free' ? ': the tree, records, calendar and 2 GB of storage' : `, with ${PLANS[onPlan].gb} GB of storage`}.` : last?.trial_ends_at ? `Your free trial runs until ${day(last.trial_ends_at)}.` : null;
+  const forget = () => { try { localStorage.removeItem(PLAN_KEY); } catch { /* private mode */ } };
+  if (onPlan && onPlan !== 'free') forget();
+  const wrap = h('section', { class: 'rp rp-readypanel', 'aria-live': 'polite' });
+  const draw = (celebrate) => {
+    const planBox = !last?.shared || last?.demo || onPlan !== 'free' || want === 'free' || !PLANS[want] ? null
+      : h('div', { class: 'card rp-plan due' },
+        h('p', { class: 'kicker' }, 'One step left'),
+        h('h2', {}, `Switch on ${PLANS[want].name}.`),
+        h('p', {}, `You chose ${PLANS[want].name}: ${PLANS[want].price}${PLANS[want].per ? ' ' + PLANS[want].per : ''}. Pay with UPI, a card or net banking through Razorpay and it switches on straight away. Until then your website works on Free.`),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn big', onclick: () => go(`checkout?plan=${want}`) }, `Pay ${PLANS[want].price} and switch on ${PLANS[want].name}`),
+          h('button', { class: 'link', onclick: () => { forget(); draw(false); } }, 'Stay on Free for now')));
+    wrap.replaceChildren(...[
+      h('div', { class: 'rp-hero ready' }, celebrate ? h('div', { class: 'rp-leaves', 'aria-hidden': 'true' }, Array.from({ length: 14 }, () => h('i'))) : null,
+        h('div', { class: 'rp-done', 'aria-hidden': 'true' }, h('svg', { viewBox: '0 0 52 52' }, h('circle', { cx: 26, cy: 26, r: 24 }), h('path', { d: 'M15 27l7 7 15-16' }))),
+        h('div', { class: 'rp-herotext' },
+          h('p', { class: 'kicker' }, site),
+          h('h1', {}, 'Your family’s website is ready.'),
+          plan ? h('p', { class: 'rp-sub' }, plan) : null,
+          url ? h('a', { class: 'rp-open', href: url, rel: 'noopener' }, `Open ${site}`, h('span', { 'aria-hidden': 'true' }, '→')) : null)),
+      planBox,
+      h('h2', { class: 'rp-h' }, 'What to do first.'),
+      h('ol', { class: 'rp-steps' },
+        h('li', {}, h('span', { class: 'rp-n' }, '1'), h('div', {}, h('h3', {}, 'Sign in and check your own details.'),
+          h('p', {}, 'Use ', h('strong', {}, email || 'the email you signed up with'), '. That email is the admin; any other email is treated as a relative asking to join.'))),
+        h('li', {}, h('span', { class: 'rp-n' }, '2'), h('div', {}, h('h3', {}, 'Add your family.'),
+          h('p', {}, 'Open ', url ? h('a', { href: `${url.replace(/\/$/, '')}/#/build`, rel: 'noopener' }, 'Build the tree') : h('strong', {}, 'Build the tree'), ': start with yourself and tap + to add parents, husband or wife, children, brothers and sisters. Or fill in our ', sheet(), ' and upload it under Set up your family. A 30-second video shows each way.'))),
+        h('li', {}, h('span', { class: 'rp-n' }, '3'), h('div', {}, h('h3', {}, 'Invite two or three close relatives.'),
+          h('p', {}, 'Once they’re in, send the link to the rest of the family.')))),
+      h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => go('account') }, 'See all your family websites and plans')),
+    ].filter(Boolean));
+  };
+  draw(burst);
+  return wrap;
+}
+
 export function readyPage(go) {
   const fam = myFamily();
   const root = h('section', { class: 'rp', 'aria-live': 'polite' }, h('p', { class: 'muted' }, 'Checking…'));
@@ -176,44 +222,10 @@ export function readyPage(go) {
     const url = last?.site_url || (slug ? `https://${site}` : null);
     const email = last?.admin_email || me()?.email;
     if (v.kind === 'ready') {
-      const onPlan = last?.shared ? currentPlan(last.plans) : null, want = chosenPlan();
-      const plan = last?.demo ? 'A demo site: it never expires.' : last?.shared ? `You’re on ${PLANS[onPlan].name}${onPlan === 'free' ? ': the tree, records, calendar and 2 GB of storage' : `, with ${PLANS[onPlan].gb} GB of storage`}.` : last?.trial_ends_at ? `Your free trial runs until ${day(last.trial_ends_at)}.` : null;
-      const forget = () => { try { localStorage.removeItem(PLAN_KEY); } catch { /* private mode */ } };
-      if (onPlan && onPlan !== 'free') forget();
-      const planBox = !last?.shared || last?.demo ? null : onPlan === 'free' && want !== 'free'
-        ? h('div', { class: 'card rp-plan due' },
-          h('p', { class: 'kicker' }, 'One step left'),
-          h('h2', {}, `Switch on ${PLANS[want].name}.`),
-          h('p', {}, `You chose ${PLANS[want].name}: ${PLANS[want].price}${PLANS[want].per ? ' ' + PLANS[want].per : ''}. Pay with UPI, a card or net banking through Razorpay, and letters, events, AI writing help, tree downloads, themes and ${PLANS[want].gb} GB switch on straight away. Until then your website works on Free.`),
-          h('div', { class: 'row' },
-            h('button', { class: 'btn big', onclick: () => go(`checkout?plan=${want}`) }, `Pay ${PLANS[want].price} and switch on ${PLANS[want].name}`),
-            h('button', { class: 'link', onclick: () => { forget(); draw(); } }, 'Stay on Free for now')))
-        : onPlan === 'free'
-          ? h('div', { class: 'card rp-plan' }, h('h2', {}, 'You’re on Free.'),
-            h('p', {}, 'Everyone in the family joins free. When you want letters, events, AI writing help, tree downloads, themes or more storage, move to Family (₹999 a year) or Lifetime (₹4,999 once).'),
-            h('button', { class: 'btn ghost', onclick: () => go('billing') }, 'See the plans'))
-          : null;
-      const burst = !celebrated; celebrated = true;
-      root.replaceChildren(
-        h('div', { class: 'rp-hero ready' }, burst ? leaves() : null,
-          h('div', { class: 'rp-done', 'aria-hidden': 'true' }, h('svg', { viewBox: '0 0 52 52' }, h('circle', { cx: 26, cy: 26, r: 24 }), h('path', { d: 'M15 27l7 7 15-16' }))),
-          h('div', { class: 'rp-herotext' },
-            h('p', { class: 'kicker' }, site),
-            h('h1', {}, 'Your family’s website is ready.'),
-            plan ? h('p', { class: 'rp-sub' }, plan) : null,
-            url ? h('a', { class: 'rp-open', href: url, rel: 'noopener' }, `Open ${site}`, h('span', { 'aria-hidden': 'true' }, '→')) : null)),
-        planBox,
-        h('h2', { class: 'rp-h' }, 'What to do first.'),
-        h('ol', { class: 'rp-steps' },
-          h('li', {}, h('span', { class: 'rp-n' }, '1'), h('div', {}, h('h3', {}, 'Sign in and check your own details.'),
-            h('p', {}, 'Use ', h('strong', {}, email || 'the email you signed up with'), '. That email is the admin; any other email is treated as a relative asking to join.'))),
-          h('li', {}, h('span', { class: 'rp-n' }, '2'), h('div', {}, h('h3', {}, 'Add your family.'),
-            h('p', {}, 'Open ', url ? h('a', { href: `${url.replace(/\/$/, "")}/#/build`, rel: 'noopener' }, 'Build the tree') : h('strong', {}, 'Build the tree'), ': start with yourself and tap + to add parents, husband or wife, children, brothers and sisters. Or fill in our ', sheet(), ' and upload it under Set up your family. A 30-second video shows each way.'))),
-          h('li', {}, h('span', { class: 'rp-n' }, '3'), h('div', {}, h('h3', {}, 'Invite two or three close relatives.'),
-            h('p', {}, 'Once they’re in, send the link to the rest of the family.')))),
-        h('h2', { class: 'rp-h' }, last?.shared ? 'What we just set up.' : 'How it was built.'),
-        console_(v, site),
-        h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => go('') }, 'Back to the start')));
+      // ready: this person's account page (every family website, plan and counts); the confirmation lives on the start page
+      clearTimeout(timer);
+      history.replaceState(null, '', '#account');
+      root.replaceWith(accountPage(go));
       return;
     }
     const detail = v.detail ? (v.kind === 'queued' && me()?.email ? v.detail.replace('email you', `email ${me().email}`) : v.detail) : '';

@@ -29,6 +29,7 @@ export function profileMenu(go) {
     const other = r?.admin_email && who.email && r.admin_email.toLowerCase() !== who.email.toLowerCase();
     body.replaceChildren(...[
       h('div', { class: 'pm-who' }, h('b', {}, who.name || 'You'), h('span', {}, who.email || '')),
+      r?.status === 'ready' ? h('a', { class: 'pm-sec', href: '#account', onclick: (e) => { e.preventDefault(); go('account'); } }, 'Your family websites, plans and numbers') : null,
       h('div', { class: 'pm-sec' }, h('p', { class: 'pm-label' }, 'Your family’s website'),
         site ? h('a', { href: site, rel: 'noopener' }, (r?.family_name || fam?.family_name || slug) + ' · ' + site.replace('https://', '')) : h('a', { href: '#start', onclick: (e) => { e.preventDefault(); go('start'); } }, 'Set up your family'),
         other ? h('p', { class: 'pm-note' }, `Its admin signs in as ${r.admin_email}.`) : null),
