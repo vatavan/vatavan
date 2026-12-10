@@ -100,7 +100,7 @@ describe('ZeptoMail (pay per email, Resend as fallback)', async () => {
   });
   it('falls back to Resend when ZeptoMail refuses, so sign-in codes still arrive', async () => {
     const urls: string[] = [];
-    vi.stubGlobal('fetch', async (u: string) => { urls.push(u); return u.includes('zeptomail') ? new Response('no credits', { status: 500 }) : new Response('{}', { status: 200 }); });
+    vi.stubGlobal('fetch', async (u: string) => { urls.push(u); return u.includes('zoho') ? new Response('no credits', { status: 500 }) : new Response('{}', { status: 200 }); });
     const r = await sendEmail(zenv, m, 'signin');
     expect(r.ok).toBe(true);
     expect(urls).toEqual(['https://cpaas.zoho.in/v1.1/email', 'https://api.resend.com/emails']);
