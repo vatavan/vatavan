@@ -947,6 +947,34 @@ Deno.serve(async (req) => {
       return reply({ ok: true });
     }
 
+    if (path === '/admin/ideas' || path === '/admin/idea') {
+      // the ideas board (family migration 0084): members suggest inside their family sites; only Vatavan reads the private
+      // wording here, rewrites it and publishes it (status considering/planned/done) for every family to see and vote on
+      if (limited('a' + ip, 30)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
+      if (!(await adminSession(text(b.key, 200)))) return reply({ error: 'Please sign in again.', signin: true }, 401);
+      const ideas = db.schema('public').from('ideas');
+      if (path === '/admin/ideas') {
+        const { data, error } = await ideas.select('id, created_at, category, title, body, status, public_title, public_body, reply, decided_at, votes, families(slug)')
+          .order('created_at', { ascending: false }).limit(300);
+        if (error) throw error;
+        return reply({ ideas: (data || []).map(({ families, ...r }) => ({ ...r, slug: (families as { slug?: string } | null)?.slug || null })) });
+      }
+      const id = text(b.id, 40);
+      if (!/^[0-9a-f-]{36}$/.test(id)) return reply({ error: 'Which idea?' }, 400);
+      if (b.action === 'delete') {
+        const { error } = await ideas.delete().eq('id', id);
+        if (error) throw error;
+        return reply({ ok: true });
+      }
+      const status = text(b.status, 20);
+      if (!['new', 'considering', 'planned', 'done', 'declined'].includes(status)) return reply({ error: 'Choose a status.' }, 400);
+      const pt = text(b.public_title, 120) || null, pb = String(b.public_body ?? '').trim().slice(0, 1000) || null, rp = String(b.reply ?? '').trim().slice(0, 1000) || null;
+      if (!['new', 'declined'].includes(status) && (!pt || pt.length < 3)) return reply({ error: 'Write the title families will see before publishing.' }, 400);
+      const { error } = await ideas.update({ status, public_title: pt, public_body: pb, reply: rp, decided_at: status === 'new' ? null : new Date().toISOString() }).eq('id', id);
+      if (error) throw error;
+      return reply({ ok: true });
+    }
+
     if (path === '/admin/stats') {
       const key = text(b.key, 200);
       if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
@@ -975,7 +1003,8 @@ Deno.serve(async (req) => {
       const { data: fn } = await db.from('families').select('id, slug, family_name');
       const famOf = Object.fromEntries((fn || []).map((f) => [f.id, f]));
       const orders = (rc || []).map(({ family_id, ...r }) => ({ ...r, slug: famOf[family_id as string]?.slug || null, family_name: famOf[family_id as string]?.family_name || null }));
-      return reply({ ...data, hosted: hs || null, orders, shared: { counts: counts || [], plans,
+      const { count: ideasNew } = await db.schema('public').from('ideas').select('id', { count: 'exact', head: true }).eq('status', 'new');
+      return reply({ ...data, hosted: hs || null, orders, ideas_new: ideasNew || 0, shared: { counts: counts || [], plans,
         money: { yearly, lifetime: once('lifetime'), support: once('support'), supporters: (pays || []).filter((x) => x.kind === 'support').length } } });
     }
 

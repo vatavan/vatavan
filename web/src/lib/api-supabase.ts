@@ -1,7 +1,7 @@
 import { API_URL, FAMILY, PUBLISHABLE_KEY, SHARED } from './site';
 import { makeClient, type SlimClient } from './sbclient';
 import type { Api } from './api';
-import type { SupportTicket, Announcement, ChildDraft, Consent, FamilyInfo, Join, LogEntry, Heartbeat, DmConversation, DmMessage, Member, Photo, PhotoTag, Post, PostStub, Prefs, Reaction, Theme, Snapshot, Thread, Invitation, InviteToApprove, FamilyEvent, Rsvp } from './types';
+import type { IdeasBoard, SupportTicket, Announcement, ChildDraft, Consent, FamilyInfo, Join, LogEntry, Heartbeat, DmConversation, DmMessage, Member, Photo, PhotoTag, Post, PostStub, Prefs, Reaction, Theme, Snapshot, Thread, Invitation, InviteToApprove, FamilyEvent, Rsvp } from './types';
 
 /**
  * Indian internet providers block *.supabase.co, so the live site talks only to our API address (site.config.json → apiUrl), a plain
@@ -412,6 +412,9 @@ export function supabaseApi(): Api {
     async closeTicket(id) { must(await sb.rpc('support_close', { tid: id })); },
     async replyTicket(id, body, done) { must(await sb.rpc('support_reply', { tid: id, body, done })); },
     async escalateTicket(id) { must(await sb.rpc('support_escalate', { tid: id })); },
+    async ideasBoard() { return (must(await sb.rpc('ideas_board')) as unknown as IdeasBoard) || { ideas: [], mine: [] }; },
+    async suggestIdea(title, body, category) { return must(await sb.rpc('idea_submit', { p_title: title, p_body: body, p_category: category })) as unknown as string; },
+    async voteIdea(id, on) { return Number(must(await sb.rpc('idea_vote', { p_id: id, p_on: on }))) || 0; },
 
     // ---- Events (0051)
     async saveEvent(e) {

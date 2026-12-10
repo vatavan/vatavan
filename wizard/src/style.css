@@ -870,3 +870,12 @@ table.compare { width: 100%; min-width: 0; table-layout: fixed; border-collapse:
 table.signups { width: 100%; table-layout: auto; }
 table.signups th, table.signups td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
 table.signups td:first-child, table.signups td:last-child { white-space: nowrap; }
+
+/* admin: ideas board review (family migration 0084) */
+.ideas { display: grid; gap: 14px; }
+.idea { border: 1px solid var(--line, #e7dccb); border-radius: 14px; padding: 14px; display: grid; gap: 8px; }
+.idea.new { border-color: var(--saffron, #d9822b); }
+.idea input, .idea textarea, .idea select { width: 100%; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #e7dccb); background: transparent; color: inherit; }
+.idea .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.idea .row select { width: auto; }
+.idea p { margin: 0; }

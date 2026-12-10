@@ -342,14 +342,14 @@ function dashboard(s, signOut, ctx = {}) {
           h('td', {}, r.last_seen_at ? fmt(r.last_seen_at) : '')); }))) ) : h('p', { class: 'muted' }, 'No sign-ups yet.')),
   );
   const panel = h('div', { class: 'apanel', role: 'tabpanel' });
-  const tabs = [['sites', 'Families', (hs.recent || []).filter((r) => LIVE.includes(r.status)).length], ['orders', 'Orders', (s.orders || []).length], ['people', 'Sign-ups and visits', s.signups]];
+  const tabs = [['sites', 'Families', (hs.recent || []).filter((r) => LIVE.includes(r.status)).length], ['orders', 'Orders', (s.orders || []).length], ['people', 'Sign-ups and visits', s.signups], ['ideas', 'Ideas', s.ideas_new || 0]];
   const ind = h('span', { class: 'tind', 'aria-hidden': 'true' });
   const bar = h('div', { class: 'atabs', role: 'tablist', 'aria-label': 'Admin views' }, ind,
     tabs.map(([id, label, n]) => h('button', { role: 'tab', type: 'button', 'data-tab': id, onclick: () => pick(id) }, label, h('span', { class: 'count' }, String(n || 0)))));
   const pick = (id) => {
     ctx.setTab?.(id); ctx.tab = id;
     bar.querySelectorAll('[role=tab]').forEach((b) => { const on = b.dataset.tab === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on) requestAnimationFrame(() => { ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; }); });
-    panel.replaceChildren(id === 'sites' ? intake(hs, ctx, s.shared) : id === 'orders' ? ordersPanel(s.orders) : signups());
+    panel.replaceChildren(id === 'sites' ? intake(hs, ctx, s.shared) : id === 'orders' ? ordersPanel(s.orders) : id === 'ideas' ? ideasPanel(ctx) : signups());
     countUp(panel);
   };
   bar.addEventListener('keydown', (e) => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const i = tabs.findIndex(([id]) => id === (ctx.tab || 'sites')); const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length][0]; ctx.tab = n; pick(n); bar.querySelector(`[data-tab=${n}]`).focus(); });
@@ -364,6 +364,48 @@ function dashboard(s, signOut, ctx = {}) {
     bar, panel);
   setTimeout(() => pick(ctx.tab || 'sites'), 0);
   return wrap;
+}
+
+const IDEA_STATUS = { new: 'New', considering: 'Considering', planned: 'Planned', done: 'Done', declined: 'Not now' };
+const IDEA_CAT = { tree: 'Family tree', calendar: 'Calendar and reminders', photos: 'Photos', notes: 'Notes and letters', privacy: 'Privacy', looks: 'How it looks', other: 'Something else' };
+/**
+ * The ideas board (family migration 0084): what members suggested inside their family sites. Their own words are private:
+ * write the title (and a line) every family will see, then publish as Considering / Planned / Done. A note goes back to
+ * whoever sent it (they see it under "Your suggestions"). New ones first.
+ */
+function ideasPanel(ctx) {
+  const box = h('div', { class: 'card rise' }, h('p', { class: 'muted' }, 'Loading ideas…'));
+  const load = () => admin.ideas(ctx.key).then(({ ideas }) => {
+    const order = ['new', 'considering', 'planned', 'done', 'declined'];
+    const list = [...(ideas || [])].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || (b.votes - a.votes) || String(b.created_at).localeCompare(String(a.created_at)));
+    box.replaceChildren(h('h3', {}, 'Ideas from families'),
+      h('p', { class: 'muted' }, 'Members send these from the help button on their family site. Only you see their words. To put one on the board every family sees, write a title that names no one, then choose Considering, Planned or Done.'),
+      list.length ? h('div', { class: 'ideas' }, list.map(card)) : h('p', { class: 'muted' }, 'No ideas yet. They’ll appear here as families send them.'));
+  }).catch((e) => box.replaceChildren(h('p', { class: 'muted' }, e.message || 'Couldn’t load the ideas.')));
+  const card = (i) => {
+    const title = h('input', { type: 'text', maxlength: '120', value: i.public_title || '', placeholder: 'Title families will see', 'aria-label': 'Title families will see' });
+    const body = h('textarea', { rows: '2', maxlength: '1000', placeholder: 'One line families will see (optional)', 'aria-label': 'Description families will see' }, i.public_body || '');
+    const reply = h('textarea', { rows: '2', maxlength: '1000', placeholder: 'A note back to whoever sent it (optional)', 'aria-label': 'Note back to the sender' }, i.reply || '');
+    const status = h('select', { 'aria-label': 'Status' }, Object.entries(IDEA_STATUS).map(([k, l]) => h('option', { value: k }, l)));
+    status.value = i.status;
+    const msg = h('span', { class: 'muted small', role: 'status' });
+    return h('article', { class: `idea ${i.status}` },
+      h('div', { class: 'row' }, h('b', {}, IDEA_STATUS[i.status]), h('span', { class: 'muted small' }, ` · ${IDEA_CAT[i.category] || i.category} · ${fmt(i.created_at)}${i.slug ? ` · ${i.slug}` : ''} · ${i.votes} vote${i.votes === 1 ? '' : 's'}`)),
+      h('p', { translate: 'no' }, h('b', {}, i.title)), i.body ? h('p', { class: 'small', translate: 'no' }, i.body) : null,
+      title, body, reply,
+      h('div', { class: 'row' }, status,
+        h('button', { class: 'btn small', type: 'button', onclick: async () => {
+          msg.textContent = 'Saving…';
+          try { await admin.saveIdea(ctx.key, { id: i.id, status: status.value, public_title: title.value, public_body: body.value, reply: reply.value }); msg.textContent = 'Saved.'; load(); }
+          catch (e) { msg.textContent = e.message || 'Couldn’t save.'; }
+        } }, 'Save'),
+        h('button', { class: 'link', type: 'button', onclick: async () => {
+          if (!confirm('Delete this idea for good?')) return;
+          try { await admin.deleteIdea(ctx.key, i.id); load(); } catch (e) { msg.textContent = e.message || 'Couldn’t delete.'; }
+        } }, 'Delete'), msg));
+  };
+  load();
+  return box;
 }
 
 /** Numbers roll up to their value once (none under reduced motion, or on a quiet refresh). */

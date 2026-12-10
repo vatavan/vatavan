@@ -274,6 +274,11 @@ export interface SupportTicket {
   kind: 'family' | 'site'; status: 'open' | 'answered' | 'closed'; reply: string | null; replied_by_person: string | null;
   replied_at: string | null; escalated_at: string | null; created_at: string; updated_at: string;
 }
+/** 0084 the ideas board: Vatavan's published wording only; a member's own suggestions come back under mine */
+export type IdeaCategory = 'tree' | 'calendar' | 'photos' | 'notes' | 'privacy' | 'looks' | 'other';
+export interface BoardIdea { id: string; title: string; body: string; status: 'considering' | 'planned' | 'done'; category: IdeaCategory; votes: number; voted: boolean }
+export interface MyIdea { id: string; title: string; status: 'new' | 'considering' | 'planned' | 'done' | 'declined'; reply: string | null; created_at: string }
+export interface IdeasBoard { ideas: BoardIdea[]; mine: MyIdea[] }
 /** what the helper says back */
 export interface SupportAnswer { text: string; report: boolean; kind: 'family' | 'site' }
 export interface SupportAsk { question: string; page: string; title: string; role: string; help: { id: string; q: string; a: string }[]; history: { q: string; a: string }[] }

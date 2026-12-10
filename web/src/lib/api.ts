@@ -1,5 +1,5 @@
 import type {
-  AuditEntry, Consent, ConsentChoices, DeletionRequest, FamilyInfo, FieldChange, Category, Emoji, Post, Reaction, Thread, Invitation, JoinRequest, LogEntry, Heartbeat, DmConversation, DmMessage, JoinRequestInput, Member, PersonInput, Role, Prefs, RelativeKind, Snapshot, InviteToApprove, FamilyEvent, Rsvp, RsvpAnswer, SupportTicket, SupportAnswer, SupportAsk } from './types';
+  BoardIdea, IdeaCategory, IdeasBoard, AuditEntry, Consent, ConsentChoices, DeletionRequest, FamilyInfo, FieldChange, Category, Emoji, Post, Reaction, Thread, Invitation, JoinRequest, LogEntry, Heartbeat, DmConversation, DmMessage, JoinRequestInput, Member, PersonInput, Role, Prefs, RelativeKind, Snapshot, InviteToApprove, FamilyEvent, Rsvp, RsvpAnswer, SupportTicket, SupportAnswer, SupportAsk } from './types';
 
 export interface FamilyHealth { members: number; signed_in: number; never_signed_in: number; active_7d: number; active_30d: number; invites_waiting: number; invites_to_approve: number; requests_waiting: number; living_adults: number; not_invited: number }
 
@@ -161,6 +161,12 @@ export interface Api {
   closeTicket(id: string): Promise<void>;
   replyTicket(id: string, body: string, done: boolean): Promise<void>;
   escalateTicket(id: string): Promise<void>;
+  /** 0084 the ideas board (every family, Vatavan's wording) and your own suggestions */
+  ideasBoard(): Promise<IdeasBoard>;
+  /** send Vatavan an idea (only Vatavan sees your words) */
+  suggestIdea(title: string, body: string, category: IdeaCategory): Promise<string>;
+  /** vote for a published idea, or take the vote back; returns the new count */
+  voteIdea(id: string, on: boolean): Promise<number>;
   // Events (0051)
   saveEvent(e: Partial<FamilyEvent> & { title: string; starts_at: string }): Promise<string>;
   deleteEvent(id: string): Promise<void>;
