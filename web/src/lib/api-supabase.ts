@@ -1,6 +1,6 @@
 import { API_URL, FAMILY, PUBLISHABLE_KEY, SHARED } from './site';
 import { makeClient, type SlimClient } from './sbclient';
-import type { Api } from './api';
+import type { Api, WaMine } from './api';
 import type { IdeasBoard, SupportTicket, Announcement, ChildDraft, Consent, FamilyInfo, Join, LogEntry, Heartbeat, DmConversation, DmMessage, Member, Photo, PhotoTag, Post, PostStub, Prefs, Reaction, Theme, Snapshot, Thread, Invitation, InviteToApprove, FamilyEvent, Rsvp } from './types';
 
 /**
@@ -299,8 +299,15 @@ export function supabaseApi(): Api {
     async pushUnsubscribe(endpoint) { must(await sb.rpc('push_unsubscribe', endpoint ? { endpoint } : {})); },
     async pushDevices() { return (must(await sb.rpc('push_my_devices')) || []) as { id: string; device: string; created_at: string; last_ok_at: string | null }[]; },
     async pushTest() { must(await sb.rpc('push_test')); },
-    async waMine() { const r = (must(await sb.rpc('wa_mine')) || []) as { phone: string; agreed_at: string }[]; return r[0] || null; },
-    async waSet(phone) { return must(await sb.rpc('wa_set', { phone })) as string; },
+    async waMine() { const r = (must(await sb.rpc('wa_mine')) || []) as WaMine[]; return r[0] || null; },
+    async waSet(phone, signIn = null, familyDays = null) { return must(await sb.rpc('wa_set', { phone, sign_in: signIn, family_days: familyDays })) as string; },
+    async waChoose(signIn, familyDays) { must(await sb.rpc('wa_choose', { sign_in: signIn, family_days: familyDays })); },
+    async waSendCode() {
+      const r = await fetch(API_PROXY + '/wa/send-code', { method: 'POST', headers: { Authorization: `Bearer ${await bearer()}` } });
+      if (!r.ok) throw new Error(String(((await r.json().catch(() => ({}))) as { error?: string }).error || 'We couldn’t send the code. Please try again.'));
+    },
+    async waConfirm(code) { return must(await sb.rpc('wa_confirm', { code: code.replace(/\D/g, '') })) as boolean; },
+    async familyBounces() { return (must(await sb.rpc('family_bounces')) || []) as Awaited<ReturnType<NonNullable<Api['familyBounces']>>>; },
     async waClear() { must(await sb.rpc('wa_clear')); },
 
     async savePrefs(patch) {

@@ -52,3 +52,32 @@ describe('family days on WhatsApp', () => {
     expect(await sendFamilyDays(ON, rows, D('2026-12-03'), call, fakeFetch)).toBe('whatsapp: no family days tomorrow');
   });
 });
+
+import { sendWaCode, waSendCodeRoute } from './whatsapp';
+describe('WhatsApp codes', () => {
+  it('sends a code with the authentication template, and only real codes', async () => {
+    let sent: { url: string; body: Record<string, unknown> } | null = null;
+    const f = (async (url: string, init: RequestInit) => { sent = { url, body: JSON.parse(String(init.body)) }; return new Response('{}'); }) as unknown as typeof fetch;
+    expect(await sendWaCode(ON, '+911', '123456', 'k', f)).toBe(true);
+    expect(sent!.body).toMatchObject({ template_alias: 'signin-code', merge_info: { code: '123456' } });
+    expect(await sendWaCode(ON, '+911', 'abc', 'k', f)).toBe(false);
+    expect(await sendWaCode({}, '+911', '123456', 'k', f)).toBe(false);
+  });
+  it('the confirm route needs WhatsApp switched on and a session, and never returns the code', async () => {
+    const off = await waSendCodeRoute(new Request('https://x/wa/send-code', { method: 'POST' }), {});
+    expect(off.status).toBe(503);
+    const env = { ...ON, SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_KEY: 'sb_secret_x' };
+    expect((await waSendCodeRoute(new Request('https://x/wa/send-code', { method: 'POST' }), env)).status).toBe(401);
+    const calls: string[] = [];
+    const f = (async (url: string) => {
+      calls.push(url);
+      if (url.endsWith('/wa_pending')) return new Response(JSON.stringify([{ user_id: 'u1' }]));
+      if (url.endsWith('/wa_issue_code')) return new Response(JSON.stringify([{ code: '654321', phone: '+919876543210' }]));
+      return new Response('{}');
+    }) as unknown as typeof fetch;
+    const r = await waSendCodeRoute(new Request('https://x/wa/send-code', { method: 'POST', headers: { authorization: 'Bearer t' } }), env, f);
+    expect(r.status).toBe(200);
+    expect(await r.text()).not.toContain('654321');
+    expect(calls.some((c) => c.endsWith('/whatsapp'))).toBe(true);
+  });
+});

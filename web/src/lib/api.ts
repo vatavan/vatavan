@@ -1,6 +1,9 @@
 import type {
   BoardIdea, IdeaCategory, IdeasBoard, AuditEntry, Consent, ConsentChoices, DeletionRequest, FamilyInfo, FieldChange, Category, Emoji, Post, Reaction, Thread, Invitation, JoinRequest, LogEntry, Heartbeat, DmConversation, DmMessage, JoinRequestInput, Member, PersonInput, Role, Prefs, RelativeKind, Snapshot, InviteToApprove, FamilyEvent, Rsvp, RsvpAnswer, SupportTicket, SupportAnswer, SupportAsk } from './types';
 
+/** 0086/0087: my own WhatsApp number, masked, and what it's for */
+export interface WaMine { phone: string; agreed_at: string; confirmed: boolean; sign_in: boolean; family_days: boolean }
+
 export interface FamilyHealth { members: number; signed_in: number; never_signed_in: number; active_7d: number; active_30d: number; invites_waiting: number; invites_to_approve: number; requests_waiting: number; living_adults: number; not_invited: number }
 
 /** Everything the website asks of the backend. Supabase in production; an in-memory demo for previews. */
@@ -57,9 +60,15 @@ export interface Api {
   pushDevices(): Promise<{ id: string; device: string; created_at: string; last_ok_at: string | null }[]>;
   pushTest(): Promise<void>;
   /** 0086: family days on WhatsApp, admins only: my own number, masked */
-  waMine?(): Promise<{ phone: string; agreed_at: string } | null>;
-  waSet?(phone: string): Promise<string>;
+  waMine?(): Promise<WaMine | null>;
+  waSet?(phone: string, signIn?: boolean | null, familyDays?: boolean | null): Promise<string>;
+  waChoose?(signIn: boolean, familyDays: boolean): Promise<void>;
+  /** 0087: send a code to the number just added (WhatsApp), then confirm it */
+  waSendCode?(): Promise<void>;
+  waConfirm?(code: string): Promise<boolean>;
   waClear?(): Promise<void>;
+  /** 0087: admins: which of this family's people or invitations had an email bounce (no addresses) */
+  familyBounces?(): Promise<{ kind: 'member' | 'invitation'; person_id: string | null; hard: boolean; reason: string; bounced_at: string }[]>;
 
   // shared photos
   /** Returns the new photo's id. */

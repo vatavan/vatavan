@@ -48,6 +48,16 @@ Vatavan's WhatsApp Business account sits in Zoho CPaaS → WhatsApp (WABA "Vatav
 - Turn it off: `WHATSAPP_ON = "no"` and deploy. Admins' numbers stay until they delete them.
 - Costs: Zoho Message Credits (utility messages about ₹0.14 each incl. GST); buy more in Zoho → Subscription when low.
 - The Worker log shows counts only (`whatsapp: N sent`); Zoho → WhatsApp logs show each message's delivery.
+- Sign-in codes on WhatsApp (0087): any adult member adds and confirms their own number in My privacy (a code goes by WhatsApp through the family API's `/wa/send-code`, template `signin-code`); after that the send-email hook also sends each sign-in code there. The email always goes too. Works once `WHATSAPP_ON = "yes"`.
+- Rejected templates: Zoho → WhatsApp → Templates → open the template; the dialog shows Meta's reason (for example "Variables can't be at the start or end of the template": never end a body on `{{…}}`). Templates can't be edited: delete and add a new one with a new name.
+
+## Email bounces (Dec 2026)
+Zoho tells the shared Worker when an email bounces: `POST https://hooks.vatavan.com/hooks/mail-events`, signed (header `producer-signature`, HMAC-SHA256 of the body with the agent's webhook authentication key). Bounced addresses go in `private.email_bounces` (180 days); admins see who in Admin → To do → **Emails that didn’t arrive** (names only); 10 or more in an hour raise the health alert "Emails bouncing". Zoho also keeps its own suppression list (Zoho CPaaS → Suppression List) and stops sending to hard-bounced addresses.
+One-time setup (owner):
+1. Zoho CPaaS → Agents → vatavan-transactional → Webhooks → add a webhook: URL `https://hooks.vatavan.com/hooks/mail-events`, events Hard bounce and Soft bounce (not opens or clicks). Save, then copy its Authentication key.
+2. Cloudflare → Workers & Pages → the shared Worker → Settings → Variables and Secrets → add a secret `ZEPTO_WEBHOOK_KEY` with that key. (Or `npx wrangler secret put ZEPTO_WEBHOOK_KEY -c wrangler.shared.toml`.)
+3. In Zoho, press **Test** on the webhook: the Worker log shows `mail events …`. Unsigned calls get 401.
+
 
 ## Health alerts
 The Worker checks the website, database, sign-in, photos and email every 10 minutes and emails `REMINDER_EMAIL`
