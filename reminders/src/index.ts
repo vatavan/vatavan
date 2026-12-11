@@ -22,6 +22,7 @@
  *   GOOGLE_CLIENT_SECRET  Google web client secret (console.cloud.google.com → Credentials), for Google's full-page sign-in
  *   CALLMEBOT_PHONE       optional: admin's WhatsApp number with country code
  *   CALLMEBOT_APIKEY      optional: the key CallMeBot sends on WhatsApp
+ *   WHATSAPP_ON, WHATSAPP_FROM  vars: tomorrow's family days on WhatsApp to admins who asked (whatsapp.ts, Zoho, ZEPTOMAIL_TOKEN)
  */
 import { comebackEmail, type ComebackRow } from './comeback';
 import { exportRun } from './export';
@@ -53,6 +54,7 @@ import { withBorder } from './brand';
 import { sendPush, vapidHeader } from './push';
 import { dailyPushes } from './pushjobs';
 import { layout } from './brand';
+import { sendFamilyDays } from './whatsapp';
 
 export interface Env extends LimitEnv, SharedEnv, HookEnv {
   /** shared Worker: 'vatavan-standing:' + Vatavan's SIGNUP_KEY, from which each family's STANDING_KEY is derived */
@@ -73,6 +75,10 @@ export interface Env extends LimitEnv, SharedEnv, HookEnv {
   SUPABASE_SERVICE_KEY: string;
   CALLMEBOT_PHONE?: string;
   CALLMEBOT_APIKEY?: string;
+  /** 0086: family days on WhatsApp to admins who asked (whatsapp.ts); off unless "yes" */
+  WHATSAPP_ON?: string;
+  /** Vatavan's WhatsApp Business number, with country code */
+  WHATSAPP_FROM?: string;
   PREVIEW_KEY?: string;
   RESEND_API_KEY?: string;
   MAIL_PROVIDER?: string;
@@ -331,8 +337,10 @@ async function run(env: Env, day: Date, opts: { send: boolean; forceMonthly?: bo
         if (i) await new Promise((r) => setTimeout(r, 6000)); // CallMeBot asks for a gap between messages
         try { log.push(await whatsapp(env, msgs[i])); } catch (e) { log.push(String(e)); console.error(e); }
       }
-    } else log.push('whatsapp: not set up (email only)');
+    }
   }
+  // 0086: tomorrow's family days on WhatsApp, to admins who added their own number (off unless WHATSAPP_ON)
+  if (opts.send) { try { log.push(await sendFamilyDays(env, rows, day, (fn, args) => rpc(env, fn, args))); } catch (e) { log.push(`whatsapp failed: ${e}`); } }
   if (opts.send) { try { log.push(await queueDailyPushes(env, rows, day)); } catch (e) { log.push(`push daily failed: ${e}`); } }
   return { day: ymd(day), count: msgs.length, messages: msgs, log };
 }

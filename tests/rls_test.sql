@@ -1632,4 +1632,27 @@ select t.refused($$insert into profile_fields(person_id,field,value,visibility) 
 select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','biradari','x','private')$$, 'nor biradari');
 select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','feast_day','St Anne','family')$$, 'a feast day needs its date');
 
+-- Family days on WhatsApp (0086): an admin's own number, never readable by anyone, used only by the server
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select t.ok(wa_set('98765 43210') like '%210', 'an admin adds their own WhatsApp number (a 10-digit number is taken as India)');
+select t.ok((select phone from wa_mine()) not like '%98765%', 'they see it back masked');
+select t.refused($$select * from whatsapp_numbers$$, 'nobody reads the numbers directly');
+select t.refused($$select * from wa_recipients(current_date)$$, 'only the server lists who to message');
+select t.refused($$select wa_sent(auth.uid(), current_date)$$, 'only the server marks a message sent');
+select t.refused($$select wa_set('hello')$$, 'a number must look like one');
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select t.refused($$select wa_set('+919876543211')$$, 'plain members cannot add a number');
+select t.eq((select count(*) from wa_mine()), 0, 'and see nobody else''s');
+reset role;
+set role anon;
+select t.refused($$select * from wa_mine()$$, 'signed-out visitors see nothing');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select t.eq((select count(*) from wa_recipients(current_date)), 1, 'the server sees the admin''s number');
+select wa_sent('00000000-0000-0000-0000-00000000000b', current_date);
+select t.eq((select count(*) from wa_recipients(current_date)), 0, 'each admin gets at most one message a day');
+select t.eq((select count(*) from audit_log where table_name = 'whatsapp_numbers' and after::text like '%98765%'), 0, 'the change log never holds the number');
+select t.eq((select count(*) from audit_log where table_name = 'whatsapp_numbers'), 1, 'turning it on is logged once (the daily stamp is not)');
+
 \echo ALL PRIVACY TESTS PASSED

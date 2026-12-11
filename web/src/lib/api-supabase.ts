@@ -299,6 +299,9 @@ export function supabaseApi(): Api {
     async pushUnsubscribe(endpoint) { must(await sb.rpc('push_unsubscribe', endpoint ? { endpoint } : {})); },
     async pushDevices() { return (must(await sb.rpc('push_my_devices')) || []) as { id: string; device: string; created_at: string; last_ok_at: string | null }[]; },
     async pushTest() { must(await sb.rpc('push_test')); },
+    async waMine() { const r = (must(await sb.rpc('wa_mine')) || []) as { phone: string; agreed_at: string }[]; return r[0] || null; },
+    async waSet(phone) { return must(await sb.rpc('wa_set', { phone })) as string; },
+    async waClear() { must(await sb.rpc('wa_clear')); },
 
     async savePrefs(patch) {
       const { data: u } = await sb.auth.getUser();

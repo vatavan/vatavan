@@ -56,6 +56,10 @@ export interface Api {
   pushUnsubscribe(endpoint?: string): Promise<void>;
   pushDevices(): Promise<{ id: string; device: string; created_at: string; last_ok_at: string | null }[]>;
   pushTest(): Promise<void>;
+  /** 0086: family days on WhatsApp, admins only: my own number, masked */
+  waMine?(): Promise<{ phone: string; agreed_at: string } | null>;
+  waSet?(phone: string): Promise<string>;
+  waClear?(): Promise<void>;
 
   // shared photos
   /** Returns the new photo's id. */

@@ -60,6 +60,7 @@
 
   <h2>Phone notifications</h2>
   <p>Notifications are off until you turn them on, device by device, in “My privacy”. We then keep that device’s push address, which only the site’s own reminders service can read. A notification says who, never what: “Kavya sent you a message” or “New details on Kavya’s profile”, never the message or the details themselves. You choose which kinds you get. Close family hear about new profile details only when those details are shared with the family and the person has agreed to share. Apple, Google or Mozilla deliver it, depending on your phone or browser, and they only ever see it encrypted. The address is deleted when you turn notifications off, sign out on that device, or sign out everywhere.</p>
+  <p>Admins may also choose to get family days on WhatsApp. An admin types their own WhatsApp number in “My privacy”; nobody else can add it, see it or use it. The morning before a family day, Vatavan’s WhatsApp Business number sends that admin one short message: the date, the names and the kind of day (for example “Asha’s birthday”) and a link to the calendar. It never includes years, ages, birth dates that aren’t shared with the whole family, or remembrance days by tithi or star. Zoho (India) passes the message to WhatsApp, which Meta runs. The number is deleted as soon as the admin turns this off, and when they leave the site.</p>
 
   <h2>Where it is kept, and who helps run the site</h2>
   <p>The data is stored with Supabase in Mumbai, India<!--shared--> (photos with Cloudflare)<!--/shared-->, and protected by rules in the database itself, so a mistake in the website cannot reveal a private detail. Photos are kept in private storage, and location data is removed from them before upload. Every change is logged.</p>
@@ -69,7 +70,8 @@
     <li><b>Supabase</b> (Mumbai, India): the database and sign-in accounts.</li><!--/shared-->
 <!--own-->    <li><b>Cloudflare</b>: hosts the website, passes requests to the database, and runs writing help.</li><!--/own-->
 <!--shared-->    <li><b>Cloudflare</b>: hosts the website, passes requests to the database, keeps the photos in private storage, runs writing help and keeps the nightly backup, encrypted by Vatavan.</li><!--/shared-->
-    <li><b><!--shared-->Zoho ZeptoMail (India), with Resend as a backup<!--/shared--><!--own-->Resend<!--/own--></b>: sends the site’s emails (sign-in links and codes, welcome emails, reminders, family notices and an occasional “It’s been a while” note when something is waiting for you; you can turn the last two off in My privacy).</li>
+    <li><b><!--shared-->Zoho ZeptoMail (India), with Resend as a backup<!--/shared--><!--own-->Resend<!--/own--></b>: sends the site’s emails (sign-in links and codes, welcome emails, reminders, family notices and an occasional “It’s been a while” note when something is waiting for you; you can turn the last two off in My privacy), and, if an admin asks for them, family-day messages on WhatsApp.</li>
+    <li><b>WhatsApp (Meta)</b>: delivers those family-day messages to the admins who turned them on, from Vatavan’s WhatsApp Business number.</li>
     <li><b>Google, Microsoft, Yahoo</b>: only if you choose to sign in with them.</li>
     <li><b>Apple, Google, Mozilla</b>: deliver phone notifications, encrypted, only if you turn them on.</li>
 <!--own-->    <li><b>GitHub</b>: keeps the nightly backup, encrypted so that only the family admin can open it.</li><!--/own-->

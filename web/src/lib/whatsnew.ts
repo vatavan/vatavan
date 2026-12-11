@@ -9,6 +9,13 @@ export interface Release { date: string; title: string; notes: Note[] }
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-11',
+    title: 'Family days on WhatsApp, for admins.',
+    notes: [
+      { icon: '💬', text: 'Admins can now get a short WhatsApp message the morning before a birthday or remembrance day. Add your number in **My privacy** under Family days on WhatsApp. Only names and the kind of day are sent; your number is never shown to anyone.', link: '#/privacy' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Your own web address, on Lifetime.',
     notes: [

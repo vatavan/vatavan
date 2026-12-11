@@ -42,6 +42,13 @@ Switching (owner's steps marked *):
 5. Send test sign-in codes to Gmail, Yahoo and Outlook; check they land in the inbox. Keep the Resend key for a month as the
    fallback, then remove it. Health alert "Emails are waiting" also tells you to check ZeptoMail credits.
 
+## WhatsApp (Dec 2026)
+Vatavan's WhatsApp Business account sits in Zoho CPaaS → WhatsApp (WABA "Vatavan - Zoho Corporation", sender name Vatavan, agent vatavan-transactional). Templates, all English: `vatavan_signin_code` (authentication, alias `signin-code`), `vatavan_family_invite` (utility, alias `family-invite`), `vatavan_family_day` (utility, alias `family-day`, used by the shared Worker's 7 am run for admins who turned on **Family days on WhatsApp** in My privacy; migration 0086). Only family-day is wired in.
+- Turn it on: once Meta shows family-day as Approved, set `WHATSAPP_ON = "yes"` and `WHATSAPP_FROM = "+91…"` (the business number) in `reminders/wrangler.shared.toml` and deploy the shared Worker. It sends with the same `ZEPTOMAIL_TOKEN` as email.
+- Turn it off: `WHATSAPP_ON = "no"` and deploy. Admins' numbers stay until they delete them.
+- Costs: Zoho Message Credits (utility messages about ₹0.14 each incl. GST); buy more in Zoho → Subscription when low.
+- The Worker log shows counts only (`whatsapp: N sent`); Zoho → WhatsApp logs show each message's delivery.
+
 ## Health alerts
 The Worker checks the website, database, sign-in, photos and email every 10 minutes and emails `REMINDER_EMAIL`
 when something needs attention, with the fix for each problem. Full status: `https://api.<your domain>/ops/health?key=<PREVIEW_KEY>`.

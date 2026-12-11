@@ -32,6 +32,9 @@ SHARED_EMAIL_FROM = "family@mail.vatavan.com"
 # Which service sends: "zeptomail" (Zoho, pay per email) whenever the secret ZEPTOMAIL_TOKEN is set; without it, or if Zoho refuses, Resend sends
 MAIL_PROVIDER = "zeptomail"
 ZEPTOMAIL_URL = "https://cpaas.zoho.in/v1.1"
+# 0086 Family days on WhatsApp (whatsapp.ts): "yes" once Meta has approved the template family-day; WHATSAPP_FROM = Vatavan's WhatsApp Business number (+91…); uses ZEPTOMAIL_TOKEN
+WHATSAPP_ON = "no"
+WHATSAPP_FROM = ""
 SHARED_PRIVACY_EMAIL = "privacy@vatavan.com"
 # Vatavan's own role addresses (all forward to the owner): health alerts and website problems reported through Support
 REMINDER_EMAIL = "alerts@vatavan.com"
