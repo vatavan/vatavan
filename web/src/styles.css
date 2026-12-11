@@ -2562,3 +2562,7 @@ html[data-mode=dark] .ticket .tag.site{background:#232a52;color:#c3cbff}
 .steps-sm b{color:var(--text)}
 .owndomain-form{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}
 .owndomain-form input{flex:1 1 220px;min-width:0}
+/* 0086 Family days on WhatsApp (My privacy, admins) */
+.wa-days .field{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;max-width:320px}
+.wa-days .toggle{margin:0 0 16px}
+.wa-days .wa-on{color:var(--text)}

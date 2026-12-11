@@ -16,6 +16,7 @@ let demoIdeas: BoardIdea[] = [
   { id: 'i3', title: 'Larger text for elders', body: 'Theme → Text size.', status: 'done', category: 'looks', votes: 9, voted: false },
 ];
 let demoMine: MyIdea[] = [];
+let demoWa: { phone: string; agreed_at: string } | null = null;
 
 export function demoApi(): Api {
   let snap: Snapshot | null = null;
@@ -96,6 +97,9 @@ export function demoApi(): Api {
     async pushUnsubscribe() { /* demo */ },
     async pushDevices() { return []; },
     async pushTest() { /* demo */ },
+    async waMine() { return demoWa; },
+    async waSet(phone) { const d = phone.replace(/\D/g, ''); if (d.length < 8) throw new Error('That doesn’t look like a phone number. Type it with the country code, like +91 98765 43210.'); demoWa = { phone: `+${'•'.repeat(Math.max(0, d.length - 3))}${d.slice(-3)}`, agreed_at: new Date().toISOString() }; return demoWa.phone; },
+    async waClear() { demoWa = null; },
     async savePrefs(patch) { const s = await data(); s.prefs = { ...s.prefs, ...patch }; },
     async sharePhoto(file, caption, takenYear, tagIds, eventId) {
       const s = await data(); const id = crypto.randomUUID(); const path = `album/${id}.jpg`;

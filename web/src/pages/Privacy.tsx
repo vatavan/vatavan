@@ -8,6 +8,7 @@ import { Sheet, go } from '../components/common';
 import { HelpTip } from '../components/Help';
 import { NotificationsCard } from '../components/Notifications';
 import { TwoStepCard } from '../components/TwoStep';
+import { WhatsAppDays } from '../components/WhatsAppDays';
 
 const ADMIN_CONTACT = (import.meta.env.VITE_ADMIN_CONTACT as string | undefined) || '';
 
@@ -105,6 +106,7 @@ export function Privacy() {
         </section>
       )}
       {snap.me && <NotificationsCard />}
+      {snap.me && <WhatsAppDays />}
       <TwoStepCard />
       <section className="section">
         <div className="section-head"><h3 className="sec-title">Your sign-ins.</h3></div>
