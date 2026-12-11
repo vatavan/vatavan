@@ -10,9 +10,11 @@ export interface Release { date: string; title: string; notes: Note[] }
 export const RELEASES: Release[] = [
   {
     date: '2026-12-11',
-    title: 'Family days on WhatsApp, for admins.',
+    title: 'Sign-in codes and family days on WhatsApp.',
     notes: [
-      { icon: '💬', text: 'Admins can now get a short WhatsApp message the morning before a birthday or remembrance day. Add your number in **My privacy** under Family days on WhatsApp. Only names and the kind of day are sent; your number is never shown to anyone.', link: '#/privacy' },
+      { icon: '💬', text: 'Add your WhatsApp number in **My privacy** and confirm it with the code we send. Your sign-in codes then come to WhatsApp as well as by email (the email always comes too).', link: '#/privacy' },
+      { icon: '🎂', text: 'Admins can also get a short message the morning before a birthday or remembrance day. Only names and the kind of day; your number is never shown to anyone.', link: '#/privacy' },
+      { icon: '📭', text: 'Admins: Admin → To do now lists relatives whose email address refused our emails, so you can check the spelling or ask for another address.', link: '#/admin' },
     ],
   },
   {

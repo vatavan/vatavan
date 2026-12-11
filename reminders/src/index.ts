@@ -54,7 +54,8 @@ import { withBorder } from './brand';
 import { sendPush, vapidHeader } from './push';
 import { dailyPushes } from './pushjobs';
 import { layout } from './brand';
-import { sendFamilyDays } from './whatsapp';
+import { sendFamilyDays, waSendCodeRoute } from './whatsapp';
+import { mailEvents } from './mailevents';
 
 export interface Env extends LimitEnv, SharedEnv, HookEnv {
   /** shared Worker: 'vatavan-standing:' + Vatavan's SIGNUP_KEY, from which each family's STANDING_KEY is derived */
@@ -79,6 +80,8 @@ export interface Env extends LimitEnv, SharedEnv, HookEnv {
   WHATSAPP_ON?: string;
   /** Vatavan's WhatsApp Business number, with country code */
   WHATSAPP_FROM?: string;
+  /** 0087: the email service's webhook authentication key (bounce reports) */
+  ZEPTO_WEBHOOK_KEY?: string;
   PREVIEW_KEY?: string;
   RESEND_API_KEY?: string;
   MAIL_PROVIDER?: string;
@@ -435,6 +438,7 @@ export async function sharedSchedule(t: Date, env0: Env): Promise<string[]> {
   if (offset >= 0 && offset < 60) {
     if (offset === 0) {
       await rpcAs(env, 'retention_run').then((r) => log.push(`retention: ${JSON.stringify(r).slice(0, 200)}`)).catch((e) => log.push(`retention failed: ${e}`));
+      await rpcAs(env, 'mail_bounce_tidy').catch((e) => log.push(`bounce tidy failed: ${e}`));
       await rpcAs<number>(env, 'support_tidy').then((n) => { if (n) log.push(`support: ${n} old issue(s) removed`); }).catch((e) => log.push(`support tidy failed: ${e}`));
     }
     for (const row of all.filter((r) => r.status === 'active' && slotOf(r.id) === offset)) {
@@ -523,6 +527,8 @@ async function apiHandle(req: Request, env: Env, ctx?: ExecutionContext, family?
     return res;
   }
   if (u.pathname === '/standing') return standing(req, env);
+  // 0087: a code to confirm the member's own WhatsApp number
+  if (u.pathname === '/wa/send-code') return waSendCodeRoute(req, env);
   if (u.pathname === '/export/run' && req.method === 'POST') return exportRun(req, env);
   const stopped = await checkApi(req, env, family?.id);
   if (stopped) { ctx?.waitUntil(noteStopped(env, stopped, req)); return tooMany(req.headers.get('origin')); }
@@ -558,6 +564,8 @@ async function sharedFetch(req: Request, env0: Env, ctx?: ExecutionContext): Pro
   const u = new URL(req.url);
   // Supabase's send-email hook (sign-in emails as each family): signed, on any of our addresses
   if (u.pathname === '/hooks/send-email' && req.method === 'POST') return sendEmailHook(req, env);
+  // 0087: bounces reported by the email service (signed with ZEPTO_WEBHOOK_KEY)
+  if (u.pathname === '/hooks/mail-events' && req.method === 'POST') return mailEvents(req, env);
   const base = env.BASE_DOMAIN || 'vatavan.com';
   const { row, moved, apiHost } = familyForHost(await families(env), u.hostname, base);
   // an address the family used to have: same path (the #… part stays with the browser), so sign-in links still work

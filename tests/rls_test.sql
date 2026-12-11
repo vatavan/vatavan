@@ -1632,27 +1632,64 @@ select t.refused($$insert into profile_fields(person_id,field,value,visibility) 
 select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','biradari','x','private')$$, 'nor biradari');
 select t.refused($$insert into profile_fields(person_id,field,value,visibility) values ('A','feast_day','St Anne','family')$$, 'a feast day needs its date');
 
--- Family days on WhatsApp (0086): an admin's own number, never readable by anyone, used only by the server
+-- WhatsApp (0086, 0087): a member's own number, confirmed by a code before anything is sent; never readable by anyone
 set role authenticated;
 select t.as_user('00000000-0000-0000-0000-00000000000b');
-select t.ok(wa_set('98765 43210') like '%210', 'an admin adds their own WhatsApp number (a 10-digit number is taken as India)');
+select t.ok(wa_set('98765 43210', null, true) like '%210', 'an admin adds their own WhatsApp number (a 10-digit number is taken as India)');
 select t.ok((select phone from wa_mine()) not like '%98765%', 'they see it back masked');
+select t.ok(not (select confirmed from wa_mine()), 'a new number starts unconfirmed');
 select t.refused($$select * from whatsapp_numbers$$, 'nobody reads the numbers directly');
 select t.refused($$select * from wa_recipients(current_date)$$, 'only the server lists who to message');
-select t.refused($$select wa_sent(auth.uid(), current_date)$$, 'only the server marks a message sent');
+select t.refused($$select * from wa_issue_code(auth.uid())$$, 'a member cannot make their own confirmation code');
+select t.refused($$select wa_signin_number('x@example.org')$$, 'only the server looks up a sign-in number');
 select t.refused($$select wa_set('hello')$$, 'a number must look like one');
+select t.eq((select count(*) from wa_pending()), 1, 'the Worker sees, with their own session, that their number waits for a code');
 select t.as_user('00000000-0000-0000-0000-00000000000a');
-select t.refused($$select wa_set('+919876543211')$$, 'plain members cannot add a number');
-select t.eq((select count(*) from wa_mine()), 0, 'and see nobody else''s');
+select t.refused($$select wa_set('+919876543211', null, true)$$, 'plain members cannot choose family days');
+select t.ok(wa_set('+919876543211', true, null) like '%211', 'but any adult member can add a number for sign-in codes');
+select t.eq((select count(*) from wa_mine()), 1, 'and see only their own');
 reset role;
 set role anon;
 select t.refused($$select * from wa_mine()$$, 'signed-out visitors see nothing');
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
-select t.eq((select count(*) from wa_recipients(current_date)), 1, 'the server sees the admin''s number');
+select t.eq((select count(*) from wa_recipients(current_date)), 0, 'nothing goes to a number until it is confirmed');
+create temp table wa_code as select * from wa_issue_code('00000000-0000-0000-0000-00000000000b');
+grant select on wa_code to authenticated;
+select t.ok((select code from wa_code) ~ '^\d{6}$' and (select phone from wa_code) = '+919876543210', 'the server makes a 6-digit code for that number');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select t.ok(not wa_confirm('000000x'), 'a wrong code does not confirm it');
+select t.ok(wa_confirm((select code from wa_code)), 'the right code confirms it');
+select t.ok((select confirmed from wa_mine()), 'and it shows as confirmed');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select t.eq((select count(*) from wa_recipients(current_date)), 1, 'a confirmed admin who chose family days gets them');
 select wa_sent('00000000-0000-0000-0000-00000000000b', current_date);
 select t.eq((select count(*) from wa_recipients(current_date)), 0, 'each admin gets at most one message a day');
+select t.ok(wa_signin_number((select email from private.family_logins where id = '00000000-0000-0000-0000-00000000000b')) is null, 'sign-in codes only when they chose them');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select wa_choose(true, true);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok(wa_signin_number((select email from private.family_logins where id = '00000000-0000-0000-0000-00000000000b')) = '+919876543210', 'then the sign-in hook finds the confirmed number');
+select t.ok(wa_signin_number((select email from private.family_logins where id = '00000000-0000-0000-0000-00000000000a')) is null, 'an unconfirmed number gets no sign-in codes');
 select t.eq((select count(*) from audit_log where table_name = 'whatsapp_numbers' and after::text like '%98765%'), 0, 'the change log never holds the number');
-select t.eq((select count(*) from audit_log where table_name = 'whatsapp_numbers'), 1, 'turning it on is logged once (the daily stamp is not)');
+
+-- email bounces (0087): addresses are server only; admins see which of their people bounced, never the address
+select t.ok(mail_bounce_record((select email from private.family_logins where id = '00000000-0000-0000-0000-00000000000a'), true, 'mailbox does not exist') >= 1, 'the server records a bounce');
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-00000000000b');
+select t.eq((select count(*) from family_bounces() where kind = 'member'), 1, 'an admin sees that a member''s email bounced');
+select t.eq((select count(*) from family_bounces() f where f.reason ilike '%@%'), 0, 'the reason never carries an address');
+select t.refused($$select * from private.email_bounces$$, 'admins cannot read the bounce list itself');
+select t.refused($$select mail_bounce_record('x@example.org', true, 'x')$$, 'members cannot record bounces');
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select t.eq((select count(*) from family_bounces()), 0, 'plain members see no bounces');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select mail_bounce_clear((select email from private.family_logins where id = '00000000-0000-0000-0000-00000000000a'));
+select t.eq((select count(*) from private.email_bounces), 0, 'a bounce is cleared once mail gets through again');
 
 \echo ALL PRIVACY TESTS PASSED

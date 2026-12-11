@@ -1,4 +1,4 @@
-import type { Api } from './api';
+import type { Api, WaMine } from './api';
 import type { BoardIdea, MyIdea, SupportTicket, Consent, DmMessage, Invitation, LogEntry, Member, Post, ProfileField, Reaction, Snapshot, Theme, Rsvp, FamilyEvent } from './types';
 import { mentionIds } from './richtext';
 
@@ -16,7 +16,7 @@ let demoIdeas: BoardIdea[] = [
   { id: 'i3', title: 'Larger text for elders', body: 'Theme → Text size.', status: 'done', category: 'looks', votes: 9, voted: false },
 ];
 let demoMine: MyIdea[] = [];
-let demoWa: { phone: string; agreed_at: string } | null = null;
+let demoWa: WaMine | null = null;
 
 export function demoApi(): Api {
   let snap: Snapshot | null = null;
@@ -98,7 +98,11 @@ export function demoApi(): Api {
     async pushDevices() { return []; },
     async pushTest() { /* demo */ },
     async waMine() { return demoWa; },
-    async waSet(phone) { const d = phone.replace(/\D/g, ''); if (d.length < 8) throw new Error('That doesn’t look like a phone number. Type it with the country code, like +91 98765 43210.'); demoWa = { phone: `+${'•'.repeat(Math.max(0, d.length - 3))}${d.slice(-3)}`, agreed_at: new Date().toISOString() }; return demoWa.phone; },
+    async waSet(phone, signIn = null, familyDays = null) { const d = phone.replace(/\D/g, ''); if (d.length < 8) throw new Error('That doesn’t look like a phone number. Type it with the country code, like +91 98765 43210.'); demoWa = { phone: `+${d.slice(0, 2)}${'•'.repeat(Math.max(0, d.length - 5))}${d.slice(-3)}`, agreed_at: new Date().toISOString(), confirmed: false, sign_in: !!signIn, family_days: !!familyDays }; return demoWa.phone; },
+    async waChoose(signIn, familyDays) { if (demoWa) demoWa = { ...demoWa, sign_in: signIn, family_days: familyDays }; },
+    async waSendCode() { /* demo: the code is 123456 */ },
+    async waConfirm(code) { const ok = code.replace(/\D/g, '') === '123456'; if (ok && demoWa) demoWa = { ...demoWa, confirmed: true }; return ok; },
+    async familyBounces() { return []; },
     async waClear() { demoWa = null; },
     async savePrefs(patch) { const s = await data(); s.prefs = { ...s.prefs, ...patch }; },
     async sharePhoto(file, caption, takenYear, tagIds, eventId) {

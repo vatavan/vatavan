@@ -8,8 +8,10 @@ import { confirmSignup, confirmSubject, magicLink, magicSubject } from './auth-t
 import { sendEmail, type MailEnv } from './mail';
 import { families, familyForHost, mainSite, siteFor, type SharedEnv } from './shared';
 import { withFamily } from './site';
+import { serverHeaders } from './keys';
+import { sendWaCode, waReady, type WaEnv } from './whatsapp';
 
-export interface HookEnv extends SharedEnv, MailEnv { SEND_EMAIL_HOOK_SECRET?: string }
+export interface HookEnv extends SharedEnv, MailEnv, WaEnv { SEND_EMAIL_HOOK_SECRET?: string }
 interface HookBody { user?: { email?: string }; email_data?: { token?: string; token_hash?: string; redirect_to?: string; email_action_type?: string; site_url?: string } }
 
 const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -51,6 +53,18 @@ export async function sendEmailHook(req: Request, env: HookEnv): Promise<Respons
     const m = first ? { subject: confirmSubject(), html: confirmSignup(link, code) } : { subject: magicSubject(), html: magicLink(link, code) };
     const text = `${first ? 'Confirm your email to join' : 'Sign in to'} the ${row.name || row.slug} family website:\n${link}\n${code ? `\nOr type this code on the sign-in page: ${code}\n` : ''}\nIt works once and expires soon. Didn't ask for this? Ignore this email.`;
     const r = await sendEmail(env, { to: [email], subject: m.subject, html: m.html, text }, first ? 'signup' : 'signin');
+    // 0087: the same code on WhatsApp too, for members who confirmed their number and chose it. Only ever an extra copy:
+    // the email above always goes (WhatsApp doesn't work in every country), and a WhatsApp problem never stops sign-in.
+    if (code && waReady(env)) await Promise.race([whatsappCopy(env, email, code, d.token_hash!), new Promise((ok) => setTimeout(ok, 2500))]).catch(() => {});
     return r.ok ? json({}) : json({ error: { http_code: 500, message: 'Email could not be sent' } }, 500);
   });
+}
+
+/** The member's confirmed WhatsApp number, if they chose sign-in codes there (asked inside the family's context) */
+async function whatsappCopy(env: HookEnv, email: string, code: string, ref: string): Promise<void> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return;
+  const r = await fetch(new URL('/rest/v1/rpc/wa_signin_number', env.SUPABASE_URL).toString(),
+    { method: 'POST', headers: serverHeaders(env.SUPABASE_SERVICE_KEY, true), body: JSON.stringify({ e: email }) });
+  const phone = r.ok ? ((await r.json()) as string | null) : null;
+  if (phone) await sendWaCode(env, phone, code, `signin-${ref.slice(0, 40)}`);
 }

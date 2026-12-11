@@ -1,6 +1,6 @@
 # The shared Worker (docs/SHARED-DB.md): ONE Worker for every family's website, API and jobs, on one Supabase project.
 # Deploy: cd web && VATAVAN_SHARED=1 npm run build && cd ../reminders && npx wrangler deploy -c wrangler.shared.toml
-# Secrets (wrangler secret put … -c wrangler.shared.toml): SUPABASE_SERVICE_KEY, RESEND_API_KEY, ZEPTOMAIL_TOKEN (optional), SEND_EMAIL_HOOK_SECRET,
+# Secrets (wrangler secret put … -c wrangler.shared.toml): SUPABASE_SERVICE_KEY, RESEND_API_KEY, ZEPTOMAIL_TOKEN (optional), ZEPTO_WEBHOOK_KEY (bounce reports, 0087), SEND_EMAIL_HOOK_SECRET,
 # VAPID_PRIVATE, BROKER_PUBLIC_KEY is a var below; PREVIEW_KEY optional.
 name = "vatavan-families"
 main = "src/index.ts"

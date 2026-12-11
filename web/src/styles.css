@@ -2566,3 +2566,8 @@ html[data-mode=dark] .ticket .tag.site{background:#232a52;color:#c3cbff}
 .wa-days .field{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;max-width:320px}
 .wa-days .toggle{margin:0 0 16px}
 .wa-days .wa-on{color:var(--text)}
+.wa-days .wa-row{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 0}
+.wa-days .wa-stop{margin-top:18px}
+.bounce-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.bounce-list li{display:flex;flex-direction:column;gap:2px}
+.bounce-list span{color:var(--text2);font-size:14px}
