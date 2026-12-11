@@ -1,8 +1,10 @@
 /**
  * Email bounces (0087): Zoho's email service calls POST /hooks/mail-events on the shared Worker
- * (https://hooks.vatavan.com/hooks/mail-events) when an email bounces. Each call is signed: the header
- * producer-signature carries s = Base64(HMAC-SHA256(authentication key, raw body)), URL-encoded. The key is the
- * Worker secret ZEPTO_WEBHOOK_KEY (copied from Zoho → Agent → Webhooks by the owner). Unsigned calls get 401.
+ * (https://hooks.vatavan.com/hooks/mail-events) when an email bounces. Zoho CPaaS's webhook form sends a header we
+ * choose: `x-vatavan-hook: <ZEPTO_WEBHOOK_KEY>` (the owner types the same value in Zoho and as the Worker secret).
+ * Older ZeptoMail agents sign instead (producer-signature: s = Base64(HMAC-SHA256(key, raw body))); either is
+ * accepted. Zoho wants a 200 for every call (and checks the address with a plain request first), so calls that
+ * aren't ours get 200 too, but nothing is recorded.
  * We keep the address, hard or soft and a short reason (private.email_bounces, server only); admins see only which
  * of their people bounced (family_bounces()). Ten or more bounces in an hour raise a health alert.
  */
@@ -49,12 +51,23 @@ export function bouncesIn(payload: unknown): Bounce[] {
   return out;
 }
 
+/** the header Zoho CPaaS sends with the value we chose, compared in constant time */
+export const HOOK_HEADER = 'x-vatavan-hook';
+export function headerOk(key: string, got: string): boolean {
+  if (!key || key.length < 24 || got.length !== key.length) return false;
+  return [...got].reduce((x, c, i) => x | (c.charCodeAt(0) ^ key.charCodeAt(i)), 0) === 0;
+}
+
 export async function mailEvents(req: Request, env: MailEventsEnv): Promise<Response> {
+  const ok = (note: string) => new Response(note, { status: 200, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } });
+  if (req.method !== 'POST') return ok('ok');   // Zoho's address check
   const body = await req.text();
-  if (!(await verifyZepto(env.ZEPTO_WEBHOOK_KEY || '', req.headers.get('producer-signature') || '', body))) return new Response('Not signed', { status: 401 });
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return new Response('Not set up', { status: 503 });
+  const key = env.ZEPTO_WEBHOOK_KEY || '';
+  const trusted = headerOk(key, req.headers.get(HOOK_HEADER) || '') || (await verifyZepto(key, req.headers.get('producer-signature') || '', body));
+  if (!trusted) { console.log('mail events: not ours, ignored'); return ok('ok'); }
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return ok('not set up');
   let payload: unknown = null;
-  try { payload = JSON.parse(body); } catch { return new Response('Bad body', { status: 400 }); }
+  try { payload = JSON.parse(body); } catch { return ok('ok'); }
   const rpc = (fn: string, args: object) => fetch(new URL(`/rest/v1/rpc/${fn}`, env.SUPABASE_URL).toString(),
     { method: 'POST', headers: serverHeaders(env.SUPABASE_SERVICE_KEY!, true), body: JSON.stringify(args) });
   let lastHour = 0;
@@ -65,5 +78,5 @@ export async function mailEvents(req: Request, env: MailEventsEnv): Promise<Resp
   }
   if (lastHour >= 10) await rpc('ops_record', { job: 'bounces', ok: false, detail: `${lastHour} emails bounced in the last hour` }).catch(() => null);
   console.log('mail events', found.length, 'bounce(s)');
-  return new Response('ok');
+  return ok('ok');
 }

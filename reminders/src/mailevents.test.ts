@@ -34,3 +34,20 @@ describe('email bounce notifications', () => {
     expect(bouncesIn(null)).toEqual([]);
   });
 });
+
+import { headerOk, mailEvents } from './mailevents';
+describe('Zoho CPaaS webhook header', () => {
+  const key = 'k'.repeat(32);
+  it('accepts only our own header value, and only a long one', () => {
+    expect(headerOk(key, key)).toBe(true);
+    expect(headerOk(key, key.slice(1) + 'x')).toBe(false);
+    expect(headerOk('short', 'short')).toBe(false);
+    expect(headerOk('', '')).toBe(false);
+  });
+  it('answers 200 to Zoho’s address check and to calls that aren’t ours, recording nothing', async () => {
+    const env = { ZEPTO_WEBHOOK_KEY: key, SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_KEY: 'sb_secret_x' };
+    expect((await mailEvents(new Request('https://h/hooks/mail-events'), env)).status).toBe(200);
+    const r = await mailEvents(new Request('https://h/hooks/mail-events', { method: 'POST', body: '{}', headers: { 'x-vatavan-hook': 'wrong'.padEnd(32, 'x') } }), env);
+    expect(r.status).toBe(200);
+  });
+});

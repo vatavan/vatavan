@@ -565,7 +565,7 @@ async function sharedFetch(req: Request, env0: Env, ctx?: ExecutionContext): Pro
   // Supabase's send-email hook (sign-in emails as each family): signed, on any of our addresses
   if (u.pathname === '/hooks/send-email' && req.method === 'POST') return sendEmailHook(req, env);
   // 0087: bounces reported by the email service (signed with ZEPTO_WEBHOOK_KEY)
-  if (u.pathname === '/hooks/mail-events' && req.method === 'POST') return mailEvents(req, env);
+  if (u.pathname === '/hooks/mail-events') return mailEvents(req, env);
   const base = env.BASE_DOMAIN || 'vatavan.com';
   const { row, moved, apiHost } = familyForHost(await families(env), u.hostname, base);
   // an address the family used to have: same path (the #… part stays with the browser), so sign-in links still work
