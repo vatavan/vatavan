@@ -9,7 +9,9 @@ const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 export type Email = { headline: string; paras: string[]; preheader?: string; code?: string; codeNote?: string; button?: { label: string; href: string };
   /** label/value rows (a receipt), shown after the greeting; values are escaped here; a row whose label starts with '=' is the total */
-  rows?: [string, string][] };
+  rows?: [string, string][];
+  /** a one-click "stop these emails" link, shown small under the signature (reminders only) */
+  optOut?: string };
 
 /** paragraphs may hold simple trusted HTML (<b>, <i>, <a>) written by us; anything from people is escaped by the caller */
 export function emailHtml(e: Email): string {
@@ -37,6 +39,7 @@ ${e.codeNote ? `<div style="font-family:${FONT};font-size:13px;color:#cfc4ae;mar
 <h1 style="margin:0 0 18px;font-size:30px;line-height:1.15;font-weight:400;letter-spacing:-.02em;color:${C.ink}">${e.headline}</h1>
 ${hello ? p(hello) : ''}${rows}${code}${rest.map(p).join('')}${btn}
 <p style="margin:26px 0 0;padding:18px 0 0;border-top:1px solid ${C.line};font-size:15px;line-height:1.55;color:${C.ink}">Warmly,<br><b>Vatavan</b><br><a href="mailto:hello@vatavan.com" style="color:${C.ink3};text-decoration:none">hello@vatavan.com</a></p>
+${e.optOut ? `<p style="margin:14px 0 0;font-size:13px;line-height:1.5;color:${C.ink3}">Don’t want these reminders? <a href="${esc(e.optOut)}" style="color:${C.ink3};text-decoration:underline">Stop them</a>.</p>` : ''}
 </td></tr></table>
 <p style="max-width:540px;margin:18px auto 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${C.ink3};text-align:center">
 Vatavan builds and hosts a private website for one family. <a href="https://vatavan.com" style="color:${C.ink3}">vatavan.com</a><br>
@@ -49,6 +52,6 @@ export function emailText(e: Email): string {
   const [hello, ...rest] = e.paras;
   return [plain(e.headline), hello ? plain(hello) : null, e.rows?.length ? e.rows.map(([k, v]) => `${k.replace(/^=/, '')}: ${v}`).join('\n') : null, e.code ? `Your code: ${e.code}${e.codeNote ? ` (${e.codeNote})` : ''}` : null,
     ...rest.map(plain), e.button ? `${e.button.label}: ${e.button.href}` : null,
-    'Warmly,\nVatavan · hello@vatavan.com', '--\nVatavan builds and hosts a private website for one family. We never ask for passwords, bank details or card numbers by email.']
+    'Warmly,\nVatavan · hello@vatavan.com', e.optOut ? `Don’t want these reminders? Stop them: ${e.optOut}` : null, '--\nVatavan builds and hosts a private website for one family. We never ask for passwords, bank details or card numbers by email.']
     .filter(Boolean).join('\n\n');
 }

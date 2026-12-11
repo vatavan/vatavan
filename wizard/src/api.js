@@ -170,6 +170,9 @@ export const billing = {
   receipts: (slug) => post('/billing/receipts', { token: read()?.token, slug }),
 };
 
+/** "Stop these reminders" from a setup reminder email (project 0034) */
+export const stopReminders = (f, t) => post('/reminders/stop', { f, t });
+
 /** vatavan.com's account page: every family website this person runs, with its plan and counts (no names, nothing anyone wrote). */
 export async function account() {
   const s = read();
