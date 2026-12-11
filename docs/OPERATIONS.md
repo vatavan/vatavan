@@ -52,12 +52,11 @@ Vatavan's WhatsApp Business account sits in Zoho CPaaS → WhatsApp (WABA "Vatav
 - Rejected templates: Zoho → WhatsApp → Templates → open the template; the dialog shows Meta's reason (for example "Variables can't be at the start or end of the template": never end a body on `{{…}}`). Templates can't be edited: delete and add a new one with a new name.
 
 ## Email bounces (Dec 2026)
-Zoho tells the shared Worker when an email bounces: `POST https://hooks.vatavan.com/hooks/mail-events`, signed (header `producer-signature`, HMAC-SHA256 of the body with the agent's webhook authentication key). Bounced addresses go in `private.email_bounces` (180 days); admins see who in Admin → To do → **Emails that didn’t arrive** (names only); 10 or more in an hour raise the health alert "Emails bouncing". Zoho also keeps its own suppression list (Zoho CPaaS → Suppression List) and stops sending to hard-bounced addresses.
-One-time setup (owner):
-1. Zoho CPaaS → Agents → vatavan-transactional → Webhooks → add a webhook: URL `https://hooks.vatavan.com/hooks/mail-events`, events Hard bounce and Soft bounce (not opens or clicks). Save, then copy its Authentication key.
-2. Cloudflare → Workers & Pages → the shared Worker → Settings → Variables and Secrets → add a secret `ZEPTO_WEBHOOK_KEY` with that key. (Or `npx wrangler secret put ZEPTO_WEBHOOK_KEY -c wrangler.shared.toml`.)
-3. In Zoho, press **Test** on the webhook: the Worker log shows `mail events …`. Unsigned calls get 401.
-
+Zoho tells the shared Worker when an email bounces: `POST https://hooks.vatavan.com/hooks/mail-events` with the header `x-vatavan-hook: <ZEPTO_WEBHOOK_KEY>` (older ZeptoMail agents sign with `producer-signature` instead; both are accepted). Every call gets 200 (Zoho asks for that), but only calls with the right header are recorded. Bounced addresses go in `private.email_bounces` (180 days); admins see who in Admin → To do → **Emails that didn’t arrive** (names only); 10 or more in an hour raise the health alert "Emails bouncing". Zoho also keeps its own suppression list (Zoho CPaaS → Suppression List) and stops sending to hard-bounced addresses.
+One-time setup:
+1. The owner makes a long random value (at least 24 characters, e.g. from a password manager) and adds it in Cloudflare → Workers & Pages → the shared Worker → Settings → Variables and Secrets as the secret `ZEPTO_WEBHOOK_KEY`.
+2. Zoho CPaaS → Agents → vatavan-transactional → Webhooks → Add webhook: URL `https://hooks.vatavan.com/hooks/mail-events` (Verify), Authorization headers key `x-vatavan-hook` and the same value, events Soft bounces and Hard bounces only. Save.
+3. Zoho's test sends a sample bounce: the Worker log shows `mail events 1 bounce(s)` (the sample address is made up; delete its row from `private.email_bounces` if you like).
 
 ## Health alerts
 The Worker checks the website, database, sign-in, photos and email every 10 minutes and emails `REMINDER_EMAIL`
