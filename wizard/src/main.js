@@ -17,6 +17,7 @@ import { signedUp, me, step, view, retryPending, myFamily, signedIn, signOut, fa
 import { startPage } from './start.js';
 import { readyPage } from './progress.js';
 import { accountPage } from './account.js';
+import { stopPage } from './stop.js';
 import { landingPage, leaveLanding } from './landing.js';
 import { signupPage, privacyPage, termsPage, SIGNIN_ERRORS } from './signup.js';
 import { adminPage } from './admin.js';
@@ -73,7 +74,7 @@ const PAGES = [
   { id: 'accounts', n: 4, title: 'Accounts' },
 ];
 const WIZARD = PAGES.map((p) => p.id);
-const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', account: 'Your family websites', privacy: 'Privacy', terms: 'Terms', about: 'About', contact: 'Contact', pricing: 'Pricing', refunds: 'Cancellation and refunds', admin: 'Admin numbers', billing: 'Your plan', checkout: 'Checkout', support: 'Support Vatavan', notfound: 'Page not found' };
+const OTHER = { signup: 'Sign up', start: 'Your family’s website', ready: 'On its way', account: 'Your family websites', privacy: 'Privacy', terms: 'Terms', about: 'About', contact: 'Contact', pricing: 'Pricing', refunds: 'Cancellation and refunds', admin: 'Admin numbers', billing: 'Your plan', checkout: 'Checkout', support: 'Support Vatavan', notfound: 'Page not found', 'stop-reminders': 'Stop reminders' };
 const ANCHORS = ['how'];   // places on the front page
 export const nextPage = () => (myFamily() ? 'account' : 'start');
 // Real addresses for the pages search engines and Google's sign-in review should find; everything else lives after #.
@@ -82,7 +83,7 @@ const PATHS = { '/': '', '/index.html': '', '/privacy.html': 'privacy', '/privac
   '/about.html': 'about', '/about': 'about', '/contact.html': 'contact', '/contact': 'contact', '/pricing.html': 'pricing', '/pricing': 'pricing', '/refunds.html': 'refunds', '/refunds': 'refunds' };
 const atRoot = () => PATHS[location.pathname] === '';
 const current = () => {
-  const id = location.hash.replace(/^#\/?/, '').replace(/^billing\?.*$/, 'billing').replace(/^checkout\?.*$/, 'checkout');
+  const id = location.hash.replace(/^#\/?/, '').replace(/^billing\?.*$/, 'billing').replace(/^checkout\?.*$/, 'checkout').replace(/^stop-reminders\?.*$/, 'stop-reminders');
   if (WIZARD.includes(id) || OTHER[id]) return id;
   if (id && !ANCHORS.includes(id)) return 'notfound';
   return location.pathname in PATHS ? PATHS[location.pathname] : 'notfound';
@@ -134,6 +135,7 @@ function render() {
     : page === 'checkout' ? checkoutPage(go)
     : page === 'admin' ? adminPage()
     : page === 'notfound' ? notFoundPage()
+    : page === 'stop-reminders' ? stopPage()
     : { sheet: sheetPage, settings: settingsPage, database: databasePage, accounts: accountsPage }[page]();
   app.className = page === '' ? 'home' : 'inner';
   const home = page === '';

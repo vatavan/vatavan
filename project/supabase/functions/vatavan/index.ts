@@ -5,7 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { emailHtml, emailText, type Email } from './email.ts';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
-import { NUDGE_AFTER_H, NUDGE_WITHIN_D, siteNudge, signupNudge } from './nudge.ts';
+import { NUDGE_AFTER_H, NUDGE_WITHIN_D, siteNudge, signupNudge, reminderDue, treeReminder, inviteReminder, stopLink } from './nudge.ts';
 import { receiptEmail, receiptSubject, refundEmail, refundSubject } from './receipt.ts';
 import { PLANS, STORAGE_PACK, discounted, quotaGb, planFrom, recurringInfo, voucherCode, voucherShape, supportPaise, modeOf, checkoutSignatureOk, orderSignatureOk, webhookSignatureOk, statusFromEvent, type Plan } from './billing.ts';
 
@@ -188,6 +188,44 @@ async function adminOf(slug: string) {
 // ---- getting started (project 0033): one branded email 2 hours after a website is ready if its tree is still empty,
 // and one to a sign-up who never asked for a website. Never to demo or test families; only within 7 days, so nobody
 // old is surprised. Signed by Vatavan, replies to hello@vatavan.com.
+// the "Stop these reminders" token for one family website (HMAC of its id with SIGNUP_KEY)
+async function remindToken(familyId: string) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('vatavan-remind:' + (Deno.env.get('SIGNUP_KEY') || '')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(familyId))).slice(0, 32);
+}
+// setup reminders (project 0034): an empty tree on days 3 and 7; a tree nobody has been invited to, 2 and 10 days after
+// its first person. At most four in all, never demo/test sites, stops when the admin acts or presses Stop.
+async function runReminders() {
+  const now = Date.now();
+  let sent = 0;
+  const { data: fams } = await db.from('families').select('id, slug, admin_email, signup_id, shared, ready_at, remind_tree_n, remind_invite_n, reminded_at, reminders_off')
+    .eq('status', 'ready').is('deleted_at', null).not('demo', 'is', true).not('test', 'is', true).eq('reminders_off', false)
+    .gte('ready_at', new Date(now - 31 * 86_400_000).toISOString()).limit(200);
+  for (const f of fams || []) {
+    if (!f.shared || !f.admin_email || !f.ready_at) continue;
+    const { data: pf } = await db.schema('public').from('families').select('id').eq('slug', f.slug).maybeSingle();
+    if (!pf) continue;
+    const pub = db.schema('public');
+    const { count: people } = await pub.from('persons').select('id', { count: 'exact', head: true }).eq('family_id', pf.id);
+    const { data: firstP } = await pub.from('persons').select('created_at').eq('family_id', pf.id).order('created_at', { ascending: true }).limit(1).maybeSingle();
+    const { count: invited } = await pub.from('invitations').select('id', { count: 'exact', head: true }).eq('family_id', pf.id);
+    const { count: others } = await pub.from('members').select('user_id', { count: 'exact', head: true }).eq('family_id', pf.id).eq('status', 'active').neq('role', 'admin');
+    const due = reminderDue({ readyAt: f.ready_at, now, people: people ?? 1, firstPersonAt: firstP?.created_at || null, invited: invited ?? 1, joinedOthers: others ?? 1,
+      treeN: f.remind_tree_n || 0, inviteN: f.remind_invite_n || 0, remindedAt: f.reminded_at, off: !!f.reminders_off });
+    if (!due) continue;
+    const { data: su } = await db.from('signups').select('name').eq('id', f.signup_id).maybeSingle();
+    const first = String(su?.name || '').trim().split(/\s+/)[0] || 'there';
+    const stop = stopLink(f.id, await remindToken(f.id));
+    const m = due.kind === 'tree' ? treeReminder(first, f.slug, due.n, stop) : inviteReminder(first, f.slug, due.n, stop);
+    try {
+      await mail(f.admin_email, m.subject, m.email, { tags: [{ name: 'category', value: 'reminder' }] });
+      await db.from('families').update({ reminded_at: new Date().toISOString(), ...(due.kind === 'tree' ? { remind_tree_n: due.n + 1 } : { remind_invite_n: due.n + 1 }) }).eq('id', f.id);
+      sent++;
+    } catch (e) { console.error('reminder', String(e).slice(0, 80)); }
+  }
+  return sent;
+}
+
 async function runNudges() {
   const now = Date.now(), H = 3_600_000;
   const from = new Date(now - NUDGE_WITHIN_D * 24 * H).toISOString(), to = new Date(now - NUDGE_AFTER_H * H).toISOString();
@@ -216,7 +254,8 @@ async function runNudges() {
     try { await mail(su.email, m.subject, m.email); await db.from('signups').update({ nudged_at: new Date().toISOString() }).eq('id', su.id); signups++; }
     catch (e) { console.error('nudge signup', String(e).slice(0, 80)); }
   }
-  return { sites, signups };
+  const reminders = await runReminders().catch((e) => { console.error('reminders', String(e).slice(0, 80)); return 0; });
+  return { sites, signups, reminders };
 }
 // ---- receipts (project 0029): one numbered receipt per Razorpay payment, emailed to the family's admin ----------------
 type RzpPayment = { id?: string; amount?: number; method?: string; order_id?: string; email?: string };
@@ -505,6 +544,14 @@ Deno.serve(async (req) => {
       if (!uuid(b.token) || !STEPS.includes(step) || limited('t' + ip, 60)) return reply({ ok: true });
       await db.from('setup_steps').upsert({ signup_id: b.token, step }, { onConflict: 'signup_id,step', ignoreDuplicates: true });
       await db.from('signups').update({ last_seen_at: new Date().toISOString() }).eq('id', b.token);
+      return reply({ ok: true });
+    }
+
+    if (path === '/reminders/stop') {
+      // "Stop these reminders" from a setup reminder email (project 0034): the link carries the family and its token
+      const f = String(b.f || ''), t = String(b.t || '');
+      if (!uuid(f) || !/^[0-9a-f]{32}$/.test(t) || t !== await remindToken(f)) return reply({ error: 'That link doesn’t work. Reply to the email and we’ll stop them for you.' }, 400);
+      await db.from('families').update({ reminders_off: true }).eq('id', f);
       return reply({ ok: true });
     }
 
