@@ -43,8 +43,8 @@ Switching (owner's steps marked *):
    fallback, then remove it. Health alert "Emails are waiting" also tells you to check ZeptoMail credits.
 
 ## WhatsApp (Dec 2026)
-Vatavan's WhatsApp Business account sits in Zoho CPaaS → WhatsApp (WABA "Vatavan - Zoho Corporation", sender name Vatavan, agent vatavan-transactional). Templates, all English: `vatavan_signin_code` (authentication, alias `signin-code`), `vatavan_family_invite` (utility, alias `family-invite`), `vatavan_family_day` (utility, alias `family-day`, used by the shared Worker's 7 am run for admins who turned on **Family days on WhatsApp** in My privacy; migration 0086). Only family-day is wired in.
-- Turn it on: once Meta shows family-day as Approved, set `WHATSAPP_ON = "yes"` and `WHATSAPP_FROM = "+91…"` (the business number) in `reminders/wrangler.shared.toml` and deploy the shared Worker. It sends with the same `ZEPTOMAIL_TOKEN` as email.
+Vatavan's WhatsApp Business account sits in Zoho CPaaS → WhatsApp (WABA "Vatavan - Zoho Corporation", sender name Vatavan, agent vatavan-transactional). Business number +918971601002. Templates, all English and all approved by Meta on 12 Dec 2026 (aliases): `signin-code` (authentication, `{{code}}`), `family-day` (utility, `{{day_date}}`, `{{occasion}}`, `{{site_link}}`; the shared Worker's 7 am run for admins who turned on **Family days on WhatsApp** in My privacy, migration 0086), `family-invite`, `website-ready`, `join-waiting`, `payment-thanks`, `support-answer` (utility). Only signin-code and family-day are wired in. (trial-ending was deleted: Meta classed it as Marketing.)
+- On since 12 Dec 2026: `WHATSAPP_ON = "yes"` and `WHATSAPP_FROM = "+918971601002"` in `reminders/wrangler.shared.toml`, deployed with the shared Worker. It sends with the same `ZEPTOMAIL_TOKEN` as email; without that secret nothing is sent.
 - Turn it off: `WHATSAPP_ON = "no"` and deploy. Admins' numbers stay until they delete them.
 - Costs: Zoho Message Credits (utility messages about ₹0.14 each incl. GST); buy more in Zoho → Subscription when low.
 - The Worker log shows counts only (`whatsapp: N sent`); Zoho → WhatsApp logs show each message's delivery.
