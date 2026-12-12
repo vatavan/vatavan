@@ -48,7 +48,7 @@ We never ask for passwords, bank details or card numbers by email, and our links
 }
 
 export function emailText(e: Email): string {
-  const plain = (s: string) => s.replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g, '$2 ($1)').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
+  const plain = (s: string) => s.replace(/<br\s*\/?>/g, '\n').replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g, '$2 ($1)').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
   const [hello, ...rest] = e.paras;
   return [plain(e.headline), hello ? plain(hello) : null, e.rows?.length ? e.rows.map(([k, v]) => `${k.replace(/^=/, '')}: ${v}`).join('\n') : null, e.code ? `Your code: ${e.code}${e.codeNote ? ` (${e.codeNote})` : ''}` : null,
     ...rest.map(plain), e.button ? `${e.button.label}: ${e.button.href}` : null,

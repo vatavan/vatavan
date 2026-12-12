@@ -32,8 +32,7 @@ export function voucherOffer(first: string | null, familyName: string, site: str
       headline: `${v.percent}% off ${plan.name}, for your family.`,
       preheader: `Code ${v.code}: ${plan.name} for ${rs(price)}.`,
       paras: [
-        `Hello ${escH(first || 'there')},`,
-        `Here’s a special code for <a href="${escH(site)}">${escH(site.replace(/^https:\/\//, ''))}</a>: ${v.percent}% off ${plan.name}, ${priceLine}`,
+        `Hello ${escH(first || 'there')}, here’s a special code for <a href="${escH(site)}">${escH(site.replace(/^https:\/\//, ''))}</a>: ${v.percent}% off ${plan.name}, ${priceLine}`,
         `${plan.name} gives you:<br>${gives.map((g) => '• ' + escH(g)).join('<br>')}`,
         `How to use it: on vatavan.com, choose <b>${plan.name}</b> and enter the code in the voucher box at checkout.`,
         `Questions? Just reply to this email.`,

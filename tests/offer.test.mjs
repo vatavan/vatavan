@@ -20,7 +20,7 @@ test('a Lifetime voucher offer says the true price, the code, its limits and how
 test('a Family voucher prices the year; names are escaped; no name means a plain hello', () => {
   const { email } = voucherOffer(null, 'A<b>', 'https://x.vatavan.com', { code: 'FAM25', percent: 25, plans: ['family'], uses_left: null, expires_at: null });
   assert.match(email.paras[0], /Hello there/);
-  assert.match(email.paras[1], /₹749 a year instead of ₹999/);
+  assert.match(email.paras[0], /₹749 a year instead of ₹999/);
   assert.equal(email.codeNote, undefined);
   assert.equal(untilText('2026-12-17T18:29:00Z'), '17 December, 11:59 pm');
 });
