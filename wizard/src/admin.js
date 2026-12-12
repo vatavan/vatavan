@@ -20,7 +20,6 @@ function gotTo(r) {
 }
 const STEPS = [['signed', 'Signed up'], ['sheet_checked', 'Checked their family sheet'], ['settings_saved', 'Saved their settings'],
   ['seed_made', 'Made their family file'], ['accounts_started', 'Started the accounts'], ['accounts_done', 'Finished the accounts']];
-const SIZE = { small: 'Up to 20', medium: '21 to 75', large: '76 to 125', clan: '126 to 200', bigger: 'More than 200', 'under-50': 'Under 50', '50-200': '50 to 200', '200-plus': 'More than 200' };
 const fmt = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const KEY = 'vatavan-admin';
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -320,15 +319,23 @@ function dashboard(s, signOut, ctx = {}) {
   const viewsToday = s.views_by_day.filter((v) => v.day === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })).reduce((a, v) => a + v.n, 0);
   const viewsByDay = Object.entries(s.views_by_day.reduce((m, v) => ((m[v.day] = (m[v.day] || 0) + v.n), m), {})).map(([day, n]) => ({ day, n }));
   const hs = s.hosted || {};
+  const days = chartDays([s.by_day || [], s.views_by_day || []]);
+  const ins = insights(s);
   const signups = () => h('div', {},
     h('div', { class: 'stats' }, tile(s.signups, 'sign-ups', 0), tile(s.last7, 'in the last 7 days', 1), tile(s.active7, 'active in the last 7 days', 2), tile(viewsToday, 'page views today', 3)),
     h('div', { class: 'grid2' },
-      h('div', { class: 'card rise', style: '--i:2' }, h('h3', {}, 'Sign-ups per day'), h('p', { class: 'muted' }, 'Last 60 days'), bars(fill60(s.by_day), 'sign-ups')),
-      h('div', { class: 'card rise', style: '--i:3' }, h('h3', {}, 'Page views per day'), h('p', { class: 'muted' }, 'Last 60 days, all pages'), bars(fill60(viewsByDay), 'views'))),
+      h('div', { class: 'card rise', style: '--i:2' }, h('h3', {}, 'Sign-ups per day'), h('p', { class: 'muted' }, `Last ${days} days`), bars(fill60(s.by_day, days), 'sign-ups', `${days} days`)),
+      h('div', { class: 'card rise', style: '--i:3' }, h('h3', {}, 'Page views per day'), h('p', { class: 'muted' }, `Last ${days} days, all pages on vatavan.com`), bars(fill60(viewsByDay, days), 'views', `${days} days`))),
+    funnelCard(ins.funnel, 4),
     h('div', { class: 'grid3' },
-      breakdown('Traditions', s.community, (k) => NAME[k] || k, 4),
-      breakdown('Country', s.country, undefined, 5), breakdown('City', s.city, undefined, 6),
-      breakdown('Family size', s.family_size, (k) => SIZE[k] || k, 7)),
+      h('div', { class: 'card rise', style: '--i:5' }, h('h3', {}, 'Traditions'), Object.keys(ins.trad).length
+        ? hbars(Object.entries(ins.trad).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => [NAME[k] || k, n]), Math.max(...Object.values(ins.trad)))
+        : h('p', { class: 'muted' }, 'No family has chosen yet.'),
+        ins.unchosen ? h('p', { class: 'muted gapabove' }, `${ins.unchosen} sign-up${ins.unchosen === 1 ? '' : 's'} without a website haven’t chosen yet.`) : null),
+      h('div', { class: 'card rise', style: '--i:6' }, h('h3', {}, 'Family trees by size'), h('p', { class: 'muted' }, 'People in each ready website’s tree'),
+        hbars(Object.entries(ins.size), Math.max(1, ...Object.values(ins.size)))),
+      h('div', { class: 'card rise', style: '--i:7' }, h('h3', {}, 'Most viewed pages'), h('p', { class: 'muted' }, 'vatavan.com, last 30 days'),
+        Object.keys(ins.pages).length ? hbars(Object.entries(ins.pages).sort((a, b) => b[1] - a[1]).slice(0, 6), Math.max(...Object.values(ins.pages))) : h('p', { class: 'muted' }, 'No views yet.'))),
     h('div', { class: 'card rise', style: '--i:8' }, h('h3', {}, 'Latest sign-ups'),
       s.recent.length ? h('div', { class: 'tablewrap' }, h('table', { class: 'signups' },
         h('thead', {}, h('tr', {}, ['When', 'Name and email', 'Email confirmed', 'Family website', 'Traditions', 'Got to', 'Last seen'].map((t) => h('th', { scope: 'col' }, t)))),
@@ -425,11 +432,51 @@ const tile = (n, label, i = 0) => {
     h('b', m ? { 'data-n': m[0], 'data-s': m[1] } : {}, typeof n === 'number' ? n.toLocaleString('en-IN') : String(n)), h('span', {}, label));
 };
 
-function fill60(rows) {
+function fill60(rows, days = 60) {
   const by = Object.fromEntries(rows.map((r) => [String(r.day).slice(0, 10), r.n]));
   const out = []; const today = new Date();
-  for (let i = 59; i >= 0; i--) { const d = new Date(today.getTime() - i * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); out.push({ day: d, n: by[d] || 0 }); }
+  for (let i = days - 1; i >= 0; i--) { const d = new Date(today.getTime() - i * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); out.push({ day: d, n: by[d] || 0 }); }
   return out;
+}
+
+/** How many days the daily charts show: from the day before the first sign-up or view, at least 14, at most 60,
+ *  so a young service isn't drawn as two months of empty space. */
+export function chartDays(dayLists, today = new Date()) {
+  const first = dayLists.flat().map((r) => String(r.day).slice(0, 10)).filter(Boolean).sort()[0];
+  if (!first) return 14;
+  const t = Date.parse(today.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
+  return Math.min(60, Math.max(14, Math.round((t - Date.parse(first)) / 86_400_000) + 2));
+}
+
+const PAGE = { home: 'Front page', signup: 'Sign-up', start: 'Start a website', ready: 'Website ready', account: 'Account', privacy: 'Privacy', terms: 'Terms', pricing: 'Pricing', billing: 'Billing', checkout: 'Checkout', about: 'About', contact: 'Contact', refunds: 'Refunds', support: 'Support Vatavan' };
+
+/** The sign-up journey and the family sites, from the rows the stats already carry (counts only). */
+export function insights(s) {
+  const counts = Object.fromEntries(((s.shared && s.shared.counts) || []).map((c) => [c.slug, c]));
+  const real = (s.recent || []).filter((r) => !(r.site && r.site.demo));
+  const asked = real.filter((r) => r.site && r.site.status !== 'deleted');
+  const ready = asked.filter((r) => ['ready', 'paused'].includes(r.site.status));
+  const started = ready.filter((r) => (counts[r.site.slug]?.people || 0) > 0);
+  const joined = ready.filter((r) => (counts[r.site.slug]?.joined || 0) > 1);
+  const funnel = [
+    ['Signed up', real.length], ['Confirmed their email', real.filter((r) => r.verified_at).length],
+    ['Asked for a website', asked.length], ['Website ready', ready.length],
+    ['Started the tree', started.length], ['Relatives joined', joined.length], ['Paid for a plan', ready.filter((r) => r.site.paid).length]];
+  const trad = {}; let unchosen = 0;
+  for (const r of real) { const k = (r.site && r.site.community) || r.community; if (k) trad[k] = (trad[k] || 0) + 1; else unchosen++; }
+  const size = { 'Empty so far': 0, '1 to 25 people': 0, '26 to 100 people': 0, 'Over 100 people': 0 };
+  for (const r of ready) { const n = counts[r.site.slug]?.people || 0; size[n === 0 ? 'Empty so far' : n <= 25 ? '1 to 25 people' : n <= 100 ? '26 to 100 people' : 'Over 100 people']++; }
+  const pages = {};
+  const since = new Date(Date.now() - 30 * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  for (const v of s.views_by_day || []) if (String(v.day).slice(0, 10) >= since) { const k = PAGE[v.page] || v.page; pages[k] = (pages[k] || 0) + v.n; }
+  return { funnel, trad, unchosen, size, pages };
+}
+
+function funnelCard(rows, i) {
+  const top = Math.max(1, rows[0][1]);
+  return h('div', { class: 'card rise', style: `--i:${i}` }, h('h3', {}, 'From sign-up to a living family'),
+    h('p', { class: 'muted' }, 'Every sign-up so far (demo left out). Each step counts the people who got at least that far.'),
+    hbars(rows.map(([label, n]) => [`${label} · ${Math.round((n / top) * 100)}%`, n]), top));
 }
 
 /** Vertical bars, one series, one hue; a tooltip on each bar; the table view is the hidden list. */
@@ -439,16 +486,17 @@ function bars(rows, unit, period = '60 days') {
   const svg = h('svg', { viewBox: `0 0 ${W} ${H + 18}`, class: 'chart', role: 'img', 'aria-label': `${unit} per day` },
     h('line', { x1: 0, x2: W, y1: H, y2: H, class: 'axis' }),
     rows.map((r, i) => {
-      const bh = r.n ? Math.max(3, (r.n / max) * (H - 8)) : 0;
+      const bh = r.n ? Math.max(3, (r.n / max) * (H - (bw >= 18 ? 22 : 8))) : 0;
       const g = h('g', { class: 'barhit', tabindex: r.n ? '0' : null },
         h('rect', { x: i * bw, y: 0, width: bw, height: H, class: 'hit' }),
-        bh ? h('rect', { x: i * bw + 1, y: H - bh, width: Math.max(1, bw - 2), height: bh, rx: Math.min(4, (bw - 2) / 2), class: 'bar', style: `--d:${(i * 12)}ms` }) : null);
+        bh ? h('rect', { x: i * bw + 1, y: H - bh, width: Math.max(1, bw - 2), height: bh, rx: Math.min(4, (bw - 2) / 2), class: 'bar', style: `--d:${(i * 12)}ms` }) : null,
+        bh && bw >= 18 ? h('text', { x: i * bw + bw / 2, y: H - bh - 4, class: 'ticks', 'text-anchor': 'middle' }, String(r.n)) : null);
       const say = () => { tip.textContent = `${fmt(r.day)}: ${r.n} ${unit}`; };
       g.addEventListener('mouseenter', say); g.addEventListener('focus', say);
       return g;
     }),
     h('text', { x: 0, y: H + 14, class: 'ticks' }, fmt(rows[0].day)), h('text', { x: W, y: H + 14, class: 'ticks', 'text-anchor': 'end' }, 'today'),
-    h('text', { x: W, y: 10, class: 'ticks', 'text-anchor': 'end' }, `max ${max}`));
+    bw >= 18 ? null : h('text', { x: W, y: 10, class: 'ticks', 'text-anchor': 'end' }, `max ${max}`));
   const total = rows.reduce((a, r) => a + r.n, 0);
   tip.textContent = `${total} ${unit} in ${period}. Point at a bar for its day.`;
   return h('div', {}, svg, tip,
@@ -462,10 +510,6 @@ function hbars(entries, max) {
     h('span', { class: 'hl' }, label), h('span', { class: 'track' }, h('span', { class: 'fill', 'data-w': Math.round((n / max) * 100) })), h('span', { class: 'hn' }, String(n)))));
 }
 
-function breakdown(title, obj, label = (k) => k, i = 0) {
-  const entries = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, n]) => [label(k), n]);
-  return h('div', { class: 'card rise', style: `--i:${i}` }, h('h3', {}, title), entries.length ? hbars(entries, Math.max(1, ...entries.map((e) => e[1]))) : h('p', { class: 'muted' }, 'Nothing yet.'));
-}
 
 function csv(rows) {
   const cols = ['created_at', 'name', 'email', 'verified_at', 'site', 'traditions', 'got_to', 'last_seen_at'];

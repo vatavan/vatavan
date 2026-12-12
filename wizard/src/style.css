@@ -191,6 +191,7 @@ code { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; back
 .tip { font-size: 14px; color: var(--ink2); min-height: 1.4em; margin-top: 4px; }
 .tableview { margin-top: 8px; font-size: 14px; } .tableview table { margin-top: 6px; }
 .hbars { display: grid; gap: 8px; }
+.gapabove { margin-top: 14px; }
 .hbar { display: grid; grid-template-columns: minmax(90px, 40%) 1fr auto; align-items: center; gap: 10px; font-size: 15px; }
 .hl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .track { height: 12px; background: var(--cream2); border-radius: 99px; overflow: hidden; }
