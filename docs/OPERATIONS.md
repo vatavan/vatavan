@@ -131,12 +131,15 @@ If you found a weakness in Vatavan itself, please report it privately: see [SECU
 - **Off-site copy** (`offsite-backup.yml`, Mondays 04:00 India time, Dec 2026): copies the newest encrypted database
   and photo backups, unopened, from R2 to the owner's Google Drive (folder `vatavan-offsite/<week>/`), keeps 8 weeks,
   records `ops_record('offsite')`. Covers losing the Cloudflare account, where the photos and their R2 backups both
-  live. Uses rclone with Drive's `drive.file` permission, so it sees only the files it made. Set up once, on your own
-  computer: `brew install rclone`, then `rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ=="`, sign in with
-  the Drive's Google account and allow; copy the JSON it prints (`{"access_token":…}`) into the GitHub secret
-  `GDRIVE_TOKEN` → Actions → offsite-backup → Run workflow. Until the secret is set the job only leaves a notice. If
-  Google revokes the permission (password change, removed in Google Account → Security → Third-party access), run
-  `rclone authorize` again and replace the secret. Restore: download a week's files from Drive, then `gpg -d` as above.
+  live. Uses rclone with Drive's `drive.file` permission, so it sees only the files it made, through Vatavan's own
+  Google sign-in client (Google Cloud project `vatavan-backup`, venkat854@gmail.com: Desktop client "rclone weekly
+  backup", published, scope drive.file only; rclone's shared client kept hitting Google's new-user limit). Secrets
+  `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET` (from that client) and `GDRIVE_TOKEN`, made on your own Mac with
+  rclone installed: in zsh,
+  `read "ID?Client ID: "; read -s "SEC?Client secret: "; echo; rclone authorize drive "$(printf '{"scope":"drive.file","client_id":"%s","client_secret":"%s"}' "$ID" "$SEC" | base64 | tr -d '=\n')" | sed -n '/^{/p' | pbcopy && echo "Token copied."`
+  then paste into `GDRIVE_TOKEN` → Actions → offsite-backup → Run workflow. Until the secrets are set the job only
+  leaves a notice. If Google revokes the permission (password change, or removed in Google Account → Security →
+  Third-party access), run the command again and replace `GDRIVE_TOKEN`. Restore: download a week's files from Drive, then `gpg -d` as above.
 
 ## Admin page (#admin)
 Password, then a 6-digit code emailed to `ADMIN_EMAIL` (function secret; default hello@vatavan.com, which forwards to
