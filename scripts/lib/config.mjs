@@ -16,7 +16,7 @@ export function checkConfig(cfg, { communities = COMMUNITIES } = {}) {
   check(communities.includes(cfg.community), `Family traditions: ${cfg.community} (each member can still pick their own)`, `community: one of ${communities.join(', ')}.`);
   // the app icon (web/src/lib/appicon.ts APP_ICONS): optional, else the traditions' own
   if (cfg.appIcon !== undefined) check(APP_ICONS.includes(cfg.appIcon), `App icon: ${cfg.appIcon}`, `appIcon: one of ${APP_ICONS.join(', ')}, or leave it out to follow the traditions.`);
-  check(cfg.appName && cfg.appName.length <= 14, `App name: ${cfg.appName}`, 'appName: a short name (up to 14 letters) for the phone\'s home screen.');
+  check(cfg.appName && cfg.appName.length <= 30, `App name: ${cfg.appName}`, 'appName: a short name (up to 30 letters) for the phone\'s home screen.');
   check(site && site.protocol === 'https:' && !site.host.endsWith('.example'), `Website: ${cfg.siteUrl}`, 'siteUrl: your website address, e.g. https://sharmafamily.in');
   check(api && api.protocol === 'https:' && !api.host.endsWith('.example') && site && (api.host.endsWith(site.host) || (free && api.host.endsWith('.workers.dev'))), `API address: ${cfg.apiUrl}`, free ? 'apiUrl: your Worker\'s workers.dev address, e.g. https://family-reminders.yourname.workers.dev' : 'apiUrl: "https://api." + your domain, e.g. https://api.sharmafamily.in');
   // free setup: Google only, or email too through the admin's Gmail (GMAIL_USER + GMAIL_APP_PASSWORD secrets)

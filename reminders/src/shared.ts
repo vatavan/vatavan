@@ -69,15 +69,15 @@ export function iconPath(pathname: string, row: FamilyRow, env: SharedEnv): stri
   return file ? `/icons/${appIconFor(row.community || env.SHARED_COMMUNITY, row.app_icon)}/${file}` : undefined;
 }
 
-/** The home-screen name (≤14 letters): the whole name, else its first word, else its initials
- *  (Kizhakkencherry Gramam → KG), else the name cut with an ellipsis. */
+/** The home-screen name (≤30 letters, owner 12 Dec 2026; a phone may still shorten it under the icon): the whole
+ *  name, else its first word, else its initials, else the name cut with an ellipsis. */
 export function appName(name: string): string {
   const n = String(name || '').trim().replace(/\s+/g, ' ') || 'Family';
-  if ([...n].length <= 14) return n;
+  if ([...n].length <= 30) return n;
   const words = n.split(' ');
-  if ([...words[0]].length <= 14 && [...words[0]].length >= 3) return words[0];
+  if ([...words[0]].length <= 30 && [...words[0]].length >= 3) return words[0];
   if (words.length >= 2 && words.length <= 5) return words.map((w) => [...w][0].toUpperCase()).join('');
-  return [...n].slice(0, 13).join('').trimEnd() + '…';
+  return [...n].slice(0, 29).join('').trimEnd() + '…';
 }
 
 /** The family's main address: its own domain when it has one, else <slug>.<base>. */
