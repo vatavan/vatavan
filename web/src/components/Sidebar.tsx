@@ -9,7 +9,8 @@ import { applyMode, applyTextSize, applyTheme, savedTextSize, savedTheme, TEXT_S
 import { COLOURS, MODES, MODE_LABEL, STYLES, STYLE_HINT, THEME_LABEL, type Mode, type Prefs, type Theme } from '../lib/types';
 import { setHeritagePrefs, useHeritage } from './Heritage';
 import { TEXTILE, borderChoices, borderName, type Border } from '../lib/heritage';
-import { setMenuLang, useT } from '../lib/menulang';
+import { langName, setMenuLang, setOwnLang, useMenuLang, useShownLang, useT } from '../lib/menulang';
+import { MENUS } from '../lib/community/menus';
 import { familyCommunity, PACK_LIST, PACKS, setCommunity, setFestivals, useCommunityId, useFestivals, usePack, type CommunityId } from '../lib/community';
 import { FestivalPicker } from './FestivalPicker';
 import { questionsFor } from '../lib/stories';
@@ -173,13 +174,17 @@ function TraditionsRow() {
   const id = useCommunityId();
   const fest = useFestivals();
   const [open, setOpen] = useState(false);
-  const pick = (k: CommunityId) => { setCommunity(k); setMenuLang(PACKS[k].lang); };
+  const pick = (k: CommunityId) => { setCommunity(k); setMenuLang(PACKS[k].menusFrom || PACKS[k].lang); };
+  const lang = useMenuLang();
+  const shown = useShownLang();
+  const canOwn = lang !== 'en' && lang in MENUS;
   return (<>
     <p className="themelabel">Traditions</p>
     <select className="themeselect" aria-label="Traditions" value={id} onChange={(e) => pick(e.target.value as CommunityId)}>
       {PACK_LIST.map((p) => <option key={p.id} value={p.id}>{p.id === 'english' || p.native === p.name ? p.name : `${p.name} · ${p.native}`}{p.draft ? ' (first draft)' : ''}{p.id === familyCommunity() ? ' (family default)' : ''}</option>)}
     </select>
-    <p className="note small">Family words (Chacha, Mausi, Athai…), menus and the calendar follow this. Only on this device.</p>
+    <p className="note small">Family words (Chacha, Mausi, Athai…) and the calendar follow this. Only on this device.</p>
+    {canOwn && <label className="themetoggle"><input type="checkbox" checked={!!shown} onChange={(e) => setOwnLang(e.target.checked)} /> Menus and page names in {langName(lang)}</label>}
     <button className="tlink" onClick={() => setOpen(!open)}>{open ? 'Hide festivals' : 'Which festivals you keep'}</button>
     {open && <FestivalPicker value={fest} onChange={setFestivals} />}
   </>);

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { borderChoices, borderFor, pageName, showMl, showTa } from './heritage';
-import { parseRoute } from '../components/common';
+import { borderChoices, borderFor } from './heritage';
 
 describe('borders by traditions', () => {
   it('each tradition has its own textiles; English has none', () => {
@@ -41,23 +40,5 @@ describe('borders by gender', () => {
     expect(borderFor('m', 'saree-red')).toBe('veshti-red');
     expect(borderFor('f', 'saree-red')).toBe('saree-red');
     expect(borderFor('', 'veshti-blue')).toBe('saree-green');
-  });
-});
-
-describe('page names in Malayalam and Tamil', () => {
-  it('main pages have both, home and admin pages have none', () => {
-    expect(pageName(parseRoute('#/tree'), null)).toEqual({ ml: 'കുടുംബവൃക്ഷം', ta: 'குடும்ப மரம்' });
-    expect(pageName(parseRoute('#/calendar/2026-11'), null)?.ta).toBe('நாட்காட்டி');
-    expect(pageName(parseRoute('#/'), null)).toBeNull();
-    expect(pageName(parseRoute('#/admin'), null)).toBeNull();
-  });
-  it('a profile is named only when it is your own', () => {
-    expect(pageName(parseRoute('#/p/P1'), 'P1')?.ml).toBe('എന്റെ വിവരങ്ങൾ');
-    expect(pageName(parseRoute('#/p/P2'), 'P1')).toBeNull();
-  });
-  it('the words switch picks the scripts', () => {
-    expect([showMl('both'), showTa('both')]).toEqual([true, true]);
-    expect([showMl('ml'), showTa('ml')]).toEqual([true, false]);
-    expect([showMl('en'), showTa('en')]).toEqual([false, false]);
   });
 });

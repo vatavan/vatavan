@@ -4,8 +4,7 @@ import { Banyan } from './Banyan';
 import { FAMILY } from '../lib/site';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Gopuram } from './Gopuram';
-import { KolamMark, Lamp, Marigold, Scripts, WovenBorder, useHeritage } from './Heritage';
-import { WELCOME } from '../lib/heritage';
+import { KolamMark, Lamp, Marigold, WovenBorder, useHeritage } from './Heritage';
 import { useStore } from '../lib/store';
 import { lineageOf } from '../lib/family';
 import { daysUntil, firstName, fullName, ago } from '../lib/format';
@@ -106,7 +105,7 @@ export function Overview({ upcoming }: { upcoming: Upcoming[]; q?: string; setQ?
         <div className="mesh" aria-hidden="true"><i /><i /><i /></div>
         <HeroSlides slides={slides} />
         <div className="b-hero-in">
-          <Scripts ml={WELCOME.ml} ta={WELCOME.ta} en={WELCOME.en} className="b-welcome" />
+          <p className="b-welcome">Welcome home</p>
           <h2>{WORDS[family.maxGen] || family.maxGen} generations.<br />One family.</h2>
           {root && <p className="b-sub">From {fullName(root)}{rootSp ? ` & ${fullName(rootSp)}` : ''} to all of us.</p>}
           <div className="b-stats">
