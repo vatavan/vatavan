@@ -7,8 +7,8 @@ import { emailHtml, emailText, type Email } from './email.ts';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 import { NUDGE_AFTER_H, NUDGE_WITHIN_D, siteNudge, signupNudge, reminderDue, treeReminder, inviteReminder, stopLink } from './nudge.ts';
 import { receiptEmail, receiptSubject, refundEmail, refundSubject } from './receipt.ts';
-import { voucherOffer, type Voucher } from './offer.ts';
-import { PLANS, STORAGE_PACK, discounted, quotaGb, planFrom, recurringInfo, voucherCode, voucherShape, supportPaise, modeOf, checkoutSignatureOk, orderSignatureOk, webhookSignatureOk, statusFromEvent, type Plan } from './billing.ts';
+import { voucherOffer, newCode, endOfDayIn, type Voucher } from './offer.ts';
+import { PLANS, STORAGE_PACK, VOUCHER_PERCENT, discounted, quotaGb, planFrom, recurringInfo, voucherCode, voucherShape, supportPaise, modeOf, checkoutSignatureOk, orderSignatureOk, webhookSignatureOk, statusFromEvent, type Plan } from './billing.ts';
 
 // localhost only when the function is run for development (DEV_ORIGINS=1), never in production
 const ORIGINS = ['https://vatavan.com', 'https://www.vatavan.com', ...(Deno.env.get('DEV_ORIGINS') ? ['http://localhost:4179', 'http://localhost:5173'] : [])];
@@ -1064,15 +1064,16 @@ Deno.serve(async (req) => {
     }
 
     if (path === '/admin/offer') {
-      // a voucher offer to one family's active admins, built only from the voucher (offer.ts); send=false previews it
+      // a voucher offer to one family's active admins (offer.ts). Every offer makes its own new code (owner, 12 Dec 2026):
+      // one use, the chosen plan, percent (10 unless changed) and days; made only when sent, removed again if the email fails.
       if (limited('o' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
       if (!(await adminSession(text(b.key, 200)))) return reply({ error: 'Please sign in again.', signin: true }, 401);
-      const slug = text(b.slug, 40), code = voucherCode(b.code);
+      const slug = text(b.slug, 40), plan = b.plan === 'family' ? 'family' : 'lifetime';
+      const percent = Math.round(Number(b.percent ?? VOUCHER_PERCENT)), days = Math.round(Number(b.days ?? 5));
+      if (!(percent >= 1 && percent <= 99)) return reply({ error: 'Choose a discount between 1% and 99%.' }, 400);
+      if (!(days >= 1 && days <= 60)) return reply({ error: 'Choose between 1 and 60 days.' }, 400);
       const { data: f } = await db.from('families').select('id, slug, family_name, admin_email, signup_id, shared, status').eq('slug', slug).maybeSingle();
       if (!f || ['deleted', 'cancelled'].includes(f.status)) return reply({ error: 'No open family with that address.' }, 404);
-      const { data: v } = voucherShape(code) ? await db.from('vouchers').select('code, percent, plans, uses_left, expires_at').eq('code', code).maybeSingle() : { data: null };
-      if (!v) return reply({ error: 'No voucher with that code.' }, 404);
-      if (v.uses_left === 0 || (v.expires_at && Date.parse(v.expires_at) <= Date.now())) return reply({ error: 'That voucher is used up or has expired.' }, 409);
       // who: every active admin on the shared platform, else the admin who signed up
       let to: { email: string; first_name: string | null }[] = [];
       if (f.shared && SHARED.url && SHARED.key) {
@@ -1087,14 +1088,24 @@ Deno.serve(async (req) => {
       if (!to.length) return reply({ error: 'This family has no admin email to write to.' }, 409);
       const site = `https://${slug}.vatavan.com`;
       const mask = (e: string) => e.replace(/^(.).*(@.*)$/, '$1•••$2');
+      const v: Voucher = { code: plan === 'lifetime' ? 'LIFE······' : 'FAM······', percent, plans: [plan], uses_left: 1, expires_at: endOfDayIn(days) };
       if (!b.send) {
-        const m = voucherOffer(to[0].first_name, f.family_name, site, v as Voucher);
-        return reply({ to: to.map((x) => mask(x.email)), subject: m.subject, text: emailText(m.email) });
+        const m = voucherOffer(to[0].first_name, f.family_name, site, v);
+        return reply({ to: to.map((x) => mask(x.email)), subject: m.subject, text: emailText(m.email), note: 'The code is made when you press Send.' });
       }
+      let made = '';
+      for (let i = 0; i < 5 && !made; i++) {
+        const code = newCode(plan);
+        const { error } = await db.from('vouchers').insert({ code, percent, plans: [plan], uses_left: 1, expires_at: v.expires_at, note: `offer to ${slug}` });
+        if (!error) made = code;
+      }
+      if (!made) return reply({ error: 'Couldn’t make a new code. Try again.' }, 500);
+      v.code = made;
       let sent = 0;
-      for (const x of to) { const m = voucherOffer(x.first_name, f.family_name, site, v as Voucher); await mail(x.email, m.subject, m.email); sent++; }
-      await db.from('provision_events').insert({ family_id: f.id, status: f.status, message: `voucher ${code} offered by email to ${sent} admin(s)` });
-      return reply({ ok: true, sent });
+      try { for (const x of to) { const m = voucherOffer(x.first_name, f.family_name, site, v); await mail(x.email, m.subject, m.email); sent++; } }
+      catch (e) { if (!sent) await db.from('vouchers').delete().eq('code', made); throw e; }
+      await db.from('provision_events').insert({ family_id: f.id, status: f.status, message: `voucher ${made} (${percent}% ${plan}, ${days} days) offered by email to ${sent} admin(s)` });
+      return reply({ ok: true, sent, code: made, expires_at: v.expires_at });
     }
 
     if (path === '/admin/delete-family') {

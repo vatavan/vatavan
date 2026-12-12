@@ -3,7 +3,7 @@
 import { h, download } from './ui.js';
 import { admin } from './api.js';
 import { TRADITIONS } from './landing.js';
-import { PLANS, currentPlan } from './plans.js';
+import { PLANS, VOUCHER_PERCENT, currentPlan } from './plans.js';
 
 const NAME = Object.fromEntries(TRADITIONS.map(([id, n]) => [id, n]));
 /** how far a sign-up got on today's path: sign up → confirm email → ask for a website → it's built → paid */
@@ -225,33 +225,38 @@ function familiesTable(rows, ctx, counts, plans) {
 }
 
 /** Delete a family's website: two steps (what goes, then type the address and DELETE). No email is sent. */
-/** A voucher offer to this family's admins: type the code, see the exact email, then send. */
+/** A voucher offer to this family's admins: a new one-use code every time (plan, discount, days), preview, then send. */
 function offerBox(r, key) {
   const box = h('div', { class: 'fdel' });
   const start = () => box.replaceChildren(h('button', { class: 'link', type: 'button', onclick: step1 }, 'Send a voucher offer…'));
   const step1 = () => {
-    const c = h('input', { placeholder: 'Voucher code', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Voucher code' });
+    const plan = h('select', { 'aria-label': 'Plan' }, h('option', { value: 'lifetime' }, 'Lifetime'), h('option', { value: 'family' }, 'Family'));
+    const pct = h('input', { type: 'number', min: '1', max: '99', value: String(VOUCHER_PERCENT), 'aria-label': 'Discount in percent' });
+    const days = h('input', { type: 'number', min: '1', max: '60', value: '5', 'aria-label': 'Days the code works' });
     const err = h('p', { class: 'small bad', role: 'alert' });
+    const terms = () => ({ plan: plan.value, percent: Number(pct.value), days: Number(days.value) });
     const look = h('button', { class: 'btn small', type: 'button', onclick: async () => {
       look.disabled = true; err.textContent = '';
-      try { step2(c.value.trim(), await admin.offer(key, r.slug, c.value.trim(), false)); }
+      try { const t = terms(); step2(t, await admin.offer(key, r.slug, t, false)); }
       catch (x) { err.textContent = x.message; look.disabled = false; }
     } }, 'Preview');
     box.replaceChildren(h('div', { class: 'fdel-card' }, h('p', {}, h('b', {}, `Offer a voucher to ${r.family_name}’s admins`)),
-      h('label', { class: 'field small' }, h('span', { class: 'lbl' }, 'Code'), c), err,
+      h('p', { class: 'small muted' }, 'A new code is made for this family, for one use.'),
+      h('label', { class: 'field small' }, h('span', { class: 'lbl' }, 'Plan'), plan),
+      h('label', { class: 'field small' }, h('span', { class: 'lbl' }, 'Discount (%)'), pct),
+      h('label', { class: 'field small' }, h('span', { class: 'lbl' }, 'Works for (days after today)'), days), err,
       h('div', { class: 'row' }, look, h('button', { class: 'link', type: 'button', onclick: start }, 'Cancel'))));
-    c.focus();
   };
-  const step2 = (code, p) => {
+  const step2 = (t, p) => {
     const err = h('p', { class: 'small bad', role: 'alert' });
     const go = h('button', { class: 'btn small', type: 'button', onclick: async () => {
       go.disabled = true; go.textContent = 'Sending…'; err.textContent = '';
-      try { const res = await admin.offer(key, r.slug, code, true); box.replaceChildren(h('p', { class: 'small' }, `Sent to ${res.sent} admin${res.sent === 1 ? '' : 's'}.`)); }
+      try { const res = await admin.offer(key, r.slug, t, true); box.replaceChildren(h('p', { class: 'small' }, `Sent code ${res.code} to ${res.sent} admin${res.sent === 1 ? '' : 's'}.`)); }
       catch (x) { err.textContent = x.message; go.textContent = 'Send'; go.disabled = false; }
-    } }, `Send to ${p.to.length} admin${p.to.length === 1 ? '' : 's'}`);
+    } }, `Make the code and send to ${p.to.length} admin${p.to.length === 1 ? '' : 's'}`);
     box.replaceChildren(h('div', { class: 'fdel-card' },
       h('p', { class: 'small' }, h('b', {}, 'To: '), p.to.join(', ')), h('p', { class: 'small' }, h('b', {}, 'Subject: '), p.subject),
-      h('pre', { class: 'offerpreview small' }, p.text), err,
+      h('pre', { class: 'offerpreview small' }, p.text), h('p', { class: 'small muted' }, p.note || ''), err,
       h('div', { class: 'row' }, go, h('button', { class: 'link', type: 'button', onclick: start }, 'Cancel'))));
   };
   start();
