@@ -5,10 +5,8 @@ import { MOTIF_NAME } from '../lib/motif';
 import { useStore } from '../lib/store';
 import { usePresence } from '../lib/presence';
 import { MadeWith, go, type Route } from './common';
-import { InstallApp } from './InstallApp';
 import { applyMode, applyTextSize, applyTheme, savedTextSize, savedTheme, TEXT_SIZES, type TextSize } from '../lib/theme';
 import { COLOURS, MODES, MODE_LABEL, STYLES, STYLE_HINT, THEME_LABEL, type Mode, type Prefs, type Theme } from '../lib/types';
-import { hasUnseen } from '../lib/whatsnew';
 import { setHeritagePrefs, useHeritage } from './Heritage';
 import { TEXTILE, borderChoices, borderName, type Border } from '../lib/heritage';
 import { setMenuLang, useT } from '../lib/menulang';
@@ -24,17 +22,6 @@ export const SignOutIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14" /><path d="M10 8l-4 4 4 4M6 12h9" /></svg>
 );
 
-function WhatsNewLink({ on, onNavigate }: { on: boolean; onNavigate: () => void }) {
-  const t = useT();
-  const [unseen, setUnseen] = useState(hasUnseen);
-  useEffect(() => { const f = () => setUnseen(hasUnseen()); addEventListener('fam-whatsnew-seen', f); return () => removeEventListener('fam-whatsnew-seen', f); }, []);
-  return (
-    <a href="#/whats-new" className={on ? 'on' : ''} onClick={onNavigate} title={t('What’s New!')}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></svg>
-      <span className="navtext">{t('What’s New!')}</span>{unseen && !on ? <span className="navnew" aria-label="new" /> : null}</a>
-  );
-}
-
 const I = {
   home: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7" /><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9" /></svg>,
   tree: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2.5" width="6" height="5" rx="1.5" /><rect x="2.5" y="16.5" width="6" height="5" rx="1.5" /><rect x="15.5" y="16.5" width="6" height="5" rx="1.5" /><path d="M12 7.5v4.5M5.5 16.5V12h13v4.5" /></svg>,
@@ -49,7 +36,6 @@ const I = {
   privacy: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg>,
   theme: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.4-9-7.4z" /><circle cx="7.5" cy="11" r="1" fill="currentColor" /><circle cx="10.5" cy="7.5" r="1" fill="currentColor" /><circle cx="15" cy="7.5" r="1" fill="currentColor" /></svg>,
   help: <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5c.55 3 2 4.45 5 5-3 .55-4.45 2-5 5-.55-3-2-4.45-5-5 3-.55 4.45-2 5-5Z" /><path d="M18 13.5c.27 1.45.97 2.15 2.4 2.4-1.43.27-2.13.97-2.4 2.4-.27-1.43-.97-2.13-2.4-2.4 1.43-.25 2.13-.95 2.4-2.4ZM7 15c.23 1.15.8 1.72 1.95 1.95C7.8 17.18 7.23 17.75 7 18.9c-.23-1.15-.8-1.72-1.95-1.95C6.2 16.72 6.77 16.15 7 15Z" opacity=".75" /></svg>,
-  idea: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" /></svg>,
   admin: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7.5 3v5.5c0 4.4-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5.1-7.5-9.5V6z" /><path d="M9 12l2 2 4-4" /></svg>,
   chev: <svg className="navchev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>,
 };
@@ -92,10 +78,8 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: () =>
         {themeOpen && <ThemePicker api={api} />}
 
 
-        <p className="navgroup">{t('Help')}</p>
-        <WhatsNewLink on={route.page === 'whatsnew'} onNavigate={onNavigate} />
-        {link('#/ideas', false, I.idea, 'Suggest an idea')}
-        <InstallApp onDone={onNavigate} />
+        {/* No Help group (owner, Dec 2026): What's New, Suggest an idea and Add to home screen live in the sparkle
+            button's panel (Help topics and Ideas tabs). */}
 
         {isSteward && <>
           <p className="navgroup">{t(isAdmin ? 'Admin' : 'Steward')}</p>
