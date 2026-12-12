@@ -109,6 +109,9 @@ If you found a weakness in Vatavan itself, please report it privately: see [SECU
   R2 bucket **vatavan-backups** in 90 MB parts with a checksum. **Sundays**: every family photo from
   `vatavan-family-photos`, encrypted the same way. The bucket deletes anything older than 30 days by its own rule.
   Never stored in this public repo.
+- **Freshness alarm** (Dec 2026): each good run records `ops_record('backup')`; the shared Worker's health check emails
+  alerts@ when there's been no good backup for 30 hours (GitHub sometimes skips a scheduled run). Fix: Actions →
+  shared-backup → Run workflow.
 - **Monthly proof** (`shared-restore-test.yml`, the 5th): downloads the newest backup, checks the checksum, decrypts
   it and loads it into a throwaway database; fails if the tree, members, consents, families or Vatavan's records
   don't come back. Counts only in the log.

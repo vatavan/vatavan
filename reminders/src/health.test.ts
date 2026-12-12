@@ -17,6 +17,15 @@ describe('job checks', () => {
     expect(p[0].summary).toContain('2 welcome, 1 join-request');
     expect(p[1].summary).toContain('401');
   });
+  it('a missed or failed backup is a problem after 30 hours, not before', () => {
+    const fresh = jobChecks(q({ runs: { backup: { last_ok_at: '2026-11-14T21:00:00Z', ok: true } } }), now);
+    expect(problemsOf(fresh)).toEqual([]);
+    const skipped = problemsOf(jobChecks(q({ runs: { backup: { last_ok_at: '2026-11-13T20:45:00Z', ok: true } } }), now));
+    expect(skipped.map((x) => x.key)).toEqual(['backup']);
+    const failed = problemsOf(jobChecks(q({ runs: { backup: { last_ok_at: '2026-11-13T20:45:00Z', ok: false, detail: 'the nightly backup failed' } } }), now));
+    expect(failed[0].summary).toContain('failed');
+    expect(FIX.backup).toContain('shared-backup');
+  });
   it('no false alarm before the digest has ever run', () => {
     expect(problemsOf(jobChecks(q(), now))).toEqual([]);
   });

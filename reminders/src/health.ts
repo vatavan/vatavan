@@ -54,6 +54,7 @@ export const FIX: Record<string, string> = {
   signin_ms: 'Continue with Microsoft is failing. In portal.azure.com → App registrations → your app → Certificates & secrets, create a new client secret, copy its Value (not the Secret ID) and paste it into Cloudflare → family-reminders → Settings → Variables and Secrets → MS_CLIENT_SECRET. Note the new expiry date in the handbook.',
   signin_yahoo: 'Continue with Yahoo is failing. In developer.yahoo.com → My Apps → your app, check the Client Secret and paste it into Cloudflare → family-reminders → Settings → Variables and Secrets → YAHOO_CLIENT_SECRET.',
   signin_google: 'Google\'s full-page sign-in (used when Google\'s button can\'t load) is failing. In console.cloud.google.com → APIs & Services → Credentials → the web client used for sign-in, add a new client secret and paste it into Cloudflare → family-reminders → Settings → Variables and Secrets → GOOGLE_CLIENT_SECRET. Google\'s normal button keeps working meanwhile.',
+  backup: 'No good backup for over 30 hours. Open GitHub → vatavan/vatavan → Actions → shared-backup: if the last run failed, read its log; if there was no run (GitHub sometimes skips scheduled runs), press Run workflow. A good run clears this alert.',
   setup: 'A secret is missing. Add it in Cloudflare → family-reminders → Settings → Variables and Secrets.',
 };
 
@@ -140,6 +141,12 @@ export function jobChecks(q: Queues | null, now: Date): Check[] {
     out.push({ key: 'digest', name: 'Morning digest (7 am)', ok: age < 26 * H,
       detail: age < 26 * H ? `last sent ${d.last_ok_at!.slice(0, 16).replace('T', ' ')} UTC` : `no good run for over 26 hours${d.detail ? ` (last: ${d.detail})` : ''}` });
   } else out.push({ key: 'digest', name: 'Morning digest (7 am)', ok: true, detail: 'waiting for its first run', skipped: true });
+  const b = q.runs.backup;
+  if (b) {
+    const age = b.last_ok_at ? now.getTime() - Date.parse(b.last_ok_at) : Infinity;
+    out.push({ key: 'backup', name: 'Nightly backup', ok: age < 30 * H,
+      detail: age < 30 * H ? `last stored ${b.last_ok_at!.slice(0, 16).replace('T', ' ')} UTC` : `no good backup for over 30 hours${b.detail && !b.ok ? ` (last: ${b.detail})` : ''}` });
+  }
   const rd = q.runs.reading;
   if (rd && now.getTime() - Date.parse(rd.last_run_at) < H) out.push({ key: 'reading', name: 'Unusual reading', ok: false, detail: rd.detail || 'someone made too many requests' });
   const pr = q.runs.probing;

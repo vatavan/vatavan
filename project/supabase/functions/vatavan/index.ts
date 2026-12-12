@@ -550,7 +550,7 @@ Deno.serve(async (req) => {
     if (path === '/reminders/stop') {
       // "Stop these reminders" from a setup reminder email (project 0034): the link carries the family and its token
       const f = String(b.f || ''), t = String(b.t || '');
-      if (!uuid(f) || !/^[0-9a-f]{32}$/.test(t) || t !== await remindToken(f)) return reply({ error: 'That link doesn’t work. Reply to the email and we’ll stop them for you.' }, 400);
+      if (!uuid(f) || !/^[0-9a-f]{32}$/.test(t) || !(await same(t, await remindToken(f)))) return reply({ error: 'That link doesn’t work. Reply to the email and we’ll stop them for you.' }, 400);
       await db.from('families').update({ reminders_off: true }).eq('id', f);
       return reply({ ok: true });
     }
@@ -856,7 +856,7 @@ Deno.serve(async (req) => {
       return reply({ code_sent: true });
     }
     if (path === '/admin/verify') {
-      // step two: the code; then a 12-hour session and an alert email
+      // step two: the code; then a 12-hour session
       if (limited('a' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
       if (!(await passwordOk(text(b.key, 200)))) return reply({ error: 'That password is not right.' }, 401);
       const { data: k } = await db.from('admin_key').select('id, code_hash, code_at, code_tries').maybeSingle();
@@ -870,10 +870,8 @@ Deno.serve(async (req) => {
       const session = 'vs_' + hex(crypto.getRandomValues(new Uint8Array(32)));
       await db.from('admin_sessions').delete().lt('expires_at', new Date().toISOString());
       await db.from('admin_sessions').insert({ token_hash: await sha256('vatavan-admin-session:' + session), expires_at: new Date(Date.now() + SESSION_HOURS * 3600_000).toISOString() });
-      const where = [req.headers.get('x-vatavan-country'), (req.headers.get('user-agent') || '').slice(0, 80)].filter(Boolean).join(' · ');
-      await mail(ADMIN_EMAIL(), 'New sign-in to Vatavan admin', { headline: 'Someone signed in to Vatavan admin.', preheader: 'If it was you, there is nothing to do.',
-        paras: [`Time: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} (India time).`, where ? `Browser: ${escH(where)}` : 'Browser: not known.',
-          'If it wasn’t you: delete every row in admin_sessions and admin_key, then set a new password with a new setup code.'] }, {}, 10_000).catch(() => {});
+      // No second "new sign-in" email (owner, 12 Dec 2026): the code email already says the password was typed, and
+      // anyone able to finish signing in can read that same inbox, so a second email added noise, not safety.
       return reply({ session, hours: SESSION_HOURS });
     }
     if (path === '/admin/logout') {

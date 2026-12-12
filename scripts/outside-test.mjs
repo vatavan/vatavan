@@ -182,6 +182,26 @@ for (const u of [`${HELPER}/oauth/google/start?site=evil&st=abc`, `${HELPER}/oau
   ok('helper slows down a burst of requests', codes.includes(429), `${codes.filter((c) => c === 429).length} of 40 refused`);
 }
 
+// ---------- 6b. doors added in Dec 2026: bounce webhook, WhatsApp codes, stop-reminders link ----------
+// A forged bounce report must not be recorded (checked in the database in part 7), a WhatsApp code needs the
+// member's own session, and a made-up stop-reminders link must be refused.
+const BOUNCE_MARK = `outside-test-${Date.now()}@vatavan-test.example`;
+{
+  const body = JSON.stringify({ event_name: ['hardbounce'], event_message: [{ event_data: [{ details: [{ bounced_recipient: BOUNCE_MARK, reason: 'test' }] }] }] });
+  for (const [label, headers] of [['no secret', J()], ['a wrong secret', J({ 'x-vatavan-hook': 'not-the-secret-' + 'x'.repeat(24) })]]) {
+    const r = await hit('https://hooks.vatavan.com/hooks/mail-events', { method: 'POST', headers, body });
+    ok(`bounce webhook answers a forged report with ${label} calmly`, r.status === 200 || closed(r.status), String(r.status));
+  }
+  const wa = await hit(`${FAMAPI}/wa/send-code`, { method: 'POST', headers: J({ origin: FAM }), body: '{}' });
+  ok('a WhatsApp code needs a signed-in member', wa.status >= 400, String(wa.status));
+  const wa2 = await hit(`${FAMAPI}/wa/send-code`, { method: 'POST', headers: J({ origin: FAM, authorization: 'Bearer not.a.token' }), body: '{}' });
+  ok('a WhatsApp code refuses a made-up session', wa2.status >= 400, String(wa2.status));
+  for (const [label, b] of [['a made-up link', { f: '00000000-0000-4000-8000-000000000000', t: '0'.repeat(32) }], ['a malformed link', { f: 'x', t: 'y' }]]) {
+    const r = await hit(`${HELPER}/reminders/stop`, { method: 'POST', headers: J({ origin: SITE }), body: JSON.stringify(b) });
+    ok(`stop-reminders refuses ${label}`, r.status >= 400 && !/"ok":true/.test(r.body), String(r.status));
+  }
+}
+
 // ---------- 7. two made-up families try each other's data (the family wall, from outside) ----------
 // "probe-a" and "probe-b" are Vatavan's own made-up test families on the shared platform (made here once, with one
 // made-up person each). A real sign-in for each is made with the server key (no email is sent), then every check
@@ -197,6 +217,8 @@ if (process.env.SUPABASE_ACCESS_TOKEN && ref) {
       fid := public.create_family('probe-b', 'Vatavan probe B', 'english', 'probe-b@vatavan.com', 'free', 1);
       perform set_config('fam.family', fid::text, true); insert into public.persons (given_name, surname) values ('Probe', 'Person B'); end if;
   end $$; select slug, id::text from public.families where slug in ('probe-a', 'probe-b') order by slug`);
+  const fb = await sql(`select count(*)::int n from private.email_bounces where email = '${BOUNCE_MARK}'`);
+  ok('a forged bounce report was not recorded', Array.isArray(fb) && fb[0]?.n === 0, Array.isArray(fb) ? `${fb[0]?.n} rows` : 'no answer');
   const ids = Object.fromEntries((Array.isArray(made) ? made : []).map((r) => [r.slug, r.id]));
   const keys = await fetch(MG + '/api-keys?reveal=true', { headers: mh }).then((r) => r.json()).catch(() => []);
   const secret = (Array.isArray(keys) ? keys : []).find((k) => k.type === 'secret')?.api_key;
