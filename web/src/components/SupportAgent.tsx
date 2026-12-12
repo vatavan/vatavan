@@ -9,6 +9,7 @@ import { useStore } from '../lib/store';
 import { friendly } from '../lib/api';
 import { helpFor, searchHelp, SECTION_LABEL, type HelpSection } from '../lib/help';
 import { startTour } from './Tour';
+import { InstallApp } from './InstallApp';
 
 /** the family sites have a first-visit tour; offer it again from Help topics */
 const TOUR_BUTTON = true;
@@ -261,6 +262,8 @@ function HelpTopics({ section, onAsk, onClose }: { section?: string; onAsk: () =
           </section>
         ))}
         {!groups.length && <p className="emptyhint">No answers for “{q}”.</p>}
+        <p className="agent-small agent-topics-foot"><a className="tlink small" href="#/whats-new" onClick={onClose}>What’s New!</a></p>
+        <InstallApp onDone={onClose} />
         <p className="agent-small agent-topics-foot">Didn’t find it? <button type="button" className="tlink small" onClick={onAsk}>Ask the helper</button>{TOUR_BUTTON && <> · <button type="button" className="tlink small" onClick={() => { onClose(); startTour(); }}>Take the tour</button></>}</p>
       </div>
     </div>
