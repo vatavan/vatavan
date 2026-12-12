@@ -1,0 +1,86 @@
+name: offsite-backup
+# Weekly copy of the newest encrypted backups (database and photos) from Cloudflare R2 to Google Drive,
+# so losing the Cloudflare account can't lose the photos and their backups together.
+# The files are copied exactly as stored: already encrypted with BACKUP_PASSPHRASE, never opened here.
+# Drive access is rclone with the "drive.file" scope: it sees only the files it made itself, nothing else in the Drive.
+# Kept 8 weeks in the Drive folder "vatavan-offsite" (older weeks are deleted by this job). Logs show sizes and weeks only.
+# Secrets (repo → Settings → Secrets and variables → Actions):
+#   GDRIVE_TOKEN   the JSON that `rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ=="` prints (docs/OPERATIONS.md)
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, SHARED_DB_URL   already set
+# Until GDRIVE_TOKEN is set the job only leaves a notice (no failure email).
+on:
+  schedule:
+    - cron: '30 22 * * 0'   # Monday 04:00 India time, after Sunday's photo backup
+  workflow_dispatch:
+
+concurrency: offsite-backup
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    if: github.repository == 'vatavan/vatavan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      SHARED_DB_URL: ${{ secrets.SHARED_DB_URL }}
+      RCLONE_CONFIG_GDRIVE_TYPE: drive
+      RCLONE_CONFIG_GDRIVE_SCOPE: drive.file
+      RCLONE_CONFIG_GDRIVE_TOKEN: ${{ secrets.GDRIVE_TOKEN }}
+      DEST: gdrive:vatavan-offsite
+      KEEP_WEEKS: 8
+    steps:
+      - name: Check the secrets are set
+        id: ready
+        run: |
+          missing=""
+          for s in RCLONE_CONFIG_GDRIVE_TOKEN CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            [ -z "${!s}" ] && missing="$missing $s"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Off-site copy not set up yet (missing:${missing/RCLONE_CONFIG_GDRIVE_TOKEN/GDRIVE_TOKEN}). See docs/OPERATIONS.md → Off-site copy."
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.go == 'yes'
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.go == 'yes'
+        with: { node-version: 22 }
+      - name: Install rclone
+        if: steps.ready.outputs.go == 'yes'
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y rclone >/dev/null && rclone version | head -1
+      - name: Copy the newest database and photo backups
+        if: steps.ready.outputs.go == 'yes'
+        run: |
+          set -euo pipefail
+          week=$(date -u +%G-W%V)
+          for kind in db photos; do
+            prefix=$(node scripts/shared-backup.mjs latest "$kind")
+            node scripts/shared-backup.mjs get "$prefix" "$kind.gpg"
+            rclone copyto --retries 5 "$kind.gpg" "$DEST/$week/$kind-${prefix#*/}.gpg"
+            echo "copied $kind ($(du -h "$kind.gpg" | cut -f1)) to $week"
+            rm -f "$kind.gpg"
+          done
+      - name: Keep the last 8 weeks
+        if: steps.ready.outputs.go == 'yes'
+        run: |
+          set -euo pipefail
+          keep=$(for i in $(seq 0 $((KEEP_WEEKS - 1))); do date -u -d "-$((i * 7)) days" +%G-W%V; done)
+          for week in $(rclone lsf --dirs-only "$DEST/" | tr -d '/'); do
+            if ! grep -qx "$week" <<<"$keep"; then
+              rclone purge "$DEST/$week" --drive-use-trash=false
+              echo "removed $week"
+            fi
+          done
+      - name: Record a good off-site copy
+        if: steps.ready.outputs.go == 'yes' && env.SHARED_DB_URL != ''
+        run: |
+          sudo apt-get -qq install -y postgresql-client >/dev/null
+          psql "$SHARED_DB_URL" -qAtc "select public.ops_record('offsite', true, 'weekly off-site copy stored')" >/dev/null || true
+      - name: Nothing left behind
+        if: always()
+        run: rm -f db.gpg photos.gpg
