@@ -264,6 +264,47 @@ function offerBox(r, key) {
   return box;
 }
 
+/** Send a note…: a personal email to one sign-up in Vatavan's branded look (Edge Function /admin/note, note.ts).
+ *  "Hello <first name>," and the "Warmly, Vatavan" signature are added for you. Preview first, then Send. */
+function noteBox(r, key) {
+  const box = h('div', { class: 'fdel' });
+  let draft = { subject: '', message: '', button: true };
+  const start = () => box.replaceChildren(h('button', { class: 'link small', type: 'button', onclick: step1 }, 'Send a note…'));
+  const step1 = () => {
+    const subject = h('input', { type: 'text', maxlength: '120', value: draft.subject, 'aria-label': 'Subject' });
+    const message = h('textarea', { rows: '9', maxlength: '4000', 'aria-label': 'Message' }); message.value = draft.message;
+    const button = h('input', { type: 'checkbox', checked: draft.button });
+    const err = h('p', { class: 'small bad', role: 'alert' });
+    const look = h('button', { class: 'btn small', type: 'button', onclick: async () => {
+      draft = { subject: subject.value, message: message.value, button: button.checked };
+      look.disabled = true; err.textContent = '';
+      try { step2(await admin.note(key, r.email, draft, false)); }
+      catch (x) { err.textContent = x.message; look.disabled = false; }
+    } }, 'Preview');
+    box.replaceChildren(h('div', { class: 'fdel-card' }, h('p', {}, h('b', {}, `A note to ${r.name}`)),
+      h('p', { class: 'small muted' }, 'Starts with “Hello ' + (String(r.name || '').trim().split(/\s+/)[0] || 'there') + ',” and ends with “Warmly, Vatavan”, so skip both. A blank line starts a new paragraph; a line starting with “- ” is a bullet; **words** are bold.'),
+      h('label', { class: 'field small' }, h('span', { class: 'lbl' }, 'Subject'), subject),
+      h('label', { class: 'field small' }, h('span', { class: 'lbl' }, 'Message'), message),
+      h('label', { class: 'check small' }, button, ' Add a “Continue on vatavan.com” button'), err,
+      h('div', { class: 'row' }, look, h('button', { class: 'link', type: 'button', onclick: () => { draft = { subject: '', message: '', button: true }; start(); } }, 'Cancel'))));
+    subject.focus();
+  };
+  const step2 = (p) => {
+    const err = h('p', { class: 'small bad', role: 'alert' });
+    const go = h('button', { class: 'btn small', type: 'button', onclick: async () => {
+      go.disabled = true; go.textContent = 'Sending…'; err.textContent = '';
+      try { await admin.note(key, r.email, draft, true); box.replaceChildren(h('p', { class: 'small' }, `Sent “${draft.subject}” to ${r.name}.`)); }
+      catch (x) { err.textContent = x.message; go.textContent = 'Send'; go.disabled = false; }
+    } }, 'Send');
+    box.replaceChildren(h('div', { class: 'fdel-card' },
+      h('p', { class: 'small' }, h('b', {}, 'To: '), p.to), h('p', { class: 'small' }, h('b', {}, 'Subject: '), p.subject),
+      h('pre', { class: 'offerpreview small' }, p.text), err,
+      h('div', { class: 'row' }, go, h('button', { class: 'link', type: 'button', onclick: step1 }, 'Edit'), h('button', { class: 'link', type: 'button', onclick: start }, 'Cancel'))));
+  };
+  start();
+  return box;
+}
+
 function deleteBox(r, key, refresh) {
   const box = h('div', { class: 'fdel' });
   const site = `${r.slug}.vatavan.com`;
@@ -380,7 +421,7 @@ function dashboard(s, signOut, ctx = {}) {
         h('thead', {}, h('tr', {}, ['When', 'Name and email', 'Email confirmed', 'Family website', 'Traditions', 'Got to', 'Last seen'].map((t) => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, s.recent.map((r) => { const site = r.site; const trad = site?.community || r.community; return h('tr', {},
           h('td', {}, fmt(r.created_at)),
-          h('td', {}, h('b', {}, r.name), h('br'), h('a', { href: `mailto:${r.email}`, class: 'small' }, r.email)),
+          h('td', {}, h('b', {}, r.name), h('br'), h('a', { href: `mailto:${r.email}`, class: 'small' }, r.email), noteBox(r, ctx.key)),
           h('td', {}, r.verified_at ? '✓ Yes' : h('span', { class: 'muted' }, 'Not yet')),
           h('td', {}, site ? [h('span', {}, site.name || r.family_name || ''), h('br'), h('a', { href: `https://${site.slug}.vatavan.com/`, target: '_blank', rel: 'noopener', class: 'small' }, `${site.slug}.vatavan.com`)] : h('span', { class: 'muted' }, 'Not asked for yet')),
           h('td', {}, NAME[trad] || trad || h('span', { class: 'muted' }, 'Not chosen')),

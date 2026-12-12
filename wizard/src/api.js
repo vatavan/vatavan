@@ -120,6 +120,7 @@ export const admin = {
   requeue: (key, slug) => post('/admin/requeue', { key, slug }),
   community: (key, slug, community) => post('/admin/community', { key, slug, community }),
   offer: (key, slug, terms, send) => post('/admin/offer', { key, slug, ...terms, send }, { timeout: 60000 }),
+  note: (key, email, note, send) => post('/admin/note', { key, email, ...note, send }, { timeout: 60000 }),
   deleteFamily: (key, slug, confirm, word) => post('/admin/delete-family', { key, slug, confirm, word }, { timeout: 70000 }),
   ideas: (key) => post('/admin/ideas', { key }),
   saveIdea: (key, idea) => post('/admin/idea', { key, ...idea }),
