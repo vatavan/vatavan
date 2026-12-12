@@ -8,6 +8,18 @@ const escH = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '
 const rs = (paise: number) => '₹' + (paise / 100).toLocaleString('en-IN');
 export interface Voucher { code: string; percent: number; plans: string[]; uses_left: number | null; expires_at: string | null }
 
+/** Each offer gets its own code (owner, 12 Dec 2026): LIFE or FAM + 6 letters and digits that can't be misread. */
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export function newCode(plan: 'family' | 'lifetime', random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): string {
+  return (plan === 'lifetime' ? 'LIFE' : 'FAM') + [...random(6)].map((x) => ALPHABET[x % ALPHABET.length]).join('');
+}
+/** the last minute of the day, India time, `days` days from now (5 → today plus five full days) */
+export function endOfDayIn(days: number, now = new Date()): string {
+  const ist = new Date(now.getTime() + 330 * 60_000);
+  const end = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + days, 23, 59) - 330 * 60_000;
+  return new Date(end).toISOString();
+}
+
 /** "17 December, 11:59 pm" in India time */
 export function untilText(iso: string): string {
   const d = new Date(iso);
