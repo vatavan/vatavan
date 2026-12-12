@@ -34,3 +34,15 @@ test('every offer gets its own readable code, ending at the last minute of the d
   assert.equal(endOfDayIn(5, new Date('2026-12-12T08:45:00Z')), '2026-12-17T18:29:00.000Z');
   assert.equal(endOfDayIn(1, new Date('2026-12-12T20:00:00Z')), '2026-12-14T18:29:00.000Z');   // already the 13th in India
 });
+
+test('the api.vatavan.com helper lets every #admin action through (else the browser just says "Load failed")', async () => {
+  const { readFileSync } = await import('node:fs');
+  const fn = readFileSync(new URL('../project/supabase/functions/vatavan/index.ts', import.meta.url), 'utf8');
+  const helper = readFileSync(new URL('../project/api/src/index.ts', import.meta.url), 'utf8');
+  const used = [...new Set([...readFileSync(new URL('../wizard/src/api.js', import.meta.url), 'utf8').matchAll(/post\('(\/admin\/[a-z-]+)'/g)].map((m) => m[1]))];
+  assert.ok(used.length >= 8);
+  for (const p of used) {
+    assert.ok(fn.includes(`'${p}'`), `the function answers ${p}`);
+    assert.ok((helper.match(new RegExp(`'${p}'`, 'g')) || []).length >= 2, `the helper forwards ${p} (PATHS and FORMS)`);
+  }
+});
