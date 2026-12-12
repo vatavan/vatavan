@@ -172,7 +172,7 @@ function familiesTable(rows, ctx, counts, plans) {
         h('div', {}, h('span', { class: 'fk' }, 'Status'), label),
         h('div', {}, h('span', { class: 'fk' }, 'People in the tree'), String(c.people ?? '–')),
         h('div', {}, h('span', { class: 'fk' }, 'Started'), when(r.created_at))),
-      trad, r.demo ? h('p', { class: 'muted small' }, 'Demo sites can’t be deleted from here.') : deleteBox(r, ctx.key, ctx.refresh), fsay)));
+      trad, offerBox(r, ctx.key), r.demo ? h('p', { class: 'muted small' }, 'Demo sites can’t be deleted from here.') : deleteBox(r, ctx.key, ctx.refresh), fsay)));
     return [tr, detail];
   };
   const shown = () => rows.filter((r) => (filter === 'all' || kind(r) === filter)
@@ -225,6 +225,39 @@ function familiesTable(rows, ctx, counts, plans) {
 }
 
 /** Delete a family's website: two steps (what goes, then type the address and DELETE). No email is sent. */
+/** A voucher offer to this family's admins: type the code, see the exact email, then send. */
+function offerBox(r, key) {
+  const box = h('div', { class: 'fdel' });
+  const start = () => box.replaceChildren(h('button', { class: 'link', type: 'button', onclick: step1 }, 'Send a voucher offer…'));
+  const step1 = () => {
+    const c = h('input', { placeholder: 'Voucher code', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Voucher code' });
+    const err = h('p', { class: 'small bad', role: 'alert' });
+    const look = h('button', { class: 'btn small', type: 'button', onclick: async () => {
+      look.disabled = true; err.textContent = '';
+      try { step2(c.value.trim(), await admin.offer(key, r.slug, c.value.trim(), false)); }
+      catch (x) { err.textContent = x.message; look.disabled = false; }
+    } }, 'Preview');
+    box.replaceChildren(h('div', { class: 'fdel-card' }, h('p', {}, h('b', {}, `Offer a voucher to ${r.family_name}’s admins`)),
+      h('label', { class: 'field small' }, h('span', { class: 'lbl' }, 'Code'), c), err,
+      h('div', { class: 'row' }, look, h('button', { class: 'link', type: 'button', onclick: start }, 'Cancel'))));
+    c.focus();
+  };
+  const step2 = (code, p) => {
+    const err = h('p', { class: 'small bad', role: 'alert' });
+    const go = h('button', { class: 'btn small', type: 'button', onclick: async () => {
+      go.disabled = true; go.textContent = 'Sending…'; err.textContent = '';
+      try { const res = await admin.offer(key, r.slug, code, true); box.replaceChildren(h('p', { class: 'small' }, `Sent to ${res.sent} admin${res.sent === 1 ? '' : 's'}.`)); }
+      catch (x) { err.textContent = x.message; go.textContent = 'Send'; go.disabled = false; }
+    } }, `Send to ${p.to.length} admin${p.to.length === 1 ? '' : 's'}`);
+    box.replaceChildren(h('div', { class: 'fdel-card' },
+      h('p', { class: 'small' }, h('b', {}, 'To: '), p.to.join(', ')), h('p', { class: 'small' }, h('b', {}, 'Subject: '), p.subject),
+      h('pre', { class: 'offerpreview small' }, p.text), err,
+      h('div', { class: 'row' }, go, h('button', { class: 'link', type: 'button', onclick: start }, 'Cancel'))));
+  };
+  start();
+  return box;
+}
+
 function deleteBox(r, key, refresh) {
   const box = h('div', { class: 'fdel' });
   const site = `${r.slug}.vatavan.com`;

@@ -7,6 +7,7 @@ import { emailHtml, emailText, type Email } from './email.ts';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 import { NUDGE_AFTER_H, NUDGE_WITHIN_D, siteNudge, signupNudge, reminderDue, treeReminder, inviteReminder, stopLink } from './nudge.ts';
 import { receiptEmail, receiptSubject, refundEmail, refundSubject } from './receipt.ts';
+import { voucherOffer, type Voucher } from './offer.ts';
 import { PLANS, STORAGE_PACK, discounted, quotaGb, planFrom, recurringInfo, voucherCode, voucherShape, supportPaise, modeOf, checkoutSignatureOk, orderSignatureOk, webhookSignatureOk, statusFromEvent, type Plan } from './billing.ts';
 
 // localhost only when the function is run for development (DEV_ORIGINS=1), never in production
@@ -1060,6 +1061,40 @@ Deno.serve(async (req) => {
       if (!used?.length) return reply({ error: 'That setup code is not right. Check it, or ask for a new one.' }, 403);
       await db.from('admin_key').insert({ hash: await hashPassword(key) });
       return reply({ ok: true });
+    }
+
+    if (path === '/admin/offer') {
+      // a voucher offer to one family's active admins, built only from the voucher (offer.ts); send=false previews it
+      if (limited('o' + ip, 10)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
+      if (!(await adminSession(text(b.key, 200)))) return reply({ error: 'Please sign in again.', signin: true }, 401);
+      const slug = text(b.slug, 40), code = voucherCode(b.code);
+      const { data: f } = await db.from('families').select('id, slug, family_name, admin_email, signup_id, shared, status').eq('slug', slug).maybeSingle();
+      if (!f || ['deleted', 'cancelled'].includes(f.status)) return reply({ error: 'No open family with that address.' }, 404);
+      const { data: v } = voucherShape(code) ? await db.from('vouchers').select('code, percent, plans, uses_left, expires_at').eq('code', code).maybeSingle() : { data: null };
+      if (!v) return reply({ error: 'No voucher with that code.' }, 404);
+      if (v.uses_left === 0 || (v.expires_at && Date.parse(v.expires_at) <= Date.now())) return reply({ error: 'That voucher is used up or has expired.' }, 409);
+      // who: every active admin on the shared platform, else the admin who signed up
+      let to: { email: string; first_name: string | null }[] = [];
+      if (f.shared && SHARED.url && SHARED.key) {
+        const r = await fetch(`${SHARED.url}/rest/v1/rpc/family_admin_contacts`, { method: 'POST', headers: { apikey: SHARED.key, ...(SHARED.key.startsWith('sb_') ? {} : { Authorization: `Bearer ${SHARED.key}` }), 'content-type': 'application/json' },
+          body: JSON.stringify({ p_slug: slug }), signal: AbortSignal.timeout(20_000) });
+        if (r.ok) to = await r.json();
+      }
+      if (!to.length && f.admin_email) {
+        const { data: su } = await db.from('signups').select('name').eq('id', f.signup_id).maybeSingle();
+        to = [{ email: f.admin_email, first_name: String(su?.name || '').trim().split(/\s+/)[0] || null }];
+      }
+      if (!to.length) return reply({ error: 'This family has no admin email to write to.' }, 409);
+      const site = `https://${slug}.vatavan.com`;
+      const mask = (e: string) => e.replace(/^(.).*(@.*)$/, '$1•••$2');
+      if (!b.send) {
+        const m = voucherOffer(to[0].first_name, f.family_name, site, v as Voucher);
+        return reply({ to: to.map((x) => mask(x.email)), subject: m.subject, text: emailText(m.email) });
+      }
+      let sent = 0;
+      for (const x of to) { const m = voucherOffer(x.first_name, f.family_name, site, v as Voucher); await mail(x.email, m.subject, m.email); sent++; }
+      await db.from('provision_events').insert({ family_id: f.id, status: f.status, message: `voucher ${code} offered by email to ${sent} admin(s)` });
+      return reply({ ok: true, sent });
     }
 
     if (path === '/admin/delete-family') {
