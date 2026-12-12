@@ -12,7 +12,7 @@ export const PAID_FEATURES = ['Letters: write to one relative, privately', 'Fami
 export const LIFETIME_FEATURES = ['Everything in Family, paid once', 'Your own web address (like yourfamily.com): you register and renew it, we connect it', 'A print-shop file of the tree for weddings and 60th birthdays', '25 GB of storage'];
 export const STORAGE_PACK = { gb: 10, price: '₹399', per: 'a year' };
 export const SUPPORT = { min: 99, max: 50000, picks: [199, 499, 999] };
-export const VOUCHER_PERCENT = 25;
+export const VOUCHER_PERCENT = 10;
 
 /** the plan a family is on, from /family/status's `plans` (shared families) */
 export function currentPlan(plans) {

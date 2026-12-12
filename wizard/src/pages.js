@@ -65,7 +65,7 @@ export function pricingPage(go) {
       `Any family can give Vatavan a one-time gift (₹${SUPPORT.min} to ₹${SUPPORT.max.toLocaleString('en-IN')}) from Admin → Plan on its website. A gift doesn’t change the plan.`,
       'Family renews every year. Stop renewing any time; when the paid year ends, the website goes back to Free. Nothing is deleted.',
       'Lifetime is paid once and never renews.',
-      'Sometimes we hand out vouchers that take 25% off Family or Lifetime.',
+      'Sometimes we hand out vouchers that take 10% off Family or Lifetime.',
       'Payments already made are non-refundable (see our cancellation and refund policy).',
       'Your web address can’t be changed once chosen; a different address is a new website.')),
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go('signup') }, 'Start free'), h('a', { class: 'btn ghost', href: '/refunds' }, 'Cancellation and refunds')));
