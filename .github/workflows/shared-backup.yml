@@ -67,7 +67,8 @@ jobs:
       - name: Record a good backup
         # the shared Worker's health check emails alerts@ when no good backup has been recorded for 30 hours
         # (GitHub sometimes skips a scheduled run without telling anyone)
-        run: /usr/lib/postgresql/17/bin/psql "$SHARED_DB_URL" -qAtc "select public.ops_record('backup', true, 'database backup stored')" >/dev/null
+        run: |
+          /usr/lib/postgresql/17/bin/psql "$SHARED_DB_URL" -qAtc "select public.ops_record('backup', true, 'database backup stored')" >/dev/null
       - name: Photos (Sundays, or when asked)
         run: |
           if [ "${{ inputs.photos }}" != "true" ] && [ "$(TZ=Asia/Kolkata date +%u)" != "7" ]; then echo "photos are copied on Sundays"; exit 0; fi
@@ -79,7 +80,8 @@ jobs:
           rm -f photos.tar.gpg
       - name: Record a failed backup
         if: failure()
-        run: /usr/lib/postgresql/17/bin/psql "$SHARED_DB_URL" -qAtc "select public.ops_record('backup', false, 'the nightly backup failed: see GitHub Actions')" >/dev/null 2>&1 || true
+        run: |
+          /usr/lib/postgresql/17/bin/psql "$SHARED_DB_URL" -qAtc "select public.ops_record('backup', false, 'the nightly backup failed, see GitHub Actions')" >/dev/null 2>&1 || true
       - name: Nothing plain left behind
         if: always()
         run: rm -rf backup photos db.tar.gz.gpg photos.tar.gpg
