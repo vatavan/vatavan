@@ -770,6 +770,7 @@ table.orders .badge { font-size: 11.5px; }
 .fdel-card { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: #fdf1ec; box-shadow: inset 0 0 0 1px rgba(155, 44, 26, .25); }
 .fdel-card p, .fdel-card ul { margin: 0; } .fdel-card ul { padding-left: 18px; color: #5b3b30; }
 .fdel-card .row { gap: 12px; align-items: center; }
+.offerpreview { white-space: pre-wrap; margin: 0; max-height: 320px; overflow: auto; padding: 10px; border-radius: 8px; background: #fff; font: 12px/1.5 ui-monospace, Menlo, monospace; color: #3a3026; }
 .btn.danger { background: #9b2c1a; color: #fff; } .btn.danger:disabled { opacity: .45; cursor: not-allowed; }
 .fdel-card input { width: 100%; }
 
