@@ -1,4 +1,4 @@
--- The whole family website database: privacy rules, tables and functions (87 steps).
+-- The whole family website database: privacy rules, tables and functions (88 steps).
 -- Paste all of this into Supabase → SQL Editor → New query, and press Run. Run it once, on a new project.
 -- Made by: npm run sql (from supabase/migrations/). Don't edit this file; edit the migrations.
 
@@ -6978,4 +6978,12 @@ language sql security definer set search_path = public, pg_temp as $$
 $$;
 revoke all on function public.mail_bounce_tidy() from public, anon, authenticated;
 grant execute on function public.mail_bounce_tidy() to service_role;
+commit;
+
+-- ===================================================== 0088_short_addresses.sql
+begin;
+-- Two-letter family addresses (12 Dec 2026, owner's decision: kg.vatavan.com). Only Vatavan gives one, through
+-- vatavan.rename_family(); a new sign-up still needs at least 3 letters (family_create(), the sign-up pages).
+alter table public.families drop constraint if exists families_slug_check;
+alter table public.families add constraint families_slug_check check (slug ~ '^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$');
 commit;

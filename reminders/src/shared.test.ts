@@ -87,3 +87,13 @@ describe('shared Worker', () => {
     expect(slotOf(rows[0].id)).toBe(s);
   });
 });
+
+describe('home-screen name', () => {
+  it('fits in 14 letters: whole name, first word, initials, else cut', async () => {
+    const { appName } = await import('./shared');
+    expect(appName('Sathyamangalam')).toBe('Sathyamangalam');
+    expect(appName('Rao Kutumba Family Tree')).toBe('Rao Kutumba Family Tree'.split(' ')[0]);
+    expect(appName('Kizhakkencherry Gramam')).toBe('KG');
+    expect([...appName('Kizhakkencherrygramamfamily')].length).toBe(14);
+  });
+});

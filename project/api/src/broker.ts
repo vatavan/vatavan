@@ -13,7 +13,8 @@ const enc = new TextEncoder();
 export const b64u = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export const BROKER_ISSUER = 'https://api.vatavan.com';
 export const HOSTED_DOMAIN = 'vatavan.com';
-export const SLUG = /^[a-z](?:[a-z0-9]|-(?!-)){1,28}[a-z0-9]$/;
+// 2–30 characters: two-letter addresses are given by Vatavan (project 0035)
+export const SLUG = /^[a-z](?:[a-z0-9]|-(?!-)){0,28}[a-z0-9]$/;
 // PKCS#8 wrapping of a raw 32-byte Ed25519 seed (RFC 8410)
 const PKCS8_PREFIX = Uint8Array.from([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20]);
 
