@@ -54,7 +54,9 @@ export function bloodRelation(f: Family, A: string, B: string): Blood | null {
   let half = false;
   if (best.a === 1 && best.b === 1) {
     const pa = f.parents.get(A) || [], pb = f.parents.get(B) || [];
-    half = !(pa.length === 2 && pb.length === 2 && pa.every((x) => pb.includes(x)));
+    // "half" only when the tree shows it: both have two parents recorded and share just one. With a parent missing
+    // (a tree still being built) we can't tell, so they're plain brother/sister (12 Dec 2026, a family saw "half-brother").
+    half = pa.length === 2 && pb.length === 2 && !pa.every((x) => pb.includes(x));
   }
   // for "father’s cousin": which of B's parents (or grandparents) the link runs through
   let upGender = '';
