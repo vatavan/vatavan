@@ -8,6 +8,7 @@ import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 import { NUDGE_AFTER_H, NUDGE_WITHIN_D, siteNudge, signupNudge, reminderDue, treeReminder, inviteReminder, stopLink } from './nudge.ts';
 import { receiptEmail, receiptSubject, refundEmail, refundSubject } from './receipt.ts';
 import { voucherOffer, newCode, endOfDayIn, type Voucher } from './offer.ts';
+import { personalNote, NOTE_LIMITS } from './note.ts';
 import { PLANS, STORAGE_PACK, VOUCHER_PERCENT, discounted, quotaGb, planFrom, recurringInfo, voucherCode, voucherShape, supportPaise, modeOf, checkoutSignatureOk, orderSignatureOk, webhookSignatureOk, statusFromEvent, type Plan } from './billing.ts';
 
 // localhost only when the function is run for development (DEV_ORIGINS=1), never in production
@@ -1106,6 +1107,24 @@ Deno.serve(async (req) => {
       catch (e) { if (!sent) await db.from('vouchers').delete().eq('code', made); throw e; }
       await db.from('provision_events').insert({ family_id: f.id, status: f.status, message: `voucher ${made} (${percent}% ${plan}, ${days} days) offered by email to ${sent} admin(s)` });
       return reply({ ok: true, sent, code: made, expires_at: v.expires_at });
+    }
+
+    if (path === '/admin/note') {
+      // a personal note to one sign-up, in the branded look (note.ts): Preview first, then Send. Records who, when and
+      // the subject (signup_notes), never the message.
+      if (limited('n' + ip, 20)) return reply({ error: 'Too many tries. Wait a minute.' }, 429);
+      if (!(await adminSession(text(b.key, 200)))) return reply({ error: 'Please sign in again.', signin: true }, 401);
+      const email = text(b.email, 200).toLowerCase(), subject = text(b.subject, NOTE_LIMITS.subject + 1).trim(), message = String(b.message ?? '').slice(0, NOTE_LIMITS.message + 1);
+      if (!subject || subject.length > NOTE_LIMITS.subject) return reply({ error: `Write a subject (up to ${NOTE_LIMITS.subject} letters).` }, 400);
+      if (!message.trim() || message.length > NOTE_LIMITS.message) return reply({ error: `Write a message (up to ${NOTE_LIMITS.message} letters).` }, 400);
+      const { data: su } = await db.from('signups').select('id, name, email').ilike('email', email).maybeSingle();
+      if (!su) return reply({ error: 'No sign-up with that email.' }, 404);
+      const first = String(su.name || '').trim().split(/\s+/)[0] || null;
+      const m = personalNote(first, subject, message, b.button !== false);
+      if (!b.send) return reply({ to: su.email.replace(/^(.).*(@.*)$/, '$1•••$2'), subject: m.subject, text: emailText(m.email) });
+      await mail(su.email, m.subject, m.email);
+      await db.from('signup_notes').insert({ signup_id: su.id, subject: m.subject });
+      return reply({ ok: true });
     }
 
     if (path === '/admin/delete-family') {
