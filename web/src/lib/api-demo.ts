@@ -119,6 +119,7 @@ export function demoApi(): Api {
     async removeTag(photoId, personId) { const s = await data(); s.tags = s.tags.filter((t) => !(t.photo_id === photoId && t.person_id === personId)); },
     async importFamily(r) { return { people: r.persons.length, links: r.links.length, couples: r.partners.length, details: r.fields.length }; },
     async linkMe() {},
+    async setFamilyName(name) { return name.trim().replace(/\s+/g, ' '); },
     async saveFamilyInfo(patch) { const s = await data(); s.info = { ...s.info!, ...patch }; },
     async uploadBanner(file) { const path = `family/${Math.random().toString(36).slice(2)}.jpg`; blobs[path] = URL.createObjectURL(file); return path; },
     async setWedding(a, b, date, place) {

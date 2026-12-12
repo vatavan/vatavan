@@ -49,7 +49,7 @@ function config() {
   return {
     _help: 'Your family\'s settings. The setup guide (docs/SETUP.md) tells you what to put in each line. Nothing here is secret. Made with the setup wizard.',
     familyName: (s.familyName || '').trim() || 'Our Family',
-    appName: (s.appName || s.familyName || '').trim().slice(0, 14) || 'Our Family',
+    appName: (s.appName || s.familyName || '').trim().slice(0, 30) || 'Our Family',
     familyStoryHint: (s.familyStoryHint || '').trim() || 'Our family began with…',
     siteUrl: free ? (pages ? `https://${pages}.pages.dev` : '') : (domain ? `https://${domain}` : ''),
     apiUrl: free ? (worker ? (/^https?:\/\//.test(worker) ? worker : `https://${worker}`) : '') : (domain ? `https://api.${domain}` : ''),
@@ -281,7 +281,7 @@ function settingsPage() {
     h('div', { class: 'grid' },
       h('fieldset', {}, h('legend', {}, 'Your family'),
         field('familyName', 'Family name', 'e.g. Sharma Parivar'),
-        field('appName', 'Short name for the phone', 'Up to 14 letters', { maxlength: 14 }),
+        field('appName', 'Short name for the phone', 'Up to 30 letters', { maxlength: 30 }),
         field('familyStoryHint', 'First words of your family story', 'e.g. Our family comes from…'),
         h('label', { class: 'field' }, h('span', { class: 'lbl' }, 'Family traditions'),
           h('select', { onchange: (e) => { s.community = e.target.value; save(); refreshCheck(); } },

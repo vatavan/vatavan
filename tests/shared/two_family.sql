@@ -420,4 +420,22 @@ set role anon;
 select t.refused($$select ideas_board()$$, 'signed-out visitors can''t call the board');
 reset role;
 
+-- ---------------------------------------------------------------- the family's name (0089)
+reset role;
+select t.as_user('00000000-0000-0000-0000-0000000000ff');
+select set_config('request.headers', :'h1', false);
+set role authenticated;
+select t.ok(set_family_name('  Kizhakkencherry   Gramam ') = 'Kizhakkencherry Gramam', 'a family''s admin names it, spaces tidied');
+select t.refused($$select set_family_name('x')$$, 'a name needs at least 2 letters');
+select t.refused($$select set_family_name('Visit https://spam.example')$$, 'and no web links');
+select set_config('request.headers', :'h2', false);
+select t.refused($$select set_family_name('Hacked')$$, 'an admin of one family can''t rename another');
+select t.as_user('00000000-0000-0000-0000-00000000000a');
+select t.refused($$select set_family_name('Hacked')$$, 'a member who isn''t an admin can''t rename it');
+select t.refused($$update families set name = 'Hacked'$$, 'and nobody writes the name directly');
+reset role;
+select t.ok((select name from families where id = :'f2') = 'Second', 'the other family keeps its name');
+select t.ok((select name from families where id = :'f1') = 'Kizhakkencherry Gramam', 'the renamed family has its new name');
+select t.as_user('');
+
 \echo ALL TWO-FAMILY TESTS PASSED

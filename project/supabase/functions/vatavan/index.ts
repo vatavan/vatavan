@@ -15,12 +15,15 @@ const STEPS = ['sheet_checked', 'settings_saved', 'seed_made', 'accounts_started
 const PAGES = ['home', 'signup', 'start', 'ready', 'privacy', 'terms', 'notfound', 'sheet', 'settings', 'database', 'accounts'];
 const SIZES = ['small', 'medium', 'large', 'clan', 'bigger'];   // living people, one choice per plan (project 0013); older sign-ups kept under-50 / 50-200 / 200-plus
 // hosted edition (docs/HOSTED.md): family addresses, the same rules as scripts/setup.mjs checkSlug()
-const SLUG = /^[a-z](?:[a-z0-9]|-(?!-)){1,28}[a-z0-9]$/;
+// 2–30 characters: Vatavan may give a family a two-letter address (rename_family, project 0035); new sign-ups need 3 (newSlugProblem)
+const SLUG = /^[a-z](?:[a-z0-9]|-(?!-)){0,28}[a-z0-9]$/;
 const RESERVED = new Set(['www', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'support', 'help', 'status', 'blog', 'docs',
   'vatavan', 'privacy', 'legal', 'terms', 'billing', 'pay', 'login', 'signin', 'signup', 'account', 'accounts', 'ops', 'test', 'demo', 'dev', 'staging',
   // kept for the PBVR family's move onto Vatavan (6 Dec 2026): not offered to new sign-ups
   'pbvr', 'pbvrfamily']);
 const slugProblem = (s: string) => !SLUG.test(s) ? 'Use 3–30 small letters, numbers or hyphens, starting with a letter.' : (RESERVED.has(s) || s.endsWith('-api')) ? 'That address is kept for Vatavan itself.' : null;
+/** a new family's address: as slugProblem, and at least 3 letters (two-letter ones are given only by Vatavan) */
+const newSlugProblem = (s: string) => s.length < 3 ? 'Use 3–30 small letters, numbers or hyphens, starting with a letter.' : slugProblem(s);
 // the declaration the admin ticks (docs/legal/declaration.md); bump the version when the wording changes
 const DECLARATION_VERSION = '0.1-draft';
 const DECLARATION_KEYS = ['own_family', 'relatives_only', 'children', 'keep_signin_safe', 'accept_terms'];
@@ -565,7 +568,7 @@ Deno.serve(async (req) => {
       // is this family address free? (no names or emails given back)
       if (limited('d' + ip, 30)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
       const slug = text(b.slug, 40).toLowerCase();
-      const problem = slugProblem(slug);
+      const problem = newSlugProblem(slug);
       if (problem) return reply({ available: false, problem });
       const { count } = await db.from('families').select('id', { count: 'exact', head: true }).or(`slug.eq.${slug},old_slugs.cs.{${slug}}`);   // a closed family's address stays theirs
       return reply({ available: !count, problem: count ? 'Another family has that address. Try adding your town or a word, like sharma-jaipur.' : null });
@@ -618,7 +621,7 @@ Deno.serve(async (req) => {
       // the signed-up admin chooses the address and accepts the declaration; payment comes next
       if (!uuid(b.token)) return reply({ error: 'Please sign up first.' }, 400);
       if (limited('f' + ip, 5)) return reply({ error: 'Too many tries. Please wait a minute.' }, 429);
-      const slug = text(b.slug, 40).toLowerCase(), problem = slugProblem(slug);
+      const slug = text(b.slug, 40).toLowerCase(), problem = newSlugProblem(slug);
       if (problem) return reply({ error: problem }, 400);
       const answers = (b.declaration && typeof b.declaration === 'object') ? b.declaration as Record<string, unknown> : {};
       if (!DECLARATION_KEYS.every((k) => answers[k] === true)) return reply({ error: 'Please tick every box to continue.' }, 400);

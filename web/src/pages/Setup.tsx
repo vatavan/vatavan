@@ -11,6 +11,7 @@ import { familyTheme } from '../lib/theme';
 import { HelpTip } from '../components/Help';
 import { GuideVideos, SheetGuide } from '../components/SheetGuide';
 import { revealIn } from '../lib/scroll';
+import { DOMAIN, FAMILY, SHARED } from '../lib/site';
 import { APP_ICON_LINE, APP_ICON_NAME, appIconFor, iconsFor, traditionIcon, type AppIcon } from '../lib/appicon';
 
 const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
@@ -49,6 +50,7 @@ export function Setup() {
       </section>
       <TreeImport people={people} locked={joinedOthers} onDone={reload} />
       {people > 0 && <WhoAmI />}
+      {SHARED && <FamilyName />}
       <Look />
       <section className="section setup-card">
         <h3>The rest.</h3>
@@ -155,6 +157,34 @@ function WhoAmI() {
         ))}</ul>}
         {q.trim().length >= 2 && !hits.length && <p className="muted small">No one by that name who hasn’t joined yet.</p>}
       </>}
+    </section>
+  );
+}
+
+/** The family's name, apart from its web address (0089): the site's title, the sender of its emails, the app's name. */
+function FamilyName() {
+  const { api, toast } = useStore();
+  const [name, setName] = useState(FAMILY);
+  const [saved, setSaved] = useState(FAMILY);
+  const [busy, setBusy] = useState(false);
+  const tidy = name.trim().replace(/\s+/g, ' ');
+  const save = async () => {
+    setBusy(true);
+    try {
+      const n = await api.setFamilyName(tidy);
+      setName(n); setSaved(n);
+      toast('Saved. Everyone sees the new name within a minute (reload the page to see it here).');
+    } catch (e) { toast(friendly(e)); } finally { setBusy(false); }
+  };
+  return (
+    <section className="section setup-card">
+      <h3>Family name.</h3>
+      <p className="note">What your family calls itself. It’s the name at the top of the site, on emails and under the app icon. Your web address, {DOMAIN}, stays as it is.</p>
+      <label className="field"><span>Family name</span>
+        <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="For example, Kizhakkencherry Gramam" />
+        <small>2 to 60 letters.</small>
+      </label>
+      <button className="btn" disabled={busy || tidy.length < 2 || tidy === saved} onClick={save}>{busy ? 'Saving…' : 'Save name'}</button>
     </section>
   );
 }

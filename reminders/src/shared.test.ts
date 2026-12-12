@@ -87,3 +87,14 @@ describe('shared Worker', () => {
     expect(slotOf(rows[0].id)).toBe(s);
   });
 });
+
+describe('home-screen name', () => {
+  it('fits in 30 letters: whole name, first word, initials, else cut', async () => {
+    const { appName } = await import('./shared');
+    expect(appName('Sathyamangalam')).toBe('Sathyamangalam');
+    expect(appName('Kizhakkencherry Gramam')).toBe('Kizhakkencherry Gramam');
+    expect(appName('Pulinayathu Madhom Family of Thrissur')).toBe('Pulinayathu');
+    expect(appName('Abcdefghijklmnopqrstuvwxyzabcde Fghij')).toBe('AF');
+    expect([...appName('Abcdefghijklmnopqrstuvwxyzabcdefghij')].length).toBe(30);
+  });
+});

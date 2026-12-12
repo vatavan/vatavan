@@ -69,6 +69,17 @@ export function iconPath(pathname: string, row: FamilyRow, env: SharedEnv): stri
   return file ? `/icons/${appIconFor(row.community || env.SHARED_COMMUNITY, row.app_icon)}/${file}` : undefined;
 }
 
+/** The home-screen name (≤30 letters, owner 12 Dec 2026; a phone may still shorten it under the icon): the whole
+ *  name, else its first word, else its initials, else the name cut with an ellipsis. */
+export function appName(name: string): string {
+  const n = String(name || '').trim().replace(/\s+/g, ' ') || 'Family';
+  if ([...n].length <= 30) return n;
+  const words = n.split(' ');
+  if ([...words[0]].length <= 30 && [...words[0]].length >= 3) return words[0];
+  if (words.length >= 2 && words.length <= 5) return words.map((w) => [...w][0].toUpperCase()).join('');
+  return [...n].slice(0, 29).join('').trimEnd() + '…';
+}
+
 /** The family's main address: its own domain when it has one, else <slug>.<base>. */
 export const mainSite = (row: FamilyRow, base: string) => (row.domain ? `https://${row.domain}` : `https://${row.slug}.${base}`);
 
@@ -100,7 +111,7 @@ export function slotOf(id: string): number {
 export function publicConfig(row: FamilyRow, env: SharedEnv) {
   const s = siteFor(row, env);
   return {
-    familyName: s.familyName, appName: s.familyName.length <= 14 ? s.familyName : s.familyName.slice(0, 14),
+    familyName: s.familyName, appName: appName(s.familyName),
     siteUrl: s.siteUrl, apiUrl: s.apiUrl, otherSiteUrls: s.otherSiteUrls, platformUrl: `https://${env.BASE_DOMAIN || 'vatavan.com'}`, formerSiteUrls: (row.old_slugs || []).map((o) => `https://${o}.${env.BASE_DOMAIN || 'vatavan.com'}`),
     emailFrom: s.emailFrom, privacyEmail: s.privacyEmail, community: s.community, plan: row.plan, status: row.status,
     // only when Vatavan set them (0073): the family's own admin as help and the sign-in page name them, and its own files

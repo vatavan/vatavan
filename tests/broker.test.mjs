@@ -2,7 +2,7 @@
 // family's helper (reminders/src/broker.ts) only when genuine, meant for that site, answering its own request and fresh.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { signAssertion, publicJwk, BROKER_ISSUER } from '../project/api/src/broker.ts';
+import { signAssertion, publicJwk, BROKER_ISSUER, SLUG } from '../project/api/src/broker.ts';
 import { checkNote } from '../reminders/src/broker.ts';
 
 const SECRET = 'made-up-signup-key-for-tests-only-0123456789';
@@ -44,7 +44,13 @@ test('the build job writes a family config with no addresses or keys of its own'
 test('a long family name is shortened for the home screen, never refused', async () => {
   const { shortName, familyConfig } = await import('../scripts/hosted-job.mjs');
   assert.equal(shortName('Sharmas'), 'Sharmas');
-  assert.equal(shortName('Ramachandrapuram Kutumba'), 'Ramachandrapu…');
-  assert.equal(shortName('Rao Family of Mysuru'), 'Rao');
-  assert.ok([...familyConfig({ admin: {} }, { family_name: 'Ramachandrapuram', admin_name: 'A' }).appName].length <= 14);
+  assert.equal(shortName('Kizhakkencherry Gramam'), 'Kizhakkencherry Gramam');
+  assert.equal(shortName('Rao Family of Mysuru and Bengaluru'), 'Rao');
+  assert.equal([...shortName('Ramachandrapuramkutumbadevarahalli')].length, 30);
+  assert.ok([...familyConfig({ admin: {} }, { family_name: 'Ramachandrapuram', admin_name: 'A' }).appName].length <= 30);
+});
+
+test('the shared sign-in accepts two-letter family addresses that Vatavan gives (kg), not odd ones', () => {
+  for (const ok of ['kg', 'sharma', 'rao-kutumba']) assert.ok(SLUG.test(ok), ok);
+  for (const bad of ['k', '9k', 'k-', 'a--b', 'KG']) assert.ok(!SLUG.test(bad), bad);
 });

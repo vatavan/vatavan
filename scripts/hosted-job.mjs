@@ -34,13 +34,13 @@ async function identity() {
 }
 
 /** site.config.json for one family, from the repository's template: their name and traditions; addresses come from setup.mjs */
-/** The name under the phone's home-screen icon: at most 14 letters (a longer family name is shortened, never refused). */
+/** The name under the phone's home-screen icon: at most 30 letters (owner, 12 Dec 2026; the phone may still shorten it under the icon) (a longer family name is shortened, never refused). */
 export function shortName(name) {
   const n = String(name || '').trim().replace(/\s+/g, ' ') || 'Family';
-  if ([...n].length <= 14) return n;
+  if ([...n].length <= 30) return n;
   const first = n.split(' ')[0];
-  if ([...first].length <= 14 && [...first].length >= 3) return first;
-  return [...n].slice(0, 13).join('').trimEnd() + '…';
+  if ([...first].length <= 30 && [...first].length >= 3) return first;
+  return [...n].slice(0, 29).join('').trimEnd() + '…';
 }
 export function familyConfig(base, f) {
   const first = String(f.admin_name || '').trim().split(/\s+/)[0] || 'Family Admin';
