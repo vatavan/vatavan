@@ -188,6 +188,13 @@ async function adminOf(slug: string) {
 // ---- getting started (project 0033): one branded email 2 hours after a website is ready if its tree is still empty,
 // and one to a sign-up who never asked for a website. Never to demo or test families; only within 7 days, so nobody
 // old is surprised. Signed by Vatavan, replies to hello@vatavan.com.
+// compares two strings without leaking, through timing, how many leading characters matched
+function sameText(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
 // the "Stop these reminders" token for one family website (HMAC of its id with SIGNUP_KEY)
 async function remindToken(familyId: string) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('vatavan-remind:' + (Deno.env.get('SIGNUP_KEY') || '')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -550,7 +557,7 @@ Deno.serve(async (req) => {
     if (path === '/reminders/stop') {
       // "Stop these reminders" from a setup reminder email (project 0034): the link carries the family and its token
       const f = String(b.f || ''), t = String(b.t || '');
-      if (!uuid(f) || !/^[0-9a-f]{32}$/.test(t) || t !== await remindToken(f)) return reply({ error: 'That link doesn’t work. Reply to the email and we’ll stop them for you.' }, 400);
+      if (!uuid(f) || !/^[0-9a-f]{32}$/.test(t) || !sameText(t, await remindToken(f))) return reply({ error: 'That link doesn’t work. Reply to the email and we’ll stop them for you.' }, 400);
       await db.from('families').update({ reminders_off: true }).eq('id', f);
       return reply({ ok: true });
     }
