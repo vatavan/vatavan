@@ -1123,7 +1123,8 @@ Deno.serve(async (req) => {
       const m = personalNote(first, subject, message, b.button !== false);
       if (!b.send) return reply({ to: su.email.replace(/^(.).*(@.*)$/, '$1•••$2'), subject: m.subject, text: emailText(m.email) });
       await mail(su.email, m.subject, m.email);
-      await db.from('signup_notes').insert({ signup_id: su.id, subject: m.subject });
+      const { error: logErr } = await db.from('signup_notes').insert({ signup_id: su.id, subject: m.subject });
+      if (logErr) console.error('signup_notes', logErr.message);   // the email went; only the record failed
       return reply({ ok: true });
     }
 

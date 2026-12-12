@@ -9,3 +9,4 @@ create table if not exists signup_notes (
 );
 alter table signup_notes enable row level security;
 revoke all on signup_notes from anon, authenticated;
+grant usage, select on sequence signup_notes_id_seq to service_role;   -- without it the record silently failed (13 Dec)
