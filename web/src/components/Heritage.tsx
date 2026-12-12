@@ -4,7 +4,8 @@ import { MotifBackground } from './Motifs';
 import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Prefs } from '../lib/types';
 import { useStore } from '../lib/store';
-import { borderFor, pageName, showMl, showTa, type Border, type Scripts as ScriptsPref } from '../lib/heritage';
+import { borderFor, type Border, type Scripts as ScriptsPref } from '../lib/heritage';
+import { menuText, useShownLang } from '../lib/menulang';
 import type { Route } from './common';
 import { TextileBorder } from './Textiles';
 
@@ -27,7 +28,7 @@ export function useHeritage() {
     gender, south, community: pack.id,
     /** null when the member's traditions have no border (English) */
     border: borderFor(gender, p.border, pack.id),
-    scripts: (south ? 'both' : 'en') as ScriptsPref,   // the Names in choice was removed from Theme (Dec 2026)
+    scripts: 'en' as ScriptsPref,   // the Malayalam + Tamil page names were removed (12 Dec 2026); own-language names are an opt-in
     /** the background floor art is on (the member's Theme switch) */
     kolam: p.kolam !== false && !!motifFor(pack.id),
     motif: motifFor(pack.id),
@@ -37,28 +38,26 @@ export function useHeritage() {
 
 const sid = (s: string) => s.replace(/[^a-zA-Z0-9]/g, '');
 
-/** Malayalam · Tamil · English on one line; each script shown according to the member's "Names in" choice. */
-export function Scripts({ ml, ta, en, className }: { ml: string; ta: string; en?: ReactNode; className?: string }) {
-  const { scripts } = useHeritage();
-  const m = showMl(scripts), t = showTa(scripts);
-  if (!m && !t && !en) return null;
-  return (
-    <p className={`scripts ${className || ''}`}>
-      {m && <span lang="ml" className="ml">{ml}</span>}
-      {m && t && <span aria-hidden="true"> · </span>}
-      {t && <span lang="ta" className="ta">{ta}</span>}
-      {en && (m || t) && <span aria-hidden="true"> · </span>}
-      {en && <span>{en}</span>}
-    </p>
-  );
+/** Each page's name, as its menu calls it: shown in the member's own language only after they turn that on. */
+const PAGE_TITLE: Partial<Record<Route['page'], string>> = {
+  tree: 'Family tree', related: 'How are we related?', calendar: 'Calendar', talk: 'Family notes', chat: 'Letters',
+  photos: 'Photos', privacy: 'My privacy', whatsnew: 'What’s New!', events: 'Events', admin: 'Admin', setup: 'Set up your family',
+  build: 'Build the tree', ideas: 'Suggest an idea', child: 'Waiting for your OK',
+};
+export function pageTitle(route: Route, myId: string | null): string | null {
+  if (route.page === 'person') return route.id === myId ? 'My profile' : null;
+  return PAGE_TITLE[route.page] ?? null;
 }
 
-/** The page's Malayalam and Tamil names, above its own English headline. */
+/** The page's name in the member's own language, above its English headline (only when they've asked for it). */
 export function PageNames({ route }: { route: Route }) {
   const { myId } = useStore();
-  const n = pageName(route, myId);
-  if (!n) return null;
-  return <Scripts ml={n.ml} ta={n.ta} className="pagenames" />;
+  const lang = useShownLang();
+  const en = pageTitle(route, myId);
+  if (!lang || !en) return null;
+  const word = menuText(lang, en);
+  if (word === en) return null;
+  return <p className="scripts pagenames" lang={lang} dir="auto">{word}</p>;
 }
 
 /* ---------- woven borders (drawn, so they stay sharp at any size) ---------- */

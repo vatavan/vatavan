@@ -9,6 +9,13 @@ export interface Release { date: string; title: string; notes: Note[] }
 
 export const RELEASES: Release[] = [
   {
+    date: '2026-12-12',
+    title: 'Menus in your own language, if you want them.',
+    notes: [
+      { icon: '🔤', text: 'Page names no longer show in Malayalam and Tamil for everyone. If you’d like the menus and page names in your language, open **Theme**, choose your Traditions and tick **Menus and page names in …**. It’s only on your phone or computer, and you can switch back any time.' },
+    ],
+  },
+  {
     date: '2026-12-11',
     title: 'Sign-in codes and family days on WhatsApp.',
     notes: [
