@@ -7,7 +7,7 @@
 //   Family    ₹999 a year   10 GB  (Razorpay subscription)
 //   Lifetime  ₹4,999 once   25 GB  (Razorpay order; never renews)
 //   Extra space ₹399 a year per 10 GB, on Family or Lifetime (subscription, quantity = packs)
-// Vouchers take a percentage off Family or Lifetime (25% by default). A lapsed Family plan goes back to Free: nothing is deleted.
+// Vouchers take a percentage off Family or Lifetime (10% by default since 12 Dec 2026; codes made before keep theirs). A lapsed Family plan goes back to Free: nothing is deleted.
 export type Plan = 'free' | 'family' | 'lifetime';
 export const PLANS: Record<Plan, { name: string; gb: number; amount: number; period: 'year' | 'once' | null }> = {
   free: { name: 'Free', gb: 2, amount: 0, period: null },
@@ -16,7 +16,7 @@ export const PLANS: Record<Plan, { name: string; gb: number; amount: number; per
 };
 export const STORAGE_PACK = { gb: 10, amount: 39_900, max: 20 };
 export const SUPPORT = { min: 9_900, max: 5_000_000 };
-export const VOUCHER_PERCENT = 25;
+export const VOUCHER_PERCENT = 10;
 export const isPlan = (p: unknown): p is Plan => p === 'free' || p === 'family' || p === 'lifetime';
 const rupees = (paise: number) => '₹' + (paise / 100).toLocaleString('en-IN');
 /** price after a voucher, rounded down to the rupee */
