@@ -1,5 +1,6 @@
 // Admin numbers: who signs up, how far they get, how many visit. Behind a password set once (stored as a hash on the server).
-// The password lives only in this tab (sessionStorage). Charts: one series each, one hue, a tooltip on every bar, a table view.
+// The sign-in (a session token, never the password) is remembered in this browser (localStorage) until it ends on the
+// server after 12 hours or you sign out; any refusal forgets it. Charts: one series each, one hue, a tooltip on every bar, a table view.
 import { h, download } from './ui.js';
 import { admin } from './api.js';
 import { TRADITIONS } from './landing.js';
@@ -26,22 +27,22 @@ const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-redu
 
 export function adminPage() {
   const root = h('section', { class: 'admin' });
-  let key = ''; try { key = sessionStorage.getItem(KEY) || ''; } catch { /* fine */ }
+  let key = ''; try { key = localStorage.getItem(KEY) || ''; } catch { /* fine */ }
   let tab = 'sites', timer = null, firstPaint = true;
   const stop = () => { clearInterval(timer); timer = null; };
   // quiet refresh every minute while the page is in front; the first paint animates, later ones just update
   const show = async (quiet = false) => {
     if (!quiet) root.replaceChildren(skeleton());
     try {
-      const s = await admin.stats(key); try { sessionStorage.setItem(KEY, key); } catch { /* fine */ }
-      const out = () => { stop(); admin.logout(key); try { sessionStorage.removeItem(KEY); } catch { /* fine */ } key = ''; login(); };
+      const s = await admin.stats(key); try { localStorage.setItem(KEY, key); } catch { /* fine */ }
+      const out = () => { stop(); admin.logout(key); try { localStorage.removeItem(KEY); } catch { /* fine */ } key = ''; login(); };
       if (!root.isConnected && !firstPaint) { stop(); return; }
       root.classList.toggle('calm', !firstPaint);
       root.replaceChildren(dashboard(s, out, { key, refresh: () => show(true), tab, setTab: (t) => { tab = t; } }));
       firstPaint = false;
       if (!timer) timer = setInterval(() => { if (!root.isConnected) return stop(); if (document.visibilityState === 'visible') show(true); }, 60_000);
     }
-    catch (e) { stop(); try { sessionStorage.removeItem(KEY); } catch { /* fine */ } key = ''; login(e.data?.claim ? 'claim' : 'signin', e.data?.claim || e.data?.signin ? '' : e.message); }
+    catch (e) { stop(); try { localStorage.removeItem(KEY); } catch { /* fine */ } key = ''; login(e.data?.claim ? 'claim' : 'signin', e.data?.claim || e.data?.signin ? '' : e.message); }
   };
   const login = (mode = 'signin', error = '') => {
     const input = h('input', { type: 'password', autocomplete: mode === 'claim' ? 'new-password' : 'current-password', 'aria-label': 'Admin password' });
