@@ -335,6 +335,7 @@ export function supabaseApi(): Api {
 
     async importFamily(records) { return must(await sb.rpc('import_family', { records })) as { people: number; links: number; couples: number; details: number }; },
     async linkMe(personId) { must(await sb.rpc('link_me', { p: personId })); },
+    async setFamilyName(name) { return must(await sb.rpc('set_family_name', { p_name: name })) as string; },
     async saveFamilyInfo(patch) { must(await sb.from('family_info').update(patch).eq('id', true)); },
     async uploadBanner(file) {
       const path = `family/${crypto.randomUUID()}.jpg`;

@@ -85,6 +85,8 @@ export interface Api {
   importFamily(records: ImportRecords): Promise<{ people: number; links: number; couples: number; details: number }>;
   /** Set up your family: the admin says which living person in the tree they are */
   linkMe(personId: string): Promise<void>;
+  /** 0089: the family's name (admins; shared sites), apart from its web address; returns the name as saved */
+  setFamilyName(name: string): Promise<string>;
   uploadBanner(file: Blob): Promise<string>;
   /** Removes a file from the private photos bucket. */
   removeFile(path: string): Promise<void>;
