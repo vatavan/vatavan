@@ -67,3 +67,20 @@ it('an engaged in-law is a fiancé(e) and a future in-law (0041)', () => {
   expect(words(describe(ef, 'D', 'PA'))).toContain('future son-in-law');
   expect(words(describe(ef, 'D', 'PA'))).toContain('engaged to');
 });
+
+suite('half brothers and sisters', () => {
+  const L = (pairs: string[][]) => pairs.map(([c, p]) => ({ child_id: c, parent_id: p, kind: 'biological' }));
+  const t = (fam: ReturnType<typeof buildFamily>, a: string, b: string) => describe(fam, a, b).sentence.map((s) => (s.t === 'name' ? s.id : s.s)).join('');
+  it('a tree with only the father recorded says brother, not half-brother', () => {
+    const fam = buildFamily([P('F', 'm', 1950), P('X', 'm', 1980), P('Y', 'm', 1983)], L([['X', 'F'], ['Y', 'F']]), []);
+    expect(t(fam, 'Y', 'X')).toBe('Y is X’s brother.');
+  });
+  it('one with both parents and one with only the father: still brother (we can’t tell)', () => {
+    const fam = buildFamily([P('F', 'm', 1950), P('M', 'f', 1952), P('X', 'm', 1980), P('Y', 'm', 1983)], L([['X', 'F'], ['X', 'M'], ['Y', 'F']]), []);
+    expect(t(fam, 'Y', 'X')).toBe('Y is X’s brother.');
+  });
+  it('a different mother on record: half-brother', () => {
+    const fam = buildFamily([P('F', 'm', 1950), P('M', 'f', 1952), P('N', 'f', 1955), P('X', 'm', 1980), P('Y', 'm', 1983)], L([['X', 'F'], ['X', 'M'], ['Y', 'F'], ['Y', 'N']]), []);
+    expect(t(fam, 'Y', 'X')).toBe('Y is X’s half-brother.');
+  });
+});
